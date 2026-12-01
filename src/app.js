@@ -14,7 +14,7 @@ const state = {
   group: LS.get("pv-grupo", "dia"), size: LS.get("pv-tamanho", 3), order: LS.get("pv-ordem", "desc")
 };
 
-const FILTER_DEF = () => ({ q: "", type: "", places: [], cam: "", trip: "", from: "", to: "", per: [], wd: [], orient: "", size: "", noGps: false, est: false, noExif: false, dups: false, area: null });
+const FILTER_DEF = () => ({ q: "", type: "", places: [], cam: "", trip: "", from: "", to: "", per: [], wd: [], orient: "", size: "", noGps: false, est: false, noExif: false, dups: false, area: null, fav: false, album: "" });
 state.filter = FILTER_DEF();
 
 /* ---------- formatos ---------- */
@@ -672,6 +672,7 @@ function buildFilterOptions(prim) {
   $("#fTrip").innerHTML = `<option value="">Todas as viagens e dias em casa</option>` + ts.map(t => `<option value="${t.key}">${esc(t.name)} · ${esc(t.when)} (${t.ps.length})</option>`).join("");
   $("#fTrip").hidden = !ts.length;
   if (!ts.some(t => t.key === f.trip)) f.trip = "";
+  buildAlbumOpts();
 }
 function renderPlaceOpts() {
   const q = norm($("#fPlacesQ").value.trim()), sel = new Set(state.filter.places);
@@ -696,8 +697,10 @@ function visible() {
   const f = state.filter, from = f.from ? new Date(f.from + "T00:00") : null, to = f.to ? new Date(f.to + "T23:59:59") : null;
   const toks = norm(f.q.trim()).split(/\s+/).filter(t => t && !["de", "do", "da", "em"].includes(t)), places = f.places.length ? new Set(f.places) : null;
   const trip = f.trip ? state.allTrips.find(t => t.key === f.trip) : null, per = f.per.length ? new Set(f.per) : null, wd = f.wd.length ? new Set(f.wd.map(Number)) : null;
-  const sz = f.size && SIZES[f.size];
+  const sz = f.size && SIZES[f.size], alb = f.album && Lib.get(f.album), albK = alb ? new Set(alb.keys) : null;
   return state.photos.filter(p => {
+    if (f.fav && !Lib.fav.has(adjKey(p))) return false;
+    if (albK && !albK.has(adjKey(p))) return false;
     if (p.dupOf) return false;
     if (f.type === "foto" && p.video) return false;
     if (f.type === "video" && !p.video) return false;
@@ -744,6 +747,8 @@ function activeFilters() {
   if (f.est) add("Local estimado", () => { f.est = false; });
   if (f.noExif) add("Data sem EXIF", () => { f.noExif = false; });
   if (f.dups) add("Com cópias", () => { f.dups = false; });
+  if (f.fav) add("★ Só favoritos", () => { f.fav = false; });
+  if (f.album) { const a = Lib.get(f.album); add("Álbum: " + (a ? a.name : "?"), () => { f.album = ""; }); }
   return out;
 }
 const filterCount = () => activeFilters().length;
@@ -841,7 +846,7 @@ function tileHTML(p, small) {
   const g = small ? "" : p.lat != null ? '<i class="g" title="GPS"></i>' : p.est ? '<i class="g est" title="Local estimado"></i>' : "";
   const vb = p.video ? `<span class="vb">▶ ${fmtDur(p.dur)}</span>` : "";
   const cp = p.copies && p.copies.length ? `<span class="cp" title="${p.copies.length + 1} arquivos iguais">×${p.copies.length + 1}</span>` : "";
-  return `<button class="tile${state.sel.has(p.id) ? " sel" : ""}" type="button" data-open="${p.id}" title="${esc(fLong.format(p.date))} ${fTime.format(p.date)}${l ? " · " + esc(l.place.label) + (l.est ? " (estimado)" : "") : ""}">${thumbEl(p)}<span class="d${p.edited ? " ed" : ""}">${p.date.getDate()}</span>${g}${vb}${cp}</button>`;
+  return `<button class="tile${state.sel.has(p.id) ? " sel" : ""}${Lib.isFav(p) ? " isfav" : ""}" type="button" data-open="${p.id}" title="${esc(fLong.format(p.date))} ${fTime.format(p.date)}${l ? " · " + esc(l.place.label) + (l.est ? " (estimado)" : "") : ""}">${thumbEl(p)}<span class="d${p.edited ? " ed" : ""}">${p.date.getDate()}</span>${g}${vb}${cp}</button>`;
 }
 function updateThumb(p) {
   document.querySelectorAll(`img[data-id="${p.id}"]`).forEach(i => { i.src = p.thumb; });
@@ -996,7 +1001,7 @@ const Scrub = {
 function setSelecting(on) {
   if (on && !(state.group === "dia" || state.group === "momento")) { state.group = "dia"; LS.set("pv-grupo", "dia"); }
   state.selecting = on; document.body.classList.toggle("selecting", on);
-  $("#btnSelect").setAttribute("aria-pressed", on); $("#btnSelect").textContent = on ? "Ajustando datas" : "Ajustar datas";
+  $("#btnSelect").setAttribute("aria-pressed", on); $("#btnSelect").textContent = on ? "Selecionando…" : "Selecionar";
   $("#selbar").hidden = !on; if (!on) state.sel.clear();
   renderTimeline(); observeThumbs(); updSel();
 }
@@ -1004,7 +1009,9 @@ function updSel() {
   const n = state.sel.size; $("#selN").textContent = plural(n, "selecionada", "selecionadas");
   const first = [...state.sel].map(id => state.byId.get(id)).filter(Boolean).sort((a, b) => a.date - b.date)[0];
   if (first) $("#adjAt").value = toLocalInput(first.date);
-  ["adjApply", "adjSet", "adjReset", "selNone"].forEach(id => $("#" + id).disabled = !n);
+  ["adjApply", "adjSet", "adjReset", "selNone", "selFav", "selAlb"].forEach(id => $("#" + id).disabled = !n);
+  const ps = [...state.sel].map(id => state.byId.get(id)).filter(Boolean);
+  $("#selFav").textContent = ps.length && ps.every(p => Lib.isFav(p)) ? "☆ Tirar dos favoritos" : "★ Favoritar";
 }
 function markEdited(p) {
   for (const x of [p, ...(p.copies || [])]) {
@@ -1636,6 +1643,189 @@ function renderStats() {
     </div>`;
 }
 
+/* ---------- favoritos e álbuns (guardados só neste navegador) ---------- */
+const Lib = {
+  fav: new Set(LS.get("pv-favoritos", [])),
+  albums: LS.get("pv-albuns", []),
+  saveFav() { LS.set("pv-favoritos", [...this.fav]); },
+  saveAlb() { LS.set("pv-albuns", this.albums); },
+  isFav(p) { return this.fav.has(adjKey(p)); },
+  setFav(ps, on) {
+    for (const p of ps) { const k = adjKey(p); if (on) this.fav.add(k); else this.fav.delete(k); refreshTile(p); }
+    this.saveFav(); this.changed();
+  },
+  get(id) { return this.albums.find(a => a.id === id) || null; },
+  create(name) { const a = { id: "a" + Date.now().toString(36), name: name.trim() || "Álbum sem nome", keys: [], created: Date.now() }; this.albums.push(a); this.saveAlb(); return a; },
+  has(a, p) { return a.keys.includes(adjKey(p)); },
+  add(a, ps) { const s = new Set(a.keys); for (const p of ps) s.add(adjKey(p)); a.keys = [...s]; this.saveAlb(); this.changed(); },
+  remove(a, ps) { const rm = new Set(ps.map(adjKey)); a.keys = a.keys.filter(k => !rm.has(k)); this.saveAlb(); this.changed(); },
+  rename(a, name) { a.name = name.trim() || a.name; this.saveAlb(); this.changed(); },
+  del(a) { this.albums = this.albums.filter(x => x !== a); this.saveAlb(); if (state.filter.album === a.id) state.filter.album = ""; this.changed(); },
+  byKey() { const m = new Map(); for (const p of state.photos) if (!p.dupOf) m.set(adjKey(p), p); return m; },
+  photos(keys, m = this.byKey()) { const out = []; for (const k of keys) { const p = m.get(k); if (p) out.push(p); } return out.sort((a, b) => a.date - b.date); },
+  changed() {
+    buildAlbumOpts(); $("#n-albuns").textContent = this.fav.size || this.albums.length ? fNum.format(this.fav.size + this.albums.length) : "";
+    if (state.view === "albuns") renderAlbums();
+    if (state.filter.fav || state.filter.album) applyFilters(); else renderChips();
+  }
+};
+function refreshTile(p) {
+  const on = Lib.isFav(p);
+  document.querySelectorAll(`.tile[data-open="${p.id}"]`).forEach(t => t.classList.toggle("isfav", on));
+  if (!$("#lb").hidden && LB.list[LB.i] === p) LB.favBtn(p);
+}
+function buildAlbumOpts() {
+  const el = $("#fAlbum"), f = state.filter;
+  if (f.album && !Lib.get(f.album)) f.album = "";
+  el.hidden = !Lib.albums.length;
+  el.innerHTML = `<option value="">Todos os álbuns</option>` + Lib.albums.map(a => `<option value="${esc(a.id)}">Álbum: ${esc(a.name)}</option>`).join("");
+  el.value = f.album;
+}
+/* caixa de diálogo simples para nomes e confirmações */
+function ask(title, { text = "", value = "", ok = "OK", input = true } = {}) {
+  const d = $("#dlg");
+  $("#dlgT").textContent = title; $("#dlgP").textContent = text; $("#dlgP").hidden = !text;
+  $("#dlgIn").hidden = !input; $("#dlgIn").value = value; $("#dlgOk").textContent = ok;
+  return new Promise(res => {
+    d.onclose = () => res(d.returnValue === "ok" ? (input ? $("#dlgIn").value.trim() : true) : null);
+    d.returnValue = ""; d.showModal(); if (input) { $("#dlgIn").focus(); $("#dlgIn").select(); }
+  });
+}
+/* menu "Pôr em álbum": marca e desmarca álbuns para as fotos escolhidas */
+const AlbMenu = {
+  ps: [],
+  open(btn, ps) {
+    this.ps = ps; const el = $("#albMenu");
+    if (!ps.length) { toast("Escolha pelo menos uma foto."); return; }
+    const row = a => { const n = ps.filter(p => Lib.has(a, p)).length;
+      return `<label><input type="checkbox" data-alb="${esc(a.id)}"${n === ps.length ? " checked" : ""}>${esc(a.name)}<span>${fNum.format(a.keys.length)}</span></label>`; };
+    el.innerHTML = `<b>${ps.length > 1 ? `Pôr ${plural(ps.length, "foto", "fotos")} em:` : "Pôr esta foto em:"}</b>` +
+      (Lib.albums.length ? Lib.albums.map(row).join("") : `<p class="note">Você ainda não tem álbuns. Crie o primeiro abaixo.</p>`) +
+      `<div class="new"><input type="text" id="albNewName" placeholder="Nome do novo álbum" maxlength="80" aria-label="Nome do novo álbum"><button class="btn mini primary" type="button" id="albNewGo">Criar</button></div>
+       <button class="btn mini ghost" type="button" id="albClose">Pronto</button>`;
+    el.hidden = false;
+    const r = btn.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+    el.style.left = Math.max(10, Math.min(innerWidth - w - 10, r.left)) + "px";
+    el.style.top = (r.bottom + h + 8 < innerHeight ? r.bottom + 6 : Math.max(10, r.top - h - 6)) + "px";
+    el.querySelectorAll("[data-alb]").forEach(c => c.onchange = () => { const a = Lib.get(c.dataset.alb); if (!a) return;
+      if (c.checked) { Lib.add(a, this.ps); toast(`${plural(this.ps.length, "foto posta", "fotos postas")} no álbum “${a.name}”.`); } else { Lib.remove(a, this.ps); toast(`Tirada${this.ps.length > 1 ? "s" : ""} do álbum “${a.name}”. A foto continua no lugar.`); }
+      this.open(btn, this.ps); });
+    const go = () => { const n = $("#albNewName").value.trim(); if (!n) { $("#albNewName").focus(); return; } const a = Lib.create(n); Lib.add(a, this.ps); toast(`Álbum “${a.name}” criado com ${plural(this.ps.length, "foto", "fotos")}.`); this.open(btn, this.ps); };
+    $("#albNewGo").onclick = go;
+    $("#albNewName").onkeydown = e => { if (e.key === "Enter") go(); };
+    $("#albClose").onclick = () => this.close();
+  },
+  close() { $("#albMenu").hidden = true; }
+};
+/* aba Favoritos e álbuns */
+function renderAlbums() {
+  const m = Lib.byKey(), fav = Lib.photos([...Lib.fav], m), el = $("#albList");
+  const card = (id, name, ps, total, isFav) => {
+    const miss = total - ps.length;
+    return `<article class="acard">
+      <button class="open" type="button" data-alb-open="${esc(id)}">${ps.length ? collage(ps, 3) : `<div class="collage k1 none">${isFav ? "☆" : "▢"}</div>`}
+        <span class="cmeta"><b>${isFav ? "★ " : ""}${esc(name)}</b><span>${ps.length ? plural(ps.length, "foto", "fotos") + " · " + esc(dRange(ps[0].date, ps[ps.length - 1].date)) : isFav ? "Nenhum favorito ainda" : "Álbum vazio"}${miss > 0 ? ` · ${plural(miss, "foto não está aberta agora", "fotos não estão abertas agora")}` : ""}</span></span></button>
+      <div class="acts">
+        <button class="btn mini" type="button" data-alb-show="${esc(id)}"${ps.length ? "" : " disabled"}>Apresentação</button>
+        ${isFav ? "" : `<button class="btn mini ghost" type="button" data-alb-ren="${esc(id)}">Renomear</button><button class="btn mini ghost" type="button" data-alb-del="${esc(id)}">Apagar álbum</button>`}
+      </div></article>`;
+  };
+  el.innerHTML = `<div class="mcards">${card("__fav", "Favoritos", fav, Lib.fav.size, true)}${Lib.albums.map(a => card(a.id, a.name, Lib.photos(a.keys, m), a.keys.length)).join("")}</div>
+    ${!Lib.fav.size && !Lib.albums.length ? `<p class="muted" style="margin-top:16px">Para começar: abra uma foto e toque em <b>☆ Favorito</b> ou <b>Pôr em álbum…</b>. Para várias de uma vez, use <b>Selecionar</b> na linha do tempo.</p>` : ""}`;
+  observeThumbs(el);
+}
+function albumPhotos(id) { return id === "__fav" ? Lib.photos([...Lib.fav]) : Lib.photos((Lib.get(id) || { keys: [] }).keys); }
+
+/* ---------- apresentação em tela cheia, com música opcional do próprio computador ---------- */
+const Show = {
+  list: [], i: 0, timer: null, front: "shA", playing: false, urls: [], songs: [], si: 0, uiT: null, songUrl: null,
+  delay() { return +$("#shSpeed").value; },
+  start(list, startId) {
+    list = list.filter(p => !p.video && (p.thumb || p.file || p.fh || p.full));
+    if (!list.length) { toast("Não há fotos para a apresentação (os vídeos ficam de fora)."); return; }
+    LB.close(); Trip.stop(); MapTime.stop();
+    this.list = list; this.i = Math.max(0, list.findIndex(p => p.id === startId));
+    const el = $("#show"); el.hidden = false; document.body.style.overflow = "hidden";
+    try { const r = el.requestFullscreen && el.requestFullscreen({ navigationUI: "hide" }); if (r && r.catch) r.catch(() => {}); } catch (e) {}
+    this.playing = true; this.ui(true); this.go(0);
+    if (this.songs.length && $("#shAudio").paused) $("#shAudio").play().catch(() => {});
+    if (!this.songs.length) toast("Dica: toque em “♪ Escolher música” para tocar uma música do seu computador.");
+  },
+  async go(d) {
+    clearTimeout(this.timer);
+    const n = this.list.length; this.i = (this.i + d + n) % n;
+    const p = this.list[this.i], L0 = this.list;
+    await getFile(p);
+    if (L0 !== this.list || this.list[this.i] !== p || $("#show").hidden) return;
+    const src = fullSrc(p) || p.thumb, back = this.front === "shA" ? "shB" : "shA", bi = $("#" + back), fi = $("#" + this.front);
+    bi.style.setProperty("--dur", (this.delay() + 1500) / 1000 + "s");
+    if (src) { bi.src = src; try { await bi.decode(); } catch (e) {} }
+    if (L0 !== this.list || this.list[this.i] !== p || $("#show").hidden) return;
+    bi.classList.remove("on"); void bi.offsetWidth; bi.classList.add("on"); fi.classList.remove("on"); this.front = back;
+    this.urls.push(src); while (this.urls.length > 3) { const u = this.urls.shift(); if (u && u.startsWith("blob:") && !isKept(u)) URL.revokeObjectURL(u); }
+    const l = loc(p);
+    $("#shStamp").textContent = stamp(p.date);
+    $("#shCap").textContent = `${cap(fLong.format(p.date))}${l ? " · " + l.place.label : ""} · ${this.i + 1} de ${n}`;
+    const nx = this.list[(this.i + 1) % n]; if (nx) getFile(nx);
+    if (this.playing) this.timer = setTimeout(() => this.go(1), this.delay());
+  },
+  toggle() {
+    this.playing = !this.playing; $("#shPlay").textContent = this.playing ? "Pausar" : "Continuar";
+    const a = $("#shAudio"); if (this.songs.length) { if (this.playing) a.play().catch(() => {}); else a.pause(); }
+    if (this.playing) this.go(1); else clearTimeout(this.timer);
+  },
+  ui(show) {
+    const el = $("#show"); el.classList.add("ui"); clearTimeout(this.uiT);
+    if (!show) this.uiT = setTimeout(() => { if (!$("#shBar").matches(":hover")) el.classList.remove("ui"); }, 2800);
+    else this.uiT = setTimeout(() => this.ui(false), 4000);
+  },
+  pickMusic() { $("#audioInput").click(); },
+  setSongs(files) {
+    files = files.filter(f => (f.type && f.type.startsWith("audio/")) || /\.(mp3|m4a|aac|ogg|oga|opus|wav|flac)$/i.test(f.name));
+    if (!files.length) { toast("Nenhum arquivo de música escolhido."); return; }
+    this.songs = files; this.si = 0; this.playSong();
+    $("#shMute").hidden = false;
+  },
+  playSong() {
+    const a = $("#shAudio"), f = this.songs[this.si]; if (!f) return;
+    if (this.songUrl) URL.revokeObjectURL(this.songUrl);
+    this.songUrl = URL.createObjectURL(f); a.src = this.songUrl; a.volume = 1;
+    $("#shSong").textContent = "♪ " + f.name.replace(/\.[^.]+$/, "");
+    if (this.playing && !$("#show").hidden) a.play().catch(e => toast(e && e.name === "NotAllowedError" ? "O navegador pediu um toque antes de tocar música: toque em Pausar e depois em Continuar." : "O navegador não conseguiu tocar esse arquivo de música. Experimente um MP3."));
+  },
+  nextSong() { if (!this.songs.length) return; this.si = (this.si + 1) % this.songs.length; this.playSong(); },
+  mute() { const a = $("#shAudio"); a.muted = !a.muted; $("#shMute").textContent = a.muted ? "Ligar som" : "Sem som"; },
+  exit() {
+    if ($("#show").hidden) return;
+    clearTimeout(this.timer); clearTimeout(this.uiT); this.playing = false;
+    $("#show").hidden = true; document.body.style.overflow = "";
+    $("#shAudio").pause();
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    for (const id of ["shA", "shB"]) { $("#" + id).classList.remove("on"); $("#" + id).removeAttribute("src"); }
+    for (const u of this.urls) if (u && u.startsWith("blob:") && !isKept(u)) URL.revokeObjectURL(u);
+    this.urls = []; $("#shPlay").textContent = "Pausar";
+  }
+};
+
+/* ---------- exportar lista em CSV (abre no Excel / Planilhas) ---------- */
+function exportCSV() {
+  const L0 = state.V;
+  if (!L0.length) { toast("Nada para exportar com esses filtros."); return; }
+  const txt = s => { s = String(s ?? ""); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+  const p2 = n => String(n).padStart(2, "0");
+  const rows = [["Arquivo", "Data", "Local", "Caminho", "Latitude", "Longitude", "Local estimado"].map(txt).join(";")];
+  for (const p of L0) {
+    const d = p.date, l = loc(p);
+    rows.push([txt(p.name), txt(`${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}`), txt(l ? l.place.label : ""), txt(p.path),
+      l ? l.lat.toFixed(6).replace(".", ",") : "", l ? l.lon.toFixed(6).replace(".", ",") : "", txt(l ? (l.est ? "sim" : "não") : "")].join(";"));
+  }
+  const blob = new Blob(["﻿" + rows.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a"), t = new Date();
+  a.href = URL.createObjectURL(blob); a.download = `photoview-lista-${t.getFullYear()}-${p2(t.getMonth() + 1)}-${p2(t.getDate())}.csv`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast(`Planilha com ${plural(L0.length, "linha", "linhas")} baixada. Ela fica só no seu computador.`);
+}
+
 /* ---------- visualizador ---------- */
 const LB = {
   list: [], i: 0, url: null, vurl: null,
@@ -1674,12 +1864,15 @@ const LB = {
     ].filter(Boolean);
     $("#lbMeta").innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join("");
     $("#lbMap").hidden = !l;
+    this.favBtn(p);
   },
+  favBtn(p) { const on = Lib.isFav(p), b = $("#lbFav"); b.setAttribute("aria-pressed", on); b.textContent = on ? "★ Favorito" : "☆ Favorito"; },
+  toggleFav() { const p = this.list[this.i]; if (!p) return; const on = !Lib.isFav(p); Lib.setFav([p], on); toast(on ? "Foto marcada como favorita." : "Foto tirada dos favoritos."); },
   step(d) { if (!this.list.length) return; this.i = (this.i + d + this.list.length) % this.list.length; this.show(); }
 };
 
 /* ---------- navegação ---------- */
-const VIEWS = ["linha", "mapa", "viagem", "neste-dia", "numeros"];
+const VIEWS = ["linha", "mapa", "viagem", "albuns", "neste-dia", "numeros"];
 function go(v, push = true) {
   if (!VIEWS.includes(v)) v = "linha";
   if (state.view === "viagem" && v !== "viagem") Trip.stop();
@@ -1693,6 +1886,7 @@ function go(v, push = true) {
   if (v === "mapa") requestAnimationFrame(() => MapView.render());
   if (v === "viagem") requestAnimationFrame(() => Trip.render());
   if (v === "linha") requestAnimationFrame(() => { renderHist(); Scrub.build(); });
+  if (v === "albuns") renderAlbums();
 }
 function renderAll() {
   state.V = visible(); state.moments = computeMoments(state.V); state.trips = tripsIn(state.V);
@@ -1703,6 +1897,8 @@ function renderAll() {
   $("#fCount").textContent = fc ? `Mostrando ${fNum.format(state.V.length)} de ${fNum.format(prim)}` : plural(prim, "item", "itens");
   $("#fBadge").hidden = !fc; $("#fBadge").textContent = fc; renderChips(); syncFilterUI();
   renderTimeline(); renderOnDay(); renderStats();
+  $("#n-albuns").textContent = Lib.fav.size || Lib.albums.length ? fNum.format(Lib.fav.size + Lib.albums.length) : "";
+  if (state.view === "albuns") renderAlbums();
   MapView.sel = null; MapTime.stop(); MapTime.pos = -1; MapView.updArea(); MapView.render(true);
   if (state.view === "viagem") Trip.render(); else { Trip.buildScope(); Trip.compute(); }
   observeThumbs();
@@ -1711,7 +1907,7 @@ let toastT;
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 5000); }
 
 /* ---------- eventos ---------- */
-const FMAP = { fType: "type", fCam: "cam", fTrip: "trip", fOrient: "orient", fSize: "size", fFrom: "from", fTo: "to", fNoGps: "noGps", fEst: "est", fNoExif: "noExif", fDups: "dups" };
+const FMAP = { fType: "type", fCam: "cam", fTrip: "trip", fOrient: "orient", fSize: "size", fFrom: "from", fTo: "to", fNoGps: "noGps", fEst: "est", fNoExif: "noExif", fDups: "dups", fFav: "fav", fAlbum: "album" };
 document.querySelectorAll(".tab").forEach(b => b.onclick = () => go(b.dataset.view));
 window.addEventListener("hashchange", () => go(location.hash.slice(1), false));
 $("#btnFiles").onclick = () => $("#fileInput").click();
@@ -1785,7 +1981,10 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("keydown", e => {
   if (e.key === "Enter" && e.target.matches(".duplist [data-open]")) { e.target.click(); return; }
-  if (!$("#lb").hidden) { if (e.key === "Escape") LB.close(); else if (e.key === "ArrowLeft") LB.step(-1); else if (e.key === "ArrowRight") LB.step(1); return; }
+  if ($("#dlg").open) return;
+  if (!$("#show").hidden) { if (e.key === "Escape") Show.exit(); else if (e.key === "ArrowLeft") Show.go(-1); else if (e.key === "ArrowRight") Show.go(1); else if (e.key === " ") { e.preventDefault(); Show.toggle(); } Show.ui(false); return; }
+  if (!$("#albMenu").hidden && e.key === "Escape") { AlbMenu.close(); return; }
+  if (!$("#lb").hidden) { if (e.key === "Escape") LB.close(); else if (e.key === "ArrowLeft") LB.step(-1); else if (e.key === "ArrowRight") LB.step(1); else if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey) LB.toggleFav(); return; }
   if (e.key === "Escape" && !$("#mapCfg").hidden) { toggleCfg(false); return; }
   if (state.view === "viagem" && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) {
     if (e.key === " ") { e.preventDefault(); Trip.play(); } else if (e.key === "ArrowLeft") { Trip.stop(); Trip.show(Trip.i - 1); } else if (e.key === "ArrowRight") { Trip.stop(); Trip.show(Trip.i + 1); }
@@ -1796,6 +1995,36 @@ $("#lbPrev").onclick = () => LB.step(-1);
 $("#lbNext").onclick = () => LB.step(1);
 $("#lbMap").onclick = () => { const p = LB.list[LB.i]; LB.close(); MapView.focus(p); };
 $("#lbTrip").onclick = () => { const p = LB.list[LB.i]; LB.close(); Trip.startFrom(p); };
+$("#lbFav").onclick = () => LB.toggleFav();
+$("#lbAlb").onclick = e => { const p = LB.list[LB.i]; if (p) AlbMenu.open(e.currentTarget, [p]); };
+$("#lbShow").onclick = () => { const p = LB.list[LB.i], list = LB.list; Show.start(list, p && p.id); };
+/* favoritos, álbuns, apresentação e planilha */
+$("#btnShow").onclick = () => Show.start(state.V);
+$("#btnCsv").onclick = () => exportCSV();
+$("#albNew").onclick = async () => { const n = await ask("Novo álbum", { text: "Dê um nome para o álbum. Depois, abra fotos e toque em “Pôr em álbum…”.", ok: "Criar" }); if (n) { Lib.create(n); Lib.changed(); toast(`Álbum “${n}” criado.`); } };
+$("#albList").addEventListener("click", async e => {
+  const o = e.target.closest("[data-alb-open]"), s = e.target.closest("[data-alb-show]"), r = e.target.closest("[data-alb-ren]"), d = e.target.closest("[data-alb-del]");
+  if (o) { const id = o.dataset.albOpen; if (id === "__fav") { state.filter.fav = true; state.filter.album = ""; } else { state.filter.album = id; state.filter.fav = false; } applyFilters(); go("linha"); }
+  else if (s) Show.start(albumPhotos(s.dataset.albShow));
+  else if (r) { const a = Lib.get(r.dataset.albRen); if (!a) return; const n = await ask("Renomear álbum", { value: a.name, ok: "Salvar" }); if (n) Lib.rename(a, n); }
+  else if (d) { const a = Lib.get(d.dataset.albDel); if (!a) return;
+    if (await ask(`Apagar o álbum “${a.name}”?`, { text: "Só o álbum é apagado. As fotos continuam no seu computador e nos outros álbuns.", ok: "Apagar álbum", input: false })) { Lib.del(a); toast("Álbum apagado. Nenhuma foto foi apagada."); } }
+});
+$("#selFav").onclick = () => { const ps = [...state.sel].map(id => state.byId.get(id)).filter(Boolean); if (!ps.length) return; const on = !ps.every(p => Lib.isFav(p)); Lib.setFav(ps, on); updSel(); toast(on ? `${plural(ps.length, "foto marcada", "fotos marcadas")} como favorita${ps.length > 1 ? "s" : ""}.` : "Tiradas dos favoritos."); };
+$("#selAlb").onclick = e => AlbMenu.open(e.currentTarget, [...state.sel].map(id => state.byId.get(id)).filter(Boolean));
+document.addEventListener("click", e => { const m = $("#albMenu"); if (!m.hidden && !m.contains(e.target) && !e.target.closest("#lbAlb,#selAlb")) AlbMenu.close(); });
+$("#shPrev").onclick = () => Show.go(-1);
+$("#shNext").onclick = () => Show.go(1);
+$("#shPlay").onclick = () => Show.toggle();
+$("#shExit").onclick = () => Show.exit();
+$("#shMusic").onclick = () => Show.pickMusic();
+$("#shMute").onclick = () => Show.mute();
+$("#shSpeed").onchange = () => { if (Show.playing) Show.go(0); };
+$("#audioInput").onchange = e => { Show.setSongs([...e.target.files]); e.target.value = ""; };
+$("#shAudio").addEventListener("ended", () => Show.nextSong());
+$("#show").addEventListener("pointermove", () => Show.ui(false));
+$("#show").addEventListener("click", e => { if (!e.target.closest("#shBar")) Show.ui(false); });
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && !$("#show").hidden) Show.exit(); });
 $("#lb").addEventListener("click", e => { if (e.target.classList.contains("pic")) LB.close(); });
 /* mapa */
 $("#btnCfg").onclick = () => toggleCfg($("#mapCfg").hidden);

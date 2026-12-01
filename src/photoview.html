@@ -382,9 +382,46 @@ h1,h2,h3,h4{text-wrap:balance;margin:0}
 .lb .arrow:hover{background:rgba(255,255,255,.18)}
 .lb .arrow.l{left:12px}.lb .arrow.r{right:12px}
 
+/* favoritos, álbuns, apresentação */
+.fbar-sp{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.tile.isfav::before{content:"★";position:absolute;left:5px;top:2px;color:#ffd54a;font-size:16px;line-height:1;text-shadow:0 1px 3px rgba(0,0,0,.9);z-index:1}
+.tile.isfav .cp{left:24px}
+.lb #lbFav[aria-pressed="true"]{background:#ffd54a;border-color:#ffd54a;color:#1d1400}
+.acard{display:flex;flex-direction:column;border:1px solid var(--line);background:var(--card);border-radius:10px;overflow:hidden}
+.acard .open{border:0;background:none;padding:0;cursor:pointer;text-align:left;display:flex;flex-direction:column;width:100%}
+.acard .open:hover b{color:var(--cyan);text-decoration:underline}
+.acard .acts{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 12px}
+.acard .collage .ph,.acard .collage.none{display:grid;place-items:center;font-size:40px;color:var(--ink-2)}
+.popmenu{position:fixed;z-index:2700;width:min(300px,calc(100vw - 20px));max-height:min(420px,70vh);overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.35);padding:10px;display:grid;gap:6px}
+.popmenu b{font-size:14px}
+.popmenu label{display:flex;gap:8px;align-items:center;padding:5px 6px;border-radius:6px;font-size:14px;cursor:pointer}
+.popmenu label:hover{background:var(--cyan-soft)}
+.popmenu label input{accent-color:var(--cyan)}
+.popmenu label span{margin-left:auto;font-family:var(--f-mono);font-size:11px;color:var(--ink-2)}
+.popmenu .new{display:flex;gap:6px;border-top:1px solid var(--line);padding-top:8px}
+.popmenu .new input{flex:1;min-width:0;border:1px solid var(--line);border-radius:6px;padding:5px 8px;background:var(--paper)}
+.dlg{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:18px;width:min(420px,calc(100vw - 32px))}
+.dlg::backdrop{background:rgba(5,9,18,.55)}
+.dlg h3{font-size:18px;margin-bottom:6px}
+.dlg p{margin:0 0 10px;font-size:14px}
+.dlg input{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--paper)}
+.dlgb{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.show{position:fixed;inset:0;z-index:2600;background:#000;color:#fff;cursor:none;overflow:hidden}
+.show.ui{cursor:auto}
+.show img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity 1.2s ease}
+.show img.on{opacity:1;animation:kb var(--dur,6s) linear forwards}
+@keyframes kb{from{transform:scale(1)}to{transform:scale(1.05)}}
+.show .stamp{right:28px;bottom:26px}
+.shcap{position:absolute;left:20px;top:18px;font-size:15px;background:rgba(0,0,0,.5);padding:6px 12px;border-radius:8px;max-width:calc(100% - 40px);opacity:0;transition:opacity .3s}
+.shbar{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;background:rgba(10,14,24,.88);padding:10px 12px;border-radius:12px;opacity:0;transition:opacity .3s;width:max-content;max-width:calc(100% - 24px)}
+.show.ui .shbar,.show.ui .shcap{opacity:1}
+.shbar .btn{background:#17223a;border-color:#2a3a5a;color:#e6edf8}
+.shbar .btn.primary{background:#ff7c45;border-color:#ff7c45;color:#140a04}
+.shsong{font-size:12px;font-family:var(--f-mono);color:#c6d3ea;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .drop{position:fixed;inset:0;z-index:3000;background:color-mix(in srgb,var(--cyan) 22%,transparent);border:4px dashed var(--cyan);display:grid;place-items:center;pointer-events:none}
 .drop div{background:var(--card);padding:18px 26px;border-radius:12px;font-weight:700;font-size:18px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:3100;background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:8px;font-size:14px;max-width:calc(100% - 32px)}
+.show:not([hidden]) ~ .toast{bottom:calc(100px + env(safe-area-inset-bottom,0px))}
 body.selecting .toast{bottom:calc(160px + env(safe-area-inset-bottom,0px))}
 
 @media (max-width:900px){
@@ -421,6 +458,7 @@ body.selecting .toast{bottom:calc(160px + env(safe-area-inset-bottom,0px))}
       <button class="tab" role="tab" data-view="linha" id="tab-linha">Linha do tempo<span class="n" id="n-linha"></span></button>
       <button class="tab" role="tab" data-view="mapa" id="tab-mapa">Mapa<span class="n" id="n-mapa"></span></button>
       <button class="tab" role="tab" data-view="viagem" id="tab-viagem">Viagem no tempo</button>
+      <button class="tab" role="tab" data-view="albuns" id="tab-albuns">Favoritos e álbuns<span class="n" id="n-albuns"></span></button>
       <button class="tab" role="tab" data-view="neste-dia" id="tab-neste-dia">Neste dia</button>
       <button class="tab" role="tab" data-view="numeros" id="tab-numeros">Números</button>
     </nav>
@@ -444,6 +482,10 @@ body.selecting .toast{bottom:calc(160px + env(safe-area-inset-bottom,0px))}
     </div>
     <button class="btn mini" type="button" id="btnFilters" aria-expanded="false" aria-controls="filters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>Filtros<span class="badge" id="fBadge" hidden></span></button>
     <span class="fsum" id="fCount"></span>
+    <span class="fbar-sp">
+      <button class="btn mini" type="button" id="btnShow" title="Mostra as fotos em tela cheia, uma de cada vez"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5v14l12-7z"/></svg>Apresentação</button>
+      <button class="btn mini ghost" type="button" id="btnCsv" title="Baixa uma planilha (CSV) com arquivo, data, local e caminho das fotos mostradas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>Baixar lista (planilha)</button>
+    </span>
   </div>
   <div class="fchips" id="fChips" hidden></div>
   <div class="filters" id="filters" role="search" aria-label="Filtros" hidden>
@@ -476,6 +518,8 @@ body.selecting .toast{bottom:calc(160px + env(safe-area-inset-bottom,0px))}
       <label class="chip"><input type="checkbox" id="fEst">Local estimado</label>
       <label class="chip"><input type="checkbox" id="fNoExif">Data sem EXIF</label>
       <label class="chip"><input type="checkbox" id="fDups">Com cópias</label>
+      <label class="chip"><input type="checkbox" id="fFav">★ Só favoritos</label>
+      <select id="fAlbum" aria-label="Álbum"></select>
     </div>
   </div>
 
@@ -491,7 +535,7 @@ body.selecting .toast{bottom:calc(160px + env(safe-area-inset-bottom,0px))}
       <label class="sizer" id="sizer">Miniaturas <input type="range" id="tsRange" min="1" max="5" step="1" aria-label="Tamanho das miniaturas"></label>
       <div class="sp">
         <button class="btn mini ghost" type="button" id="ordBtn"></button>
-        <button class="btn mini" type="button" id="btnSelect" aria-pressed="false">Ajustar datas</button>
+        <button class="btn mini" type="button" id="btnSelect" aria-pressed="false" title="Escolha várias fotos para favoritar, pôr num álbum ou ajustar a data">Selecionar</button>
       </div>
     </div>
     <div id="timeline"></div>
@@ -565,6 +609,15 @@ body.selecting .toast{bottom:calc(160px + env(safe-area-inset-bottom,0px))}
     </div>
   </section>
 
+  <section class="view" id="view-albuns" role="tabpanel" aria-labelledby="tab-albuns" hidden>
+    <div class="onday-head">
+      <h2>Favoritos e álbuns</h2>
+      <button class="btn primary" type="button" id="albNew"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Novo álbum</button>
+    </div>
+    <p class="muted" style="margin:-8px 0 14px">Favoritos e álbuns ficam guardados só neste navegador. Suas fotos não são copiadas nem movidas: o álbum só lembra quais fotos você escolheu.</p>
+    <div id="albList"></div>
+  </section>
+
   <section class="view" id="view-neste-dia" role="tabpanel" aria-labelledby="tab-neste-dia" hidden>
     <div class="onday-head">
       <h2 id="odTitle">Neste dia</h2>
@@ -583,6 +636,10 @@ body.selecting .toast{bottom:calc(160px + env(safe-area-inset-bottom,0px))}
 <div class="selbar" id="selbar" hidden>
   <b id="selN">0 selecionadas</b>
   <div class="grp">
+    <button class="btn mini" type="button" id="selFav">★ Favoritar</button>
+    <button class="btn mini" type="button" id="selAlb">Pôr em álbum…</button>
+  </div>
+  <div class="grp">
     <label>Dias <input type="number" id="adjD" value="0" step="1"></label>
     <label>Horas <input type="number" id="adjH" value="0" step="1"></label>
     <label>Min <input type="number" id="adjM" value="0" step="1"></label>
@@ -595,7 +652,7 @@ body.selecting .toast{bottom:calc(160px + env(safe-area-inset-bottom,0px))}
   <button class="btn mini ghost" type="button" id="adjReset">Restaurar data original</button>
   <button class="btn mini ghost" type="button" id="selNone">Desmarcar</button>
   <button class="btn mini" type="button" id="selDone">Concluir</button>
-  <small>Clique nas miniaturas ou em “Selecionar” ao lado de um dia. Os arquivos não são alterados: os ajustes ficam salvos só neste navegador.</small>
+  <small>Clique nas miniaturas ou em “Selecionar” ao lado de um dia. Os arquivos não são alterados: favoritos, álbuns e ajustes de data ficam salvos só neste navegador.</small>
 </div>
 
 <div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Foto">
@@ -612,11 +669,34 @@ body.selecting .toast{bottom:calc(160px + env(safe-area-inset-bottom,0px))}
     <h3 id="lbTitle"></h3>
     <dl id="lbMeta"></dl>
     <div class="nav">
+      <button class="btn" type="button" id="lbFav" aria-pressed="false" title="Atalho: tecla F">☆ Favorito</button>
+      <button class="btn" type="button" id="lbAlb">Pôr em álbum…</button>
       <button class="btn primary" type="button" id="lbMap">Ver no mapa</button>
       <button class="btn" type="button" id="lbTrip">Viajar a partir daqui</button>
+      <button class="btn" type="button" id="lbShow">Apresentação daqui</button>
     </div>
   </aside>
 </div>
+<div class="show" id="show" hidden role="dialog" aria-label="Apresentação">
+  <img id="shA" alt=""><img id="shB" alt="">
+  <span class="stamp" id="shStamp"></span>
+  <div class="shcap" id="shCap"></div>
+  <div class="shbar" id="shBar">
+    <button class="btn" type="button" id="shPrev" aria-label="Foto anterior">‹</button>
+    <button class="btn primary" type="button" id="shPlay">Pausar</button>
+    <button class="btn" type="button" id="shNext" aria-label="Próxima foto">›</button>
+    <select class="btn" id="shSpeed" aria-label="Tempo de cada foto"><option value="3000">3 s por foto</option><option value="5000" selected>5 s por foto</option><option value="8000">8 s por foto</option><option value="12000">12 s por foto</option></select>
+    <button class="btn" type="button" id="shMusic" title="Escolha músicas que estão no seu computador. Nada é enviado.">♪ Escolher música</button>
+    <button class="btn" type="button" id="shMute" hidden>Sem som</button>
+    <span class="shsong" id="shSong"></span>
+    <button class="btn" type="button" id="shExit">Sair (Esc)</button>
+  </div>
+  <input type="file" id="audioInput" accept="audio/*,.mp3,.m4a,.aac,.ogg,.oga,.opus,.wav,.flac" multiple hidden>
+  <audio id="shAudio" preload="auto"></audio>
+</div>
+<div class="popmenu" id="albMenu" hidden role="menu"></div>
+<dialog class="dlg" id="dlg"><form method="dialog"><h3 id="dlgT"></h3><p class="muted" id="dlgP"></p><input type="text" id="dlgIn" maxlength="80" autocomplete="off">
+  <div class="dlgb"><button class="btn ghost" value="no" type="submit">Cancelar</button><button class="btn primary" value="ok" type="submit" id="dlgOk">OK</button></div></form></dialog>
 <div class="drop" id="drop" hidden><div>Solte as fotos ou pastas aqui</div></div>
 <div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
 
