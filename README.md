@@ -37,9 +37,20 @@ Pronto. Não precisa instalar nada, e o Windows não mostra aviso de segurança,
 
 ## O que ele faz
 
-- **Linha do tempo** por anos, meses, dias ou momentos (como no Google Fotos)
+- **Linha do tempo** por anos, meses, dias ou momentos (como no Google Fotos), rápida mesmo com 50 mil fotos
+- **Busca única**: digite um lugar, mês, ano, câmera ou nome de arquivo (ex.: `roma`, `julho 2022`, `galaxy`)
+- **Filtros** por hora do dia, dia da semana, viagem, vários lugares, fotos em pé ou deitadas e tamanho do arquivo. Os filtros ligados aparecem como etiquetas: toque no **×** para tirar
 - **Mapa** com todas as fotos, nomes de países e cidades, busca e vários estilos
+  - **Ver só as fotos desta área**: filtra o app inteiro pela parte do mapa que está na tela
+  - **Passar o tempo**: um controle deslizante com play mostra as fotos mês a mês no mapa
+  - **Países visitados** pintados, com a data da primeira e da última visita
+  - Bem de perto, as **miniaturas das fotos** aparecem no lugar dos pontos
+  - **Rota de cada viagem** com as paradas numeradas em ordem
 - **Viagem no tempo**: um "filme" das suas fotos andando pelo mapa, de uma viagem, mês ou ano
+- **Favoritos e álbuns**, guardados só no seu navegador (as fotos não são copiadas)
+- **Apresentação** em tela cheia, com música opcional escolhida entre as suas próprias músicas
+- **Baixar lista (planilha)**: um arquivo CSV com arquivo, data, local e caminho, que abre no Excel
+- **Pastas lembradas abrem em segundos**: o navegador guarda um índice (datas, locais e miniaturas) e só lê os arquivos novos
 - **Neste dia**: o que você fotografou nesta data em anos anteriores
 - **Números**: viagens, países, cidades, câmeras, cópias repetidas e mais
 
@@ -59,13 +70,16 @@ Sim. Todas as subpastas são lidas.
 Sem data no arquivo, o PhotoView usa a data do nome (ex.: `IMG_20250114_093012.jpg`) ou a data de modificação. Fotos sem GPS recebem um **local estimado** pela foto mais próxima no tempo, marcado como estimado.
 
 **A data de algumas fotos está errada.**
-Na linha do tempo, clique em **Ajustar datas**, selecione as fotos e mova as datas. O arquivo original não muda. O ajuste fica salvo no navegador.
+Na linha do tempo, clique em **Selecionar**, escolha as fotos e mova as datas. O arquivo original não muda. O ajuste fica salvo no navegador.
 
 **Cliquei duas vezes e abriu um editor de texto ou outro programa.**
 Clique com o botão direito em `PhotoView.html`, escolha **Abrir com** e depois **Google Chrome** ou **Microsoft Edge**.
 
 **O botão de baixar abriu uma página cheia de código.**
 Volte e clique de novo no botão verde. Se continuar, clique com o botão direito no botão e escolha **Salvar link como**.
+
+**Onde ficam os favoritos, os álbuns e o índice das pastas?**
+Só neste navegador, no seu computador. Nada é enviado. Se você limpar os dados do navegador, eles somem, mas as fotos continuam no lugar. Para esquecer uma pasta e apagar o índice dela, toque no **×** ao lado do nome em "Pastas lembradas".
 
 **Funciona no celular?**
 Dá para abrir, mas escolher pastas inteiras funciona melhor no computador.
@@ -95,7 +109,7 @@ Depois abra `index.html` no navegador para testar.
 ### Publicar uma nova versão
 
 1. Rode `python3 scripts/build.py` e faça o commit (o `index.html` atualiza o site).
-2. Crie uma tag: `git tag v1.1 && git push --tags`
+2. Crie uma tag: `git tag v1.2 && git push --tags`
 3. O GitHub Actions cria a página de Releases com o arquivo para baixar.
 
 ### Créditos

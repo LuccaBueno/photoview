@@ -130,6 +130,17 @@ h1,h2,h3,h4{text-wrap:balance;margin:0}
 .sizer input{accent-color:var(--stamp);width:110px}
 .tlbar .sp{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
 #view-linha{position:relative}
+#timeline{position:relative}
+.vseg{position:absolute;left:0;right:0;overflow:hidden}
+.vseg.yr{padding-top:22px}
+.vseg.yr .ybig{margin-top:0;height:80px;overflow:hidden}
+.vseg.mo{padding-top:16px}
+.vseg.mo .mtitle{flex-wrap:nowrap;white-space:nowrap;overflow:hidden;height:38px;margin:0}
+.vseg.ln{display:flex;gap:0 22px;align-items:flex-start}
+.vseg .day{min-width:0}
+.vseg .dayhead{flex-wrap:nowrap;white-space:nowrap;overflow:hidden;height:26px}
+.vseg .dayhead b,.vseg .dayhead .btn{flex:none}
+.vseg .dayhead span{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .yblock{scroll-margin-top:calc(var(--hdr,0px) + 60px)}
 .ybig{font-family:var(--f-display);font-weight:800;font-size:clamp(48px,8vw,84px);line-height:.85;border-top:2px solid var(--ink);padding-top:6px;margin-top:22px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
 .ybig small{font-family:var(--f-mono);font-size:12px;font-weight:400;color:var(--ink-2);letter-spacing:0}
@@ -251,6 +262,9 @@ h1,h2,h3,h4{text-wrap:balance;margin:0}
 .side h3{font-size:17px}
 .side .list{overflow:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;min-height:0}
 .side .list .tile .d{font-size:11px}
+.side .list.virt{display:block}
+.vg{position:relative}
+.vgin{position:absolute;left:0;right:0;top:0;display:grid;gap:4px}
 .prow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:13px;border:0;background:none;padding:2px 0;text-align:left;cursor:pointer;width:100%}
 .prow:hover .lab{color:var(--cyan);text-decoration:underline}
 
@@ -429,6 +443,7 @@ body.selecting .toast{bottom:calc(160px + env(safe-area-inset-bottom,0px))}
   .maplayout,.trip{grid-template-columns:minmax(0,1fr)}
   .side{max-height:none}
   .side .list{grid-template-columns:repeat(4,1fr)}
+  .side .list.virt{max-height:70vh}
   .lb{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
   .lb aside{max-height:44vh;border-left:0;border-top:1px solid #1f2b42}
   .ago{grid-template-columns:minmax(0,1fr)}
