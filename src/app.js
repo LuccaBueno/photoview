@@ -6,7 +6,68 @@ const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
-const TS = [0, 64, 92, 124, 164, 220];
+/* ícones Lucide (CDN): ic("map-pin") devolve o SVG como texto, para usar em qualquer HTML gerado */
+const LUC = (window.lucide && (window.lucide.icons || window.lucide)) || {};
+const ICN = new Map();
+function ic(name, cls = "") {
+  const k = name + "|" + cls; let s = ICN.get(k); if (s) return s;
+  const node = LUC[name.replace(/(^|-)(\w)/g, (m, a, b) => b.toUpperCase())];
+  const body = Array.isArray(node) ? node.map(([t, a]) => `<${t} ${Object.entries(a || {}).map(([x, y]) => `${x}="${y}"`).join(" ")}/>`).join("") : "";
+  s = `<svg class="i${cls ? " " + cls : ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${body}</svg>`;
+  ICN.set(k, s); return s;
+}
+function fillIcons(root = document) { root.querySelectorAll("i[data-ic]").forEach(el => { el.outerHTML = ic(el.dataset.ic, el.className); }); }
+const emptyHTML = (icon, title, text = "", act = "", cls = "") => `<div class="empty ${cls}"><span class="ei">${ic(icon)}</span><b>${title}</b>${text ? `<p>${text}</p>` : ""}${act}</div>`;
+const openDirBtn = (cls = "primary") => `<button class="btn ${cls}" type="button" data-open-dir>${ic("folder-open")}Abrir pasta</button>`;
+const clearFiltersBtn = () => `<button class="btn" type="button" data-clear-filters>${ic("x")}Limpar filtros</button>`;
+
+/* tema: Automático (segue o sistema), Claro ou Escuro, salvo em pv-tema */
+const Theme = {
+  mq: matchMedia("(prefers-color-scheme: dark)"),
+  pref: LS.get("pv-tema", "auto"),
+  NAMES: { auto: "Automático", claro: "Claro", escuro: "Escuro" },
+  init() {
+    if (!this.NAMES[this.pref]) this.pref = "auto";
+    const f = () => { if (this.pref === "auto") this.apply(); };
+    this.mq.addEventListener ? this.mq.addEventListener("change", f) : this.mq.addListener(f);
+    this.apply();
+  },
+  dark() { return this.pref === "escuro" || (this.pref === "auto" && this.mq.matches); },
+  set(p) { this.pref = p; LS.set("pv-tema", p); this.apply(); },
+  cycle() { const o = ["auto", "claro", "escuro"]; this.set(o[(o.indexOf(this.pref) + 1) % 3]); toast("Tema: " + this.NAMES[this.pref] + "."); },
+  apply() {
+    const d = this.dark(), r = document.documentElement, t = d ? "dark" : "light";
+    if (r.getAttribute("data-theme") !== t) r.setAttribute("data-theme", t);
+    document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.content = d ? "#0e1116" : "#ffffff");
+    document.querySelectorAll("[data-theme-set]").forEach(b => b.setAttribute("aria-checked", b.dataset.themeSet === this.pref));
+    const b = document.getElementById("btnTheme");
+    if (b) { b.innerHTML = ic(this.pref === "auto" ? "sun-moon" : this.pref === "escuro" ? "moon" : "sun"); b.title = `Tema: ${this.NAMES[this.pref]} (tecla T)`; }
+  }
+};
+
+/* menus suspensos (tema, "mais opções") e o painel de filtros: abre um por vez, fecha com Esc ou clique fora */
+const Menu = {
+  cur: null,
+  toggle(btn, el, on = el.hidden) {
+    if (this.cur && this.cur.el !== el) this.close();
+    el.hidden = !on; btn.setAttribute("aria-expanded", on);
+    this.cur = on ? { btn, el } : null;
+    if (on && el.getAttribute("role") === "menu") { const f = el.querySelector('.mi[aria-checked="true"]:not([hidden])') || this.items(el)[0]; f && f.focus({ preventScroll: true }); }
+  },
+  items(el) { return [...el.querySelectorAll(".mi")].filter(b => !b.hidden && !b.disabled); },
+  close(refocus) { const c = this.cur; if (!c) return; c.el.hidden = true; c.btn.setAttribute("aria-expanded", false); this.cur = null; if (refocus) c.btn.focus(); },
+  key(e) {
+    const c = this.cur; if (!c) return false;
+    if (e.key === "Escape") { if (c.el.contains(document.activeElement) && document.activeElement.tagName === "SELECT") return false; this.close(true); return true; }
+    if (c.el.getAttribute("role") !== "menu") return false;
+    const it = this.items(c.el), i = it.indexOf(document.activeElement);
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); const n = it[(i + (e.key === "ArrowDown" ? 1 : -1) + it.length) % it.length]; n && n.focus(); return true; }
+    if (e.key === "Home" || e.key === "End") { e.preventDefault(); const n = e.key === "Home" ? it[0] : it[it.length - 1]; n && n.focus(); return true; }
+    if (e.key === "Tab") this.close();
+    return false;
+  }
+};
+const TS = [0, 64, 92, 124, 164, 220], TS_M = [0, 56, 72, 92, 150, 240];   /* tamanho base das miniaturas no computador e no celular */
 const state = {
   photos: [], byId: new Map(), V: [], moments: [], trips: [], allTrips: [], sample: true, view: "linha", nextId: 1,
   filter: null,
@@ -402,8 +463,15 @@ function clearAll() {
 }
 function leaveSamples() {
   if (!state.sample) return;
-  Trip.stop(); clearAll(); state.sample = false; $("#notice").hidden = true; $("#btnClear").hidden = false;
+  Trip.stop(); clearAll(); state.sample = false; Intro.render(); $("#btnClear").hidden = false;
 }
+/* estado inicial: cartão convidativo → faixa discreta → nada (salvo em pv-inicio) */
+const Intro = {
+  st() { const s = LS.get("pv-inicio", "cartao"); return ["cartao", "faixa", "oculto"].includes(s) ? s : "cartao"; },
+  render() { const s = state.sample ? this.st() : ""; $("#welcome").hidden = s !== "cartao"; $("#notice").hidden = s !== "faixa"; },
+  set(v) { LS.set("pv-inicio", v); this.render(); }
+};
+const openDir = () => FS.ok ? FS.pick() : $("#dirInput").click();
 function addPhoto(p) { state.photos.push(p); state.byId.set(p.id, p); }
 /* files: File[] ou handles de arquivo (pasta lembrada) com o caminho em pathOf e a pasta em dirOf */
 async function importFiles(files, opts = {}) {
@@ -619,9 +687,9 @@ async function renderRemember() {
   if (!list.length) { el.hidden = true; return; }
   const counts = await Promise.all(list.map(x => Idx.count(x.key)));
   el.hidden = false;
-  el.innerHTML = `<span><b>Pastas lembradas:</b></span>` + list.map((x, i) => `<span class="fchip" title="${counts[i] ? `Índice salvo com ${fNum.format(counts[i])} itens` : "Ainda sem índice salvo"}">${esc(x.h.name)}${counts[i] ? ` <small class="muted">${fmtK(counts[i])}</small>` : ""}<button type="button" class="open" data-dir="${esc(x.key)}">abrir</button><button type="button" data-forget="${esc(x.key)}" aria-label="Esquecer ${esc(x.h.name)}" title="Esquecer esta pasta e apagar o índice salvo (as fotos não são apagadas)">×</button></span>`).join("") +
+  el.innerHTML = `${ic("history")}<b>Pastas lembradas</b>` + list.map((x, i) => `<span class="fchip" title="${counts[i] ? `Índice salvo com ${fNum.format(counts[i])} itens` : "Ainda sem índice salvo"}">${esc(x.h.name)}${counts[i] ? ` <small>${fmtK(counts[i])}</small>` : ""}<button type="button" class="open" data-dir="${esc(x.key)}">Abrir</button><button type="button" data-forget="${esc(x.key)}" aria-label="Esquecer ${esc(x.h.name)}" title="Esquecer esta pasta e apagar o índice salvo (as fotos não são apagadas)">${ic("x")}</button></span>`).join("") +
     (list.length > 1 ? `<button class="btn mini primary" type="button" id="openAll">Abrir todas</button>` : "") +
-    `<span class="muted" style="font-size:12px">Só leitura. O índice (datas, locais e miniaturas) fica guardado só neste navegador: da próxima vez a pasta abre em segundos e só os arquivos novos são lidos.</span>`;
+    `<span class="note" style="flex-basis:100%">Só leitura. O índice (datas, locais e miniaturas) fica guardado só neste navegador: da próxima vez a pasta abre em segundos e só os arquivos novos são lidos.</span>`;
   el.querySelectorAll("[data-dir]").forEach(b => b.onclick = () => { const x = list.find(y => y.key === b.dataset.dir); x && FS.openHandles([x]).then(renderRemember); });
   el.querySelectorAll("[data-forget]").forEach(b => b.onclick = async () => { await FS.remove(b.dataset.forget); renderRemember(); });
   const all = $("#openAll"); if (all) all.onclick = () => FS.openHandles(list).then(renderRemember);
@@ -841,12 +909,17 @@ function thumbEl(p) {
   return p.thumb ? `<img src="${p.thumb}" data-id="${p.id}" alt="" loading="lazy" decoding="async">`
     : `<span class="ph${p.needThumb || p.sample ? "" : " fail"}" data-ph="${p.id}">${p.needThumb || p.sample ? "" : (p.video ? "vídeo" : "sem prévia")}</span>`;
 }
-function tileHTML(p, small) {
-  const l = loc(p);
-  const g = small ? "" : p.lat != null ? '<i class="g" title="GPS"></i>' : p.est ? '<i class="g est" title="Local estimado"></i>' : "";
-  const vb = p.video ? `<span class="vb">▶ ${fmtDur(p.dur)}</span>` : "";
-  const cp = p.copies && p.copies.length ? `<span class="cp" title="${p.copies.length + 1} arquivos iguais">×${p.copies.length + 1}</span>` : "";
-  return `<button class="tile${state.sel.has(p.id) ? " sel" : ""}${Lib.isFav(p) ? " isfav" : ""}" type="button" data-open="${p.id}" title="${esc(fLong.format(p.date))} ${fTime.format(p.date)}${l ? " · " + esc(l.place.label) + (l.est ? " (estimado)" : "") : ""}">${thumbEl(p)}<span class="d${p.edited ? " ed" : ""}">${p.date.getDate()}</span>${g}${vb}${cp}</button>`;
+/* miniatura: ao passar o mouse aparece um degradê com data, hora e local; na linha do tempo, também o círculo de seleção */
+const favIco = () => `<span class="fv" title="Favorita">${ic("star")}</span>`;
+function tileHTML(p, small, selectable) {
+  const l = loc(p), fav = Lib.isFav(p), d = p.date;
+  const pl = l ? `<span class="pl"><span class="pin${l.est ? " est" : ""}">${ic("map-pin")}</span>${esc(placeName(l))}</span>` : "";
+  const bd = (p.video ? `<span>${ic("play")}${fmtDur(p.dur)}</span>` : "") + (p.copies && p.copies.length ? `<span title="${p.copies.length + 1} arquivos iguais">×${p.copies.length + 1}</span>` : "");
+  const lbl = `${cap(fLong.format(d))}, ${fTime.format(d)}${l ? ", " + l.place.label + (l.est ? " (local estimado)" : "") : ""}${p.video ? ", vídeo" : ""}${fav ? ", favorita" : ""}`;
+  return `<button class="tile${small ? " sm" : ""}${state.sel.has(p.id) ? " sel" : ""}${fav ? " isfav" : ""}" type="button" data-open="${p.id}" aria-label="${esc(lbl)}">${thumbEl(p)}` +
+    `<span class="ov" aria-hidden="true"><b>${dShort(d)}</b><span>${fTime.format(d)}</span>${small ? "" : pl}</span>` +
+    (p.edited ? `<span class="d" title="Data ajustada por você">${d.getDate()}</span>` : "") + (bd ? `<span class="bdg">${bd}</span>` : "") + (fav ? favIco() : "") +
+    (selectable ? `<span class="ck" data-check="${p.id}" aria-hidden="true">${ic("check")}</span>` : "") + `</button>`;
 }
 function updateThumb(p) {
   document.querySelectorAll(`img[data-id="${p.id}"]`).forEach(i => { i.src = p.thumb; });
@@ -865,16 +938,18 @@ const selBtn = key => state.selecting ? `<button class="btn mini" type="button" 
 const GL = new Map();
 function renderTimeline() {
   const list = state.V, host = $("#timeline"), g = state.group;
-  host.style.setProperty("--ts", TS[state.size] + "px");
+  host.style.setProperty("--ts", TS[state.size] + "px"); host.className = "ts" + state.size;
   document.querySelectorAll("#grpSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.g === g));
-  $("#sizer").hidden = !(g === "dia" || g === "momento");
-  $("#tsRange").value = state.size;
-  $("#ordBtn").textContent = state.order === "desc" ? "↓ Mais recentes primeiro" : "↑ Mais antigas primeiro";
+  $("#sizer").hidden = state.view !== "linha" || !(g === "dia" || g === "momento");
+  $("#zoomOut").disabled = state.size <= 1; $("#zoomIn").disabled = state.size >= TS.length - 1;
+  document.querySelectorAll("[data-ord]").forEach(b => b.setAttribute("aria-checked", b.dataset.ord === state.order));
   VT.reset();
   if (!list.length) {
-    host.innerHTML = `<div class="empty">${state.photos.length ? "Nada com esses filtros." : "Nenhuma foto ainda. Use “Adicionar arquivos”."}</div>`;
-    $("#histSvg").innerHTML = ""; $("#histRange").textContent = ""; Scrub.build(); return;
+    host.innerHTML = state.photos.length ? emptyHTML("search-x", "Nada com esses filtros", "Tente outra busca ou tire alguns filtros.", clearFiltersBtn())
+      : emptyHTML("images", "Nenhuma foto ainda", "Abra a pasta das suas fotos para vê-las aqui, em ordem de data.", openDirBtn());
+    $("#histSvg").innerHTML = ""; $("#hist").hidden = true; Scrub.build(); return;
   }
+  syncHist();
   const years = ord(d3.groups(list, p => p.date.getFullYear()));
   if (g === "ano") host.innerHTML = renderYears(years);
   else if (g === "mes") host.innerHTML = years.map(([y, ps]) => yearHead(y, ps) + `<div class="mcards">${ord(d3.groups(ps, p => p.date.getMonth())).map(([m, mp]) => monthCard(y, m, mp)).join("")}</div></div>`).join("");
@@ -907,7 +982,7 @@ function vgrid(el, ps, key) {
 /* ---------- linha do tempo virtual: calcula a posição de tudo e só cria na página o que está perto da tela ---------- */
 const VT = {
   on: false, segs: [], marks: [], anchors: new Map(), H: 0, shown: new Map(), W: 0, raf: 0,
-  YH: 108, MH: 64, DH: 32, GAP: 3, DX: 22, LG: 16, CH: 8,
+  YH: 78, MH: 54, DH: 32, GAP: 4, DX: 24, LG: 18, CH: 8,
   reset() {
     for (const el of this.shown.values()) if (thumbIO) el.querySelectorAll("[data-ph]").forEach(x => thumbIO.unobserve(x));
     this.on = false; this.segs = []; this.marks = []; this.anchors.clear(); this.shown.clear();
@@ -915,8 +990,11 @@ const VT = {
     $("#timeline").style.height = "";
   },
   build(years) {
-    const host = $("#timeline"), s = TS[state.size], G = this.GAP, mom = state.group === "momento";
-    const W = this.W = Math.max(200, host.clientWidth || 900), cols = Math.max(1, Math.floor((W + G) / (s + G)));
+    const host = $("#timeline"), G = this.GAP, mom = state.group === "momento";
+    const W = this.W = Math.max(200, host.clientWidth || 900), base = (W < 600 ? TS_M : TS)[state.size];
+    /* as miniaturas crescem um pouco para preencher a linha inteira, sem sobra à direita */
+    const cols = Math.max(1, Math.floor((W + G) / (base + G))), s = Math.floor((W - (cols - 1) * G) / cols);
+    host.style.setProperty("--ts", s + "px");
     const dmin = Math.min(W, state.selecting ? 250 : 150);
     const segs = this.segs = [], push = (h, o) => { o.y = y; o.h = h; segs.push(o); y += h; };
     let y = 0;
@@ -961,8 +1039,8 @@ const VT = {
     const st = `top:${sg.y}px;height:${sg.h}px`;
     if (sg.k === "yr") return `<div class="vseg yr" data-si="${i}" style="${st}"><div class="ybig">${sg.Y}<small>${plural(sg.n, "item", "itens")}${sg.nt ? " · " + plural(sg.nt, "viagem", "viagens") : ""}</small></div></div>`;
     if (sg.k === "mo") return `<div class="vseg mo" data-si="${i}" style="${st}"><div class="mtitle"><h3>${esc(cap(fMonth.format(new Date(sg.Y, sg.M, 1))))}</h3><span>${plural(sg.n, "item", "itens")}${sg.extra ? " · " + esc(sg.extra) : ""}</span></div></div>`;
-    if (sg.k === "ln") return `<div class="vseg ln" data-si="${i}" style="${st}">${sg.gs.map(gr => `<div class="day" style="width:${gr.w}px">${this.head(gr)}<div class="dgrid" data-gl="${gr.key}">${gr.ps.map(p => tileHTML(p)).join("")}</div></div>`).join("")}</div>`;
-    return `<div class="vseg ck" data-si="${i}" style="${st}"><div class="day">${sg.head ? this.head(sg.gr) : ""}<div class="dgrid" data-gl="${sg.gr.key}">${sg.gr.ps.slice(sg.a, sg.b).map(p => tileHTML(p)).join("")}</div></div></div>`;
+    if (sg.k === "ln") return `<div class="vseg ln" data-si="${i}" style="${st}">${sg.gs.map(gr => `<div class="day" style="width:${gr.w}px">${this.head(gr)}<div class="dgrid" data-gl="${gr.key}">${gr.ps.map(p => tileHTML(p, false, true)).join("")}</div></div>`).join("")}</div>`;
+    return `<div class="vseg ck" data-si="${i}" style="${st}"><div class="day">${sg.head ? this.head(sg.gr) : ""}<div class="dgrid" data-gl="${sg.gr.key}">${sg.gr.ps.slice(sg.a, sg.b).map(p => tileHTML(p, false, true)).join("")}</div></div></div>`;
   },
   paint() {
     if (!this.on || state.view !== "linha") return;
@@ -982,12 +1060,12 @@ const VT = {
   /* refaz o layout (largura ou tamanho mudou) mantendo na tela o mesmo mês */
   relayout() {
     if (!this.on) return;
-    const t0 = $("#timeline").getBoundingClientRect().top + scrollY, rel = scrollY - t0 + hdrH() + 60, ms = this.marks;
+    const t0 = $("#timeline").getBoundingClientRect().top + scrollY, rel = scrollY - t0 + hdrH() + 12, ms = this.marks;
     let k = -1; for (let i = 0; i < ms.length && ms[i].top <= rel; i++) k = i;
     const frac = k >= 0 ? (rel - ms[k].top) / (((ms[k + 1] && ms[k + 1].top) || this.H) - ms[k].top) : 0, old = k;
     renderTimeline(); observeThumbs();
     if (old >= 0 && this.marks[old]) { const n = this.marks[old], nn = (this.marks[old + 1] && this.marks[old + 1].top) || this.H;
-      scrollTo(0, t0 + n.top + frac * (nn - n.top) - hdrH() - 60); this.paint(); }
+      scrollTo(0, t0 + n.top + frac * (nn - n.top) - hdrH() - 12); this.paint(); }
   }
 };
 function monthCard(y, m, ps) {
@@ -1001,14 +1079,14 @@ function renderYears(years) {
     return `<article class="ycard" id="y${y}" data-mark="${y}-0" data-label="${y}">
       <button class="open" type="button" data-goto-year="${y}">${collage(ps, 5)}
         <span class="cmeta"><h3>${y}</h3><span>${plural(ps.length, "item", "itens")} · ${plural(nm, "mês", "meses")}${pl.length ? " · " + esc(pl.join(", ")) : ""}</span></span></button>
-      ${trips.length ? `<div class="trips"><span class="eyebrow">Viagens</span>${trips.map(t => `<button class="trip-chip" type="button" data-trip="${t.i}" title="Reproduzir na viagem no tempo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5v14l12-7z"/></svg>${esc(t.name)} · ${esc(t.when.replace(" " + y, ""))}</button>`).join("")}</div>` : ""}
+      ${trips.length ? `<div class="trips"><span class="eyebrow">Viagens</span>${trips.map(t => `<button class="trip-chip" type="button" data-trip="${t.i}" title="Reproduzir na viagem no tempo">${ic("route")}${esc(t.name)} · ${esc(t.when.replace(" " + y, ""))}</button>`).join("")}</div>` : ""}
     </article>`;
   }).join("")}</div>`;
 }
 function renderHist() {
   const svg = d3.select("#histSvg"), list = state.V; svg.selectAll("*").remove();
-  if (!list.length) return;
-  const W = $("#histSvg").clientWidth || 800, H = 96, pad = { t: 8, b: 22 };
+  if (!list.length || $("#hist").hidden || state.view !== "linha") return;
+  const W = $("#histSvg").clientWidth || 800, H = 64, pad = { t: 14, b: 18 };
   const first = d3.timeMonth.floor(list[0].date), last = d3.timeMonth.offset(d3.timeMonth.floor(list[list.length - 1].date), 1);
   const months = d3.timeMonth.range(first, last);
   const counts = d3.rollup(list, v => v.length, p => +d3.timeMonth.floor(p.date));
@@ -1023,10 +1101,12 @@ function renderHist() {
   const yrs = d3.timeYear.range(d3.timeYear.ceil(first), last), step = Math.ceil(yrs.length / Math.max(1, Math.floor(W / 56))), g = svg.append("g");
   yrs.forEach((yd, i) => { if (i % step) return; const xx = x(+yd); if (xx == null) return;
     g.append("line").attr("x1", xx).attr("x2", xx).attr("y1", H - pad.b).attr("y2", H - pad.b + 5);
-    g.append("text").attr("x", xx + 3).attr("y", H - 6).text(yd.getFullYear()); });
-  svg.append("text").attr("x", W).attr("y", pad.t + 4).attr("text-anchor", "end").text(`máx. ${fNum.format(max)}/mês`);
-  $("#histRange").textContent = `${dShort(list[0].date)} → ${dShort(list[list.length - 1].date)}`;
+    g.append("text").attr("x", xx + 3).attr("y", H - 4).text(yd.getFullYear()); });
+  svg.append("text").attr("x", W).attr("y", 8).attr("text-anchor", "end").text(`máx. ${fNum.format(max)}/mês`);
 }
+/* gráfico por mês: pode ser recolhido (pv-histograma) */
+const histOn = () => LS.get("pv-histograma", true) !== false;
+function syncHist() { const on = histOn() && state.V.length > 0; $("#hist").hidden = !on; $("#histToggle").setAttribute("aria-expanded", histOn()); }
 function setGroup(g) {
   if (g === state.group) return;
   state.group = g; LS.set("pv-grupo", g);
@@ -1035,7 +1115,7 @@ function setGroup(g) {
 }
 function scrollToEl(id) {
   const go = () => {
-    if (VT.on && VT.anchors.has(id)) { const t0 = $("#timeline").getBoundingClientRect().top + scrollY; scrollTo(0, t0 + VT.anchors.get(id) - hdrH() - 60); VT.paint(); return; }
+    if (VT.on && VT.anchors.has(id)) { const t0 = $("#timeline").getBoundingClientRect().top + scrollY; scrollTo(0, t0 + VT.anchors.get(id) - hdrH() - 8); VT.paint(); return; }
     const el = document.getElementById(id); if (el) el.scrollIntoView({ block: "start" });
   };
   requestAnimationFrame(() => { go(); setTimeout(go, 120); });
@@ -1063,7 +1143,7 @@ const Scrub = {
   },
   measure(force) {
     if (this.el.hidden || !this.els) return;
-    const T = this.total(), H = this.el.clientHeight, off = hdrH() + 70, t0 = $("#timeline").getBoundingClientRect().top + scrollY;
+    const T = this.total(), H = this.el.clientHeight, off = hdrH() + 12, t0 = $("#timeline").getBoundingClientRect().top + scrollY;
     this.marks = VT.on ? VT.marks.map(m => ({ top: Math.max(0, t0 + m.top - off), label: m.label, yr: String(m.yr) })) : this.els.map(el => ({ top: Math.max(0, el.getBoundingClientRect().top + scrollY - off), label: el.dataset.label, yr: el.dataset.mark.slice(0, 4) })).sort((a, b) => a.top - b.top);
     let html = "", lastY = -99, lastYear = null;
     for (const m of this.marks) {
@@ -1082,15 +1162,15 @@ const Scrub = {
     const y = scrollY / this.total() * this.el.clientHeight; this.knob.style.top = y + "px";
     if (!silent && !this.drag) { this.showBub(y, this.labelAt(scrollY)); clearTimeout(this.ht); this.ht = setTimeout(() => this.hideBub(), 900); }
   },
-  showBub(y, t) { if (!t || !this.bub) return; this.bub.textContent = t; this.bub.style.top = y + "px"; this.bub.classList.add("vis"); },
-  hideBub() { this.bub && this.bub.classList.remove("vis"); }
+  showBub(y, t) { if (!t || !this.bub) return; this.bub.textContent = t; this.bub.style.top = y + "px"; this.bub.classList.add("vis"); this.el.classList.add("act"); },
+  hideBub() { this.bub && this.bub.classList.remove("vis"); this.el.classList.remove("act"); }
 };
 
 /* ---------- seleção e ajuste de datas ---------- */
 function setSelecting(on) {
   if (on && !(state.group === "dia" || state.group === "momento")) { state.group = "dia"; LS.set("pv-grupo", "dia"); }
   state.selecting = on; document.body.classList.toggle("selecting", on);
-  $("#btnSelect").setAttribute("aria-pressed", on); $("#btnSelect").textContent = on ? "Selecionando…" : "Selecionar";
+  $("#btnSelect").setAttribute("aria-checked", on); $("#btnSelect span").textContent = on ? "Parar de selecionar" : "Selecionar fotos";
   $("#selbar").hidden = !on; if (!on) state.sel.clear();
   renderTimeline(); observeThumbs(); updSel();
 }
@@ -1100,7 +1180,7 @@ function updSel() {
   if (first) $("#adjAt").value = toLocalInput(first.date);
   ["adjApply", "adjSet", "adjReset", "selNone", "selFav", "selAlb"].forEach(id => $("#" + id).disabled = !n);
   const ps = [...state.sel].map(id => state.byId.get(id)).filter(Boolean);
-  $("#selFav").textContent = ps.length && ps.every(p => Lib.isFav(p)) ? "☆ Tirar dos favoritos" : "★ Favoritar";
+  $("#selFav").innerHTML = ic("star") + (ps.length && ps.every(p => Lib.isFav(p)) ? "Tirar dos favoritos" : "Favoritar");
 }
 function markEdited(p) {
   for (const x of [p, ...(p.copies || [])]) {
@@ -1118,7 +1198,7 @@ function afterEdit(msg) { derive(); renderAll(); updSel(); toast(msg); }
 
 /* ---------- mapas (Leaflet) ---------- */
 const CFG_KEY = "pv-mapa";
-const CFG_DEF = { style: "ruas", mode: "agrupar", color: "ano", est: true, trail: false, labels: true, paises: true, miniaturas: true };
+const CFG_DEF = { style: "tema", mode: "agrupar", color: "ano", est: true, trail: false, labels: true, paises: true, miniaturas: true };
 const THUMB_Z = 14, THUMB_MAX = 400;
 const MapCfg = Object.assign({}, CFG_DEF, LS.get(CFG_KEY, {}));
 /* mapas online da Esri: não pedem chave. Claro e Escuro têm os nomes numa camada separada, ligada pela opção "Nomes de países e cidades" */
@@ -1126,6 +1206,7 @@ const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/", esriT = s 
 const ESRI_A = '<a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a>';
 const OSM = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
 const TILE = {
+  tema: { name: "Do tema", follow: true },
   ruas: { name: "Ruas", url: () => esriT("World_Street_Map"), attr: `Mapa © ${ESRI_A}, HERE, Garmin, USGS, ${OSM} e comunidade GIS`, max: 19 },
   claro: { name: "Claro", url: () => esriT("Canvas/World_Light_Gray_Base"), ref: esriT("Canvas/World_Light_Gray_Reference"), attr: `Mapa © ${ESRI_A}, HERE, Garmin, ${OSM} e comunidade GIS`, max: 16 },
   escuro: { name: "Escuro", url: () => esriT("Canvas/World_Dark_Gray_Base"), ref: esriT("Canvas/World_Dark_Gray_Reference"), attr: `Mapa © ${ESRI_A}, HERE, Garmin, ${OSM} e comunidade GIS`, max: 16 },
@@ -1155,7 +1236,10 @@ class GeoMap {
   cstyle() { return { fillColor: css("--land"), fillOpacity: 1, color: css("--line"), weight: .8 }; }
   setStyle() {
     for (const k of ["tile", "ref", "countries"]) if (this[k]) { this.map.removeLayer(this[k]); this[k] = null; }
-    const key = TILES_BLOCKED ? "simples" : MapCfg.style; this.key = key;
+    let key = TILES_BLOCKED ? "simples" : MapCfg.style;
+    if (TILE[key] && TILE[key].follow) key = Theme.dark() ? "escuro" : "claro";
+    if (!TILE[key]) key = "ruas";
+    this.key = key;
     if (key === "simples") {
       if (landFC) this.countries = L.geoJSON(landFC, { pane: "base", renderer: this.baseCanvas, interactive: false, style: () => this.cstyle() }).addTo(this.map);
     } else {
@@ -1203,7 +1287,7 @@ function tilesBlocked() {
   MapView.gm && MapView.gm.setStyle(); Trip.gm && Trip.gm.setStyle(); MapView.renderCfg();
 }
 function yearColor() {
-  const a = css("--cyan") || "#1f4f9d", b = css("--stamp") || "#e0561d";
+  const a = css("--accent") || "#1a64e0", b = css("--stamp") || "#e0561d";
   const ys = state.V.length ? state.V.map(p => p.date.getFullYear()) : [2020];
   const lo = d3.min(ys), hi = d3.max(ys), s = d3.scaleLinear().domain([lo, hi === lo ? lo + 1 : hi]).range([0, 1]).clamp(true), i = d3.interpolateHcl(a, b);
   return { fn: y => i(s(y)), lo, hi, a, b, mid: i(.5) };
@@ -1257,8 +1341,7 @@ const MapTime = {
     const n = MapView.gm ? MapView.items().length : 0;
     $("#mtLbl").innerHTML = `${esc(this.label())}<small>${plural(n, "item no mapa", "itens no mapa")}</small>`;
     document.querySelectorAll("#mtMode button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === this.mode));
-    $("#mtTxt").textContent = this.timer ? "Pausar" : "Passar o tempo";
-    $("#mtIco").innerHTML = this.timer ? '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>' : '<path d="M7 5v14l12-7z"/>';
+    $("#mtPlay").innerHTML = ic(this.timer ? "pause" : "play") + (this.timer ? "Pausar" : "Passar o tempo");
   },
   set(pos, keepTimer) {
     if (!keepTimer) this.stop();
@@ -1308,7 +1391,7 @@ const MapView = {
     this.legend(); this.side(this.sel); this.updArea(); MapTime.upd();
   },
   colorFn() {
-    const yc = yearColor(), c1 = css("--cyan"), c2 = css("--stamp");
+    const yc = yearColor(), c1 = css("--accent"), c2 = css("--stamp");
     if (MapCfg.color === "tipo") return p => p.video ? c2 : c1;
     if (MapCfg.color === "unica") return () => c2;
     return p => yc.fn(p.date.getFullYear());
@@ -1354,10 +1437,17 @@ const MapView = {
       if (th) g.on("animationend spiderfied", () => setTimeout(observeThumbs, 50));
       this.layer = g;
     }
+    this.empty(ps.length);
     if (MapCfg.trail && ps.length > 1) this.trail = L.polyline(ps.map(p => { const l = loc(p); return [l.lat, l.lon]; }), { color: css("--stamp"), weight: 2, dashArray: "4 6", opacity: .85, interactive: false }).addTo(map);
     this.drawRoute();
     this.gm.updLabels();
     if (th) setTimeout(observeThumbs, 300);
+  },
+  empty(n) {
+    const el = $("#mapEmpty"); el.hidden = n > 0; if (n) return;
+    el.innerHTML = !state.photos.length ? emptyHTML("map", "Nenhuma foto ainda", "Abra a pasta das suas fotos para vê-las no mapa.", openDirBtn())
+      : !state.V.length ? emptyHTML("search-x", "Nada com esses filtros", "Tente outra busca ou tire alguns filtros.", clearFiltersBtn())
+      : emptyHTML("map-pin-off", "Nenhuma foto com local", "As fotos mostradas não têm GPS nem uma foto próxima no tempo com GPS. Elas continuam na linha do tempo.");
   },
   /* países visitados: pinta os países que têm fotos e guarda a primeira e a última visita */
   paintCountries(ps) {
@@ -1418,7 +1508,7 @@ const MapView = {
     const pl = topPlaces(ps, 2), a = ps[0].date, b = ps[ps.length - 1].date;
     el.innerHTML = `<span class="eyebrow">${plural(ps.length, "item", "itens")} · ${esc(dRange(a, b))}</span>
       <h3>${esc(joinPt(pl) || "Neste ponto")}</h3>
-      <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn mini" type="button" id="selZoom">Aproximar</button><button class="btn mini" type="button" id="selTrip">Reproduzir</button><button class="btn mini ghost" type="button" id="selBack">Voltar</button></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn mini" type="button" id="selZoom">${ic("zoom-in")}Aproximar</button><button class="btn mini" type="button" id="selTrip">${ic("play")}Reproduzir</button><button class="btn mini ghost" type="button" id="selBack">${ic("arrow-left")}Voltar</button></div>
       <div class="list" id="sideList"></div>`;
     vgrid($("#sideList"), ps, "xmapa");
     $("#selZoom").onclick = () => this.gm.fit(ps.map(loc), { maxZoom: 16, animate: true });
@@ -1432,7 +1522,7 @@ const MapView = {
     let body;
     if (this.tab === "paises") {
       body = vs.length ? `<p class="note">Países com fotos, na ordem da primeira visita. Toque para ver as fotos.</p><div class="sidelist">${vs.map(s => `<button class="crow" type="button" data-cc="${esc(s.cc)}"><b>${esc(s.name)}</b><span class="val">${fNum.format(s.n)}</span>
-        <small>${dayKey(s.first) === dayKey(s.last) ? "Visita em " + esc(dShort(s.first)) : `Primeira visita: ${esc(dShort(s.first))}<br>Última visita: ${esc(dShort(s.last))}`}</small></button>`).join("")}</div>` : '<p class="note">Nenhum país com fotos neste período.</p>';
+        <small>${dayKey(s.first) === dayKey(s.last) ? "Visita em " + esc(dShort(s.first)) : `Primeira visita: ${esc(dShort(s.first))}<br>Última visita: ${esc(dShort(s.last))}`}</small></button>`).join("")}</div>` : emptyHTML("globe", "Nenhum país neste período", "", "", "sm");
     } else {
       const pl = d3.rollups(geo, v => v.length, p => placeName(loc(p))).sort((a, b) => b[1] - a[1]).slice(0, 12);
       body = `<p class="note">${fNum.format(real)} com GPS${geo.length - real ? ` e ${fNum.format(geo.length - real)} com local estimado pela foto mais próxima no tempo` : ""}. Clique num círculo ou num lugar abaixo.</p>
@@ -1448,7 +1538,7 @@ const MapView = {
     const stops = tripStops(t);
     el.innerHTML = `<span class="eyebrow">Rota da viagem · ${esc(t.when)}</span><h3>${esc(t.name)}</h3>
       <p class="note">${plural(stops.length, "parada", "paradas")} em ordem de data, ligadas pela linha laranja. Toque numa parada para ver as fotos.</p>
-      <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn mini" type="button" id="rtPlay">Reproduzir viagem</button><button class="btn mini ghost" type="button" id="rtClose">Fechar rota</button></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn mini" type="button" id="rtPlay">${ic("play")}Reproduzir viagem</button><button class="btn mini ghost" type="button" id="rtClose">${ic("x")}Fechar rota</button></div>
       <ol class="stops">${stops.map((s, i) => `<li><button type="button" data-stop="${i}"><span class="num">${i + 1}</span><b>${esc(s.name)}</b><span class="val">${s.ps.length}</span><small>${esc(dRange(s.a, s.b))}${s.ps.length > 1 && dayKey(s.a) === dayKey(s.b) ? ` · ${fTime.format(s.a)}–${fTime.format(s.b)}` : ""}</small></button></li>`).join("")}</ol>`;
     $("#rtPlay").onclick = () => Trip.playTrip(t.i);
     $("#rtClose").onclick = () => this.setTrip(null);
@@ -1488,9 +1578,9 @@ const MapView = {
     const el = $("#mapCfg"); if (el.hidden) return;
     const segB = (k, v, t, dis) => `<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${MapCfg[k] === v}"${dis ? " disabled" : ""}>${t}</button>`;
     const chk = (k, t, s) => `<label class="check"><input type="checkbox" data-c="${k}"${MapCfg[k] ? " checked" : ""}><span>${t}${s ? `<small>${s}</small>` : ""}</span></label>`;
-    el.innerHTML = `<div class="hd"><b>Configurar mapa</b><button class="btn mini ghost" type="button" id="cfgClose">Fechar</button></div>
+    el.innerHTML = `<div class="hd"><b>Configurar mapa</b><button class="btn mini ghost icon" type="button" id="cfgClose" aria-label="Fechar" title="Fechar (Esc)">${ic("x")}</button></div>
       <div class="grpc"><span class="eyebrow">Estilo</span><div class="stylepick">${Object.entries(TILE).map(([k, t]) => `<button type="button" data-style="${k}" aria-pressed="${(TILES_BLOCKED ? "simples" : MapCfg.style) === k}"${TILES_BLOCKED && !t.offline ? " disabled" : ""}><span class="sw ${k}"></span>${t.name}</button>`).join("")}</div>
-        <p class="note">${TILES_BLOCKED ? "Os estilos online não carregaram aqui. Eles precisam de internet e funcionam no arquivo baixado ou no site do GitHub." : "Ruas, Claro, Escuro e Satélite precisam de internet. O Simples funciona offline."}</p></div>
+        <p class="note">${TILES_BLOCKED ? "Os estilos online não carregaram aqui. Eles precisam de internet e funcionam no arquivo baixado ou no site do GitHub." : "“Do tema” usa o mapa Claro ou o Escuro, igual ao tema do app. Os estilos online precisam de internet; o Simples funciona offline."}</p></div>
       <div class="grpc"><span class="eyebrow">Como mostrar as fotos</span><div class="seg">${segB("mode", "agrupar", "Agrupadas")}${segB("mode", "pontos", "Pontos")}${segB("mode", "calor", "Mapa de calor", !L.heatLayer)}</div></div>
       <div class="grpc"><span class="eyebrow">Cor dos pontos</span><div class="seg">${segB("color", "ano", "Por ano", MapCfg.mode === "calor")}${segB("color", "tipo", "Foto / vídeo", MapCfg.mode === "calor")}${segB("color", "unica", "Uma cor", MapCfg.mode === "calor")}</div></div>
       <div class="grpc"><span class="eyebrow">Mostrar</span>
@@ -1609,14 +1699,16 @@ const Trip = {
     if (!this.gm) return; const map = this.gm.map;
     for (const k of ["route", "passed", "cur"]) if (this[k]) { map.removeLayer(this[k]); this[k] = null; }
     const lls = this.L.map(loc).filter(Boolean).map(l => [l.lat, l.lon]);
-    this.route = L.layerGroup(lls.map(ll => L.circleMarker(ll, { renderer: this.gm.canvas, radius: 3, stroke: false, fillColor: css("--ink-2"), fillOpacity: .45, interactive: false }))).addTo(map);
+    this.route = L.layerGroup(lls.map(ll => L.circleMarker(ll, { renderer: this.gm.canvas, radius: 3, stroke: false, fillColor: css("--text-2"), fillOpacity: .45, interactive: false }))).addTo(map);
     this.passed = L.polyline([], { color: css("--stamp"), weight: 2.5, dashArray: "5 5", interactive: false }).addTo(map);
     this.cur = L.marker([0, 0], { interactive: false, keyboard: false, icon: L.divIcon({ className: "", iconSize: [18, 18], html: '<i class="pv-cur"></i>' }) });
     this.gm.photoCities = []; this.gm.fit(this.L.map(loc).filter(Boolean), { maxZoom: 11 });
   },
   async show(i, instant) {
     const L0 = this.L;
-    if (!L0.length) { $("#tWhen").textContent = "Nada para reproduzir"; $("#tWhere").textContent = "Escolha outro período acima."; $("#tMom").textContent = ""; $("#pCount").textContent = ""; return; }
+    $("#stEmpty").hidden = !!L0.length;
+    if (!L0.length) { $("#tWhen").textContent = "Nada para reproduzir"; $("#tWhere").textContent = "Escolha outro período acima."; $("#tMom").textContent = ""; $("#pCount").textContent = ""; $("#stCap").textContent = ""; $("#stStamp").textContent = "";
+      for (const id of ["stA", "stB"]) $("#" + id).classList.remove("on"); return; }
     this.i = Math.max(0, Math.min(L0.length - 1, i)); const p = L0[this.i], l = loc(p);
     $("#pRange").value = this.i; $("#pCount").textContent = `${this.i + 1} / ${L0.length}`;
     $("#stStamp").textContent = stamp(p.date);
@@ -1648,11 +1740,11 @@ const Trip = {
   play() {
     if (this.timer) return this.stop();
     if (this.i >= this.L.length - 1) this.i = -1;
-    $("#playTxt").textContent = "Pausar"; $("#playIco").innerHTML = '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>';
+    $("#pPlay").innerHTML = ic("pause") + "Pausar";
     const tick = () => { if (this.i >= this.L.length - 1) return this.stop(); this.show(this.i + 1); this.timer = setTimeout(tick, this.delay()); };
     tick();
   },
-  stop() { clearTimeout(this.timer); this.timer = null; $("#playTxt").textContent = "Reproduzir"; $("#playIco").innerHTML = '<path d="M7 5v14l12-7z"/>'; },
+  stop() { clearTimeout(this.timer); this.timer = null; $("#pPlay").innerHTML = ic("play") + "Reproduzir"; },
   rescope() { this.stop(); this.i = 0; this.compute(); this.render(); },
   startFrom(p) {
     const t = state.trips.find(t => t.ids.has(p.id));
@@ -1681,7 +1773,9 @@ function renderOnDay() {
     else { hits = L0.filter(p => p.date.getMonth() === M - 1);
       if (hits.length) note = `<p class="muted">Nada perto desse dia. Veja o mês de ${fMonthOnly.format(new Date(2000, M - 1, 1))} em outros anos.</p>`; }
   }
-  if (!hits.length) { $("#odList").innerHTML = '<div class="empty">Nada perto dessa data. Escolha outro dia no calendário.</div>'; return; }
+  if (!hits.length) { $("#odList").innerHTML = !state.photos.length ? emptyHTML("calendar-heart", "Nenhuma foto ainda", "Quando você abrir suas fotos, aqui aparece o que você fotografou nesta data em anos anteriores.", openDirBtn())
+      : !L0.length ? emptyHTML("search-x", "Nada com esses filtros", "Tente outra busca ou tire alguns filtros.", clearFiltersBtn())
+      : emptyHTML("calendar-x", "Nada perto dessa data", "Escolha outro dia no calendário acima."); return; }
   $("#odList").innerHTML = note + d3.groups(hits, p => p.date.getFullYear()).sort((a, b) => b[0] - a[0]).map(([y, v]) => {
     const diff = Y - y, pl = topPlaces(v, 2), shown = v.slice(0, 40);
     const rel = diff > 0 ? `há ${plural(diff, "ano", "anos")}` : diff === 0 ? "neste ano" : `daqui a ${plural(-diff, "ano", "anos")}`;
@@ -1693,7 +1787,8 @@ function renderOnDay() {
 /* ---------- números ---------- */
 function renderStats() {
   const L0 = state.V, el = $("#stats");
-  if (!L0.length) { el.innerHTML = '<div class="empty">Nada para mostrar com esses filtros.</div>'; return; }
+  if (!L0.length) { el.innerHTML = !state.photos.length ? emptyHTML("chart-column", "Nenhuma foto ainda", "Abra a pasta das suas fotos para ver viagens, países, câmeras e cópias repetidas.", openDirBtn())
+      : emptyHTML("search-x", "Nada com esses filtros", "Tente outra busca ou tire alguns filtros.", clearFiltersBtn()); return; }
   const geo = L0.filter(p => p.lat != null), est = L0.filter(p => p.est), vids = L0.filter(p => p.video), days = Math.round((L0[L0.length - 1].date - L0[0].date) / 864e5);
   let km = 0; for (let i = 1; i < geo.length; i++) km += hav(geo[i - 1].lat, geo[i - 1].lon, geo[i].lat, geo[i].lon);
   const all = L0.map(loc).filter(Boolean), cities = new Set(all.map(placeName));
@@ -1718,7 +1813,7 @@ function renderStats() {
       <div class="kpi"><b>${fNum.format(nCopies)}</b><span>cópias repetidas${copyBytes ? " · " + fmtSize(copyBytes) : ""}</span></div>
     </div>
     <div class="charts">
-      <div class="panel"><h3>Viagens</h3>${state.trips.length ? `<div class="triplist">${state.trips.slice().reverse().slice(0, 8).map(t => `<button type="button" data-trip="${t.i}"><b>${esc(t.name)}</b><span>${esc(t.when)} · ${plural(t.ps.length, "item", "itens")} · toque para reproduzir</span></button>`).join("")}</div>` : '<p class="muted" style="margin:0">Nenhuma viagem encontrada. Viagens são dias seguidos com fotos longe do lugar onde você mais fotografa.</p>'}</div>
+      <div class="panel"><h3>Viagens</h3>${state.trips.length ? `<div class="triplist">${state.trips.slice().reverse().slice(0, 8).map(t => `<button type="button" data-trip="${t.i}"><b>${ic("route")}${esc(t.name)}</b><span>${esc(t.when)} · ${plural(t.ps.length, "item", "itens")} · toque para reproduzir</span></button>`).join("")}</div>` : '<p class="muted" style="margin:0">Nenhuma viagem encontrada. Viagens são dias seguidos com fotos longe do lugar onde você mais fotografa.</p>'}</div>
       <div class="panel"><h3>Lugares mais fotografados</h3><div class="hbars">${places.length ? bars(places, places[0][1]) : '<p class="muted">Nenhum item com local.</p>'}</div></div>
       <div class="panel"><h3>Países</h3><div class="hbars">${ctr.length ? bars(ctr.slice(0, 8), ctr[0][1]) : '<p class="muted">Nenhum item com local.</p>'}</div></div>
       <div class="panel"><h3>Hora do dia</h3><div class="cols">${byHour.map((c, h) => `<div class="${h === hh ? "hi" : ""}" style="height:${c / mh * 100}%" title="${h}h: ${c}"></div>`).join("")}</div>
@@ -1765,7 +1860,7 @@ const Lib = {
 };
 function refreshTile(p) {
   const on = Lib.isFav(p);
-  document.querySelectorAll(`.tile[data-open="${p.id}"]`).forEach(t => t.classList.toggle("isfav", on));
+  document.querySelectorAll(`.tile[data-open="${p.id}"]`).forEach(t => { t.classList.toggle("isfav", on); const f = $(".fv", t); if (on && !f) t.insertAdjacentHTML("beforeend", favIco()); else if (!on && f) f.remove(); });
   if (!$("#lb").hidden && LB.list[LB.i] === p) LB.favBtn(p);
 }
 function buildAlbumOpts() {
@@ -1817,15 +1912,15 @@ function renderAlbums() {
   const card = (id, name, ps, total, isFav) => {
     const miss = total - ps.length;
     return `<article class="acard">
-      <button class="open" type="button" data-alb-open="${esc(id)}">${ps.length ? collage(ps, 3) : `<div class="collage k1 none">${isFav ? "☆" : "▢"}</div>`}
-        <span class="cmeta"><b>${isFav ? "★ " : ""}${esc(name)}</b><span>${ps.length ? plural(ps.length, "foto", "fotos") + " · " + esc(dRange(ps[0].date, ps[ps.length - 1].date)) : isFav ? "Nenhum favorito ainda" : "Álbum vazio"}${miss > 0 ? ` · ${plural(miss, "foto não está aberta agora", "fotos não estão abertas agora")}` : ""}</span></span></button>
+      <button class="open" type="button" data-alb-open="${esc(id)}">${ps.length ? collage(ps, 3) : `<div class="collage k1 none">${ic(isFav ? "star" : "images")}</div>`}
+        <span class="cmeta"><b>${esc(name)}</b><span>${ps.length ? plural(ps.length, "foto", "fotos") + " · " + esc(dRange(ps[0].date, ps[ps.length - 1].date)) : isFav ? "Nenhum favorito ainda" : "Álbum vazio"}${miss > 0 ? ` · ${plural(miss, "foto não está aberta agora", "fotos não estão abertas agora")}` : ""}</span></span></button>
       <div class="acts">
-        <button class="btn mini" type="button" data-alb-show="${esc(id)}"${ps.length ? "" : " disabled"}>Apresentação</button>
-        ${isFav ? "" : `<button class="btn mini ghost" type="button" data-alb-ren="${esc(id)}">Renomear</button><button class="btn mini ghost" type="button" data-alb-del="${esc(id)}">Apagar álbum</button>`}
+        <button class="btn mini" type="button" data-alb-show="${esc(id)}"${ps.length ? "" : " disabled"}>${ic("play")}Apresentação</button>
+        ${isFav ? "" : `<button class="btn mini ghost" type="button" data-alb-ren="${esc(id)}">${ic("pencil")}Renomear</button><button class="btn mini ghost" type="button" data-alb-del="${esc(id)}">${ic("trash-2")}Apagar álbum</button>`}
       </div></article>`;
   };
   el.innerHTML = `<div class="mcards">${card("__fav", "Favoritos", fav, Lib.fav.size, true)}${Lib.albums.map(a => card(a.id, a.name, Lib.photos(a.keys, m), a.keys.length)).join("")}</div>
-    ${!Lib.fav.size && !Lib.albums.length ? `<p class="muted" style="margin-top:16px">Para começar: abra uma foto e toque em <b>☆ Favorito</b> ou <b>Pôr em álbum…</b>. Para várias de uma vez, use <b>Selecionar</b> na linha do tempo.</p>` : ""}`;
+    ${!Lib.fav.size && !Lib.albums.length ? `<div class="strip" style="margin-top:22px">${ic("info")}<span>Para começar: abra uma foto e toque em <b>Favoritar</b> ou <b>Pôr em álbum…</b>. Para várias de uma vez, use <b>Selecionar fotos</b> no menu ⋯ da linha do tempo (ou a tecla S).</span></div>` : ""}`;
   observeThumbs(el);
 }
 function albumPhotos(id) { return id === "__fav" ? Lib.photos([...Lib.fav]) : Lib.photos((Lib.get(id) || { keys: [] }).keys); }
@@ -1843,7 +1938,8 @@ const Show = {
     try { const r = el.requestFullscreen && el.requestFullscreen({ navigationUI: "hide" }); if (r && r.catch) r.catch(() => {}); } catch (e) {}
     this.playing = true; this.ui(true); this.go(0);
     if (this.songs.length && $("#shAudio").paused) $("#shAudio").play().catch(() => {});
-    if (!this.songs.length) toast("Dica: toque em “♪ Escolher música” para tocar uma música do seu computador.");
+    $("#shPlay").innerHTML = ic("pause") + "Pausar";
+    if (!this.songs.length) toast("Dica: toque em “Escolher música” para tocar uma música do seu computador.");
   },
   async go(d) {
     clearTimeout(this.timer);
@@ -1864,7 +1960,7 @@ const Show = {
     if (this.playing) this.timer = setTimeout(() => this.go(1), this.delay());
   },
   toggle() {
-    this.playing = !this.playing; $("#shPlay").textContent = this.playing ? "Pausar" : "Continuar";
+    this.playing = !this.playing; $("#shPlay").innerHTML = ic(this.playing ? "pause" : "play") + (this.playing ? "Pausar" : "Continuar");
     const a = $("#shAudio"); if (this.songs.length) { if (this.playing) a.play().catch(() => {}); else a.pause(); }
     if (this.playing) this.go(1); else clearTimeout(this.timer);
   },
@@ -1888,7 +1984,8 @@ const Show = {
     if (this.playing && !$("#show").hidden) a.play().catch(e => toast(e && e.name === "NotAllowedError" ? "O navegador pediu um toque antes de tocar música: toque em Pausar e depois em Continuar." : "O navegador não conseguiu tocar esse arquivo de música. Experimente um MP3."));
   },
   nextSong() { if (!this.songs.length) return; this.si = (this.si + 1) % this.songs.length; this.playSong(); },
-  mute() { const a = $("#shAudio"); a.muted = !a.muted; $("#shMute").textContent = a.muted ? "Ligar som" : "Sem som"; },
+  mute() { const a = $("#shAudio"); a.muted = !a.muted; this.muteBtn(); },
+  muteBtn() { const m = $("#shAudio").muted; $("#shMute").innerHTML = ic(m ? "volume-x" : "volume-2") + (m ? "Ligar som" : "Sem som"); },
   exit() {
     if ($("#show").hidden) return;
     clearTimeout(this.timer); clearTimeout(this.uiT); this.playing = false;
@@ -1897,7 +1994,7 @@ const Show = {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     for (const id of ["shA", "shB"]) { $("#" + id).classList.remove("on"); $("#" + id).removeAttribute("src"); }
     for (const u of this.urls) if (u && u.startsWith("blob:") && !isKept(u)) URL.revokeObjectURL(u);
-    this.urls = []; $("#shPlay").textContent = "Pausar";
+    this.urls = [];
   }
 };
 
@@ -1942,11 +2039,11 @@ const LB = {
     const expo = [e.t ? (e.t >= 1 ? e.t + "s" : "1/" + Math.round(1 / e.t) + "s") : null, e.f ? "f/" + String(e.f).replace(".", ",") : null, e.iso ? "ISO " + e.iso : null, e.fl ? Math.round(e.fl * 10) / 10 + " mm" : null].filter(Boolean).join(" · ");
     let locTxt = "sem GPS";
     if (l && !l.est) locTxt = esc(l.place.label);
-    else if (l && l.est) { const s = state.byId.get(p.est.from); locTxt = `${esc(l.place.label)} <span class="warn">(estimado)</span><br><span style="color:#8fa3c3;font-size:12px">pela foto das ${s ? fTime.format(s.date) : "?"}, ${Math.round(p.est.gap / 60000)} min de diferença</span>`; }
+    else if (l && l.est) { const s = state.byId.get(p.est.from); locTxt = `${esc(l.place.label)} <span class="tag">estimado</span><br><span class="sub">pela foto das ${s ? fTime.format(s.date) : "?"}, ${Math.round(p.est.gap / 60000)} min de diferença</span>`; }
     const trip = state.trips.find(t => t.ids.has(p.id));
     const rows = [
       ["Hora", esc(fTime.format(p.date))],
-      ["Data vinda de", p.edited ? `<span class="warn">ajustada por você</span><br><span style="color:#8fa3c3;font-size:12px">original: ${fFull.format(p.origDate)} (${esc(p.dateSource)})</span>` : esc(p.dateSource)],
+      ["Data vinda de", p.edited ? `<span class="tag">ajustada por você</span><br><span class="sub">original: ${fFull.format(p.origDate)} (${esc(p.dateSource)})</span>` : esc(p.dateSource)],
       ["Local", locTxt],
       l ? ["Coordenadas", `${l.lat.toFixed(5)}, ${l.lon.toFixed(5)}${p.alt ? " · " + Math.round(p.alt) + " m" : ""}`] : null,
       trip ? ["Viagem", `${esc(trip.name)} · ${esc(trip.when)}`] : null,
@@ -1960,7 +2057,7 @@ const LB = {
     $("#lbMap").hidden = !l;
     this.favBtn(p);
   },
-  favBtn(p) { const on = Lib.isFav(p), b = $("#lbFav"); b.setAttribute("aria-pressed", on); b.textContent = on ? "★ Favorito" : "☆ Favorito"; },
+  favBtn(p) { const on = Lib.isFav(p), b = $("#lbFav"); b.setAttribute("aria-pressed", on); b.innerHTML = ic("star") + (on ? "Favorita" : "Favoritar"); },
   toggleFav() { const p = this.list[this.i]; if (!p) return; const on = !Lib.isFav(p); Lib.setFav([p], on); toast(on ? "Foto marcada como favorita." : "Foto tirada dos favoritos."); },
   step(d) { if (!this.list.length) return; this.i = (this.i + d + this.list.length) % this.list.length; this.show(); }
 };
@@ -1973,7 +2070,12 @@ function go(v, push = true) {
   if (v !== "mapa") MapTime.stop();
   if (v !== "linha" && state.selecting) setSelecting(false);
   state.view = v;
-  VIEWS.forEach(x => { $("#view-" + x).hidden = x !== v; $("#tab-" + x).setAttribute("aria-selected", x === v); });
+  VIEWS.forEach(x => { $("#view-" + x).hidden = x !== v; const t = $("#tab-" + x); t.setAttribute("aria-selected", x === v); t.tabIndex = x === v ? 0 : -1; });
+  /* busca e filtros valem para todas as abas; agrupar, miniaturas, ordem e seleção são só da linha do tempo */
+  document.querySelectorAll("[data-only-linha]").forEach(el => el.hidden = v !== "linha");
+  $("#sizer").hidden = v !== "linha" || !(state.group === "dia" || state.group === "momento");
+  $("#histToggle").hidden = v !== "linha" || !state.V.length;
+  if (v !== "linha") $("#hist").hidden = true; else syncHist();
   if (push && location.hash !== "#" + v) history.replaceState(null, "", "#" + v);
   if (push) scrollTo(0, 0);
   Scrub.build();
@@ -1988,7 +2090,9 @@ function renderAll() {
   $("#n-linha").textContent = state.V.length ? fNum.format(state.V.length) : "";
   $("#n-mapa").textContent = geoV().length ? fNum.format(geoV().length) : "";
   if (state.sample) $("#sampleCount").textContent = `${prim} fotos de exemplo`;
-  $("#fCount").textContent = fc ? `Mostrando ${fNum.format(state.V.length)} de ${fNum.format(prim)}` : plural(prim, "item", "itens");
+  const V = state.V, span = V.length ? ` · ${dRange(V[0].date, V[V.length - 1].date)}` : "";
+  $("#fCount").textContent = (fc ? `Mostrando ${fNum.format(V.length)} de ${fNum.format(prim)}` : plural(prim, "item", "itens")) + span;
+  $("#histToggle").hidden = state.view !== "linha" || !V.length;
   $("#fBadge").hidden = !fc; $("#fBadge").textContent = fc; renderChips(); syncFilterUI();
   renderTimeline(); renderOnDay(); renderStats();
   $("#n-albuns").textContent = Lib.fav.size || Lib.albums.length ? fNum.format(Lib.fav.size + Lib.albums.length) : "";
@@ -1997,26 +2101,113 @@ function renderAll() {
   if (state.view === "viagem") Trip.render(); else { Trip.buildScope(); Trip.compute(); }
   observeThumbs();
 }
-let toastT;
-function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 5000); }
+/* avisos no canto: somem sozinhos; os "fixos" (ex.: nova versão) ficam até a pessoa tocar */
+function toast(msg, o = {}) {
+  const box = $("#toasts");
+  if (!o.sticky) box.querySelectorAll(".toast:not(.sticky)").forEach(x => x.remove());
+  else if (o.id && box.querySelector(`[data-tid="${o.id}"]`)) return;
+  const t = document.createElement("div"); t.className = "toast" + (o.sticky ? " sticky" : ""); if (o.id) t.dataset.tid = o.id;
+  t.innerHTML = `<span>${esc(msg)}</span>` + (o.action ? `<button class="ta" type="button">${esc(o.action)}</button>` : "") + (o.sticky ? `<button class="tx" type="button" aria-label="Fechar aviso">${ic("x")}</button>` : "");
+  box.appendChild(t);
+  const close = () => t.remove();
+  if (o.action) $(".ta", t).onclick = () => { close(); o.onAction && o.onAction(); };
+  if (o.sticky) $(".tx", t).onclick = close; else setTimeout(close, 5000);
+  return close;
+}
+
+/* atalhos do teclado (tecla ?) */
+/* [tecla] vira <kbd>; o resto é texto */
+const kb = s => esc(s).replace(/\[([^\]]+)\]/g, "<kbd>$1</kbd>");
+const KEYS = [
+  ["Em qualquer aba", [["[?]", "Mostrar esta lista"], ["[/]", "Buscar nas fotos"], ["[1] a [6]", "Ir para uma aba"], ["[T]", "Trocar o tema"], ["[Esc]", "Fechar menus e janelas"]]],
+  ["Linha do tempo", [["[+] ou [−]", "Miniaturas maiores ou menores"], ["[Ctrl] + rolar", "Miniaturas maiores ou menores"], ["[S]", "Selecionar fotos"], ["[P]", "Apresentação"]]],
+  ["Foto aberta", [["[←] [→]", "Foto anterior ou próxima"], ["[F]", "Favoritar"], ["[Esc]", "Fechar a foto"]]],
+  ["Viagem no tempo e apresentação", [["[Espaço]", "Reproduzir ou pausar"], ["[←] [→]", "Anterior ou próxima"], ["[Esc]", "Sair da apresentação"]]]
+];
+function openKeys() {
+  Menu.close();
+  $("#keysList").innerHTML = KEYS.map(([g, ks]) => `<h4>${esc(g)}</h4>` + ks.map(([k, d]) => `<div class="kr"><span>${esc(d)}</span><span>${kb(k)}</span></div>`).join("")).join("");
+  $("#keysDlg").showModal();
+}
+/* tamanho das miniaturas: botões de lupa, teclas + e − e Ctrl + rolar */
+function zoomBy(d) {
+  if (state.view !== "linha" || !(state.group === "dia" || state.group === "momento")) return;
+  const n = Math.max(1, Math.min(TS.length - 1, state.size + d)); if (n === state.size) return;
+  state.size = n; LS.set("pv-tamanho", n);
+  $("#zoomOut").disabled = n <= 1; $("#zoomIn").disabled = n >= TS.length - 1;
+  clearTimeout(Scrub.rt); Scrub.rt = setTimeout(() => { VT.relayout(); Scrub.measure(); }, 120);
+}
+
+/* app instalável: botão "Instalar app", service worker e aviso de nova versão (só no site, nunca no arquivo baixado) */
+const PWA = {
+  prompt: null, reloading: false,
+  standalone() { return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; },
+  init() {
+    const app = this.standalone();
+    if (/github\.io$/.test(location.hostname) && !app) $("#btnDownload").hidden = false;
+    if (!document.querySelector('link[rel="manifest"]') || !("serviceWorker" in navigator) || !/^https?:$/.test(location.protocol)) return;
+    window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); this.prompt = e; $("#btnInstall").hidden = this.standalone(); });
+    window.addEventListener("appinstalled", () => { this.prompt = null; $("#btnInstall").hidden = true; toast("PhotoView instalado. Ele abre pelo menu Iniciar ou pelo atalho na área de trabalho."); });
+    $("#btnInstall").onclick = async () => {
+      const p = this.prompt; if (!p) return;
+      p.prompt(); try { await p.userChoice; } catch (e) {}
+      this.prompt = null; $("#btnInstall").hidden = true;
+    };
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (this.reloading) { this.reloading = false; location.reload(); } });
+    navigator.serviceWorker.register("sw.js").then(reg => {
+      const ask = w => w && navigator.serviceWorker.controller && toast("Nova versão disponível", { sticky: true, id: "versao", action: "Atualizar", onAction: () => { this.reloading = true; w.postMessage("atualizar"); } });
+      ask(reg.waiting);
+      reg.addEventListener("updatefound", () => { const w = reg.installing; if (w) w.addEventListener("statechange", () => { if (w.state === "installed") ask(w); }); });
+      const check = () => reg.update().catch(() => {});
+      setInterval(check, 3600e3);
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(); });
+    }).catch(e => console.warn("Service worker não registrado", e));
+  }
+};
 
 /* ---------- eventos ---------- */
 const FMAP = { fType: "type", fCam: "cam", fTrip: "trip", fOrient: "orient", fSize: "size", fFrom: "from", fTo: "to", fNoGps: "noGps", fEst: "est", fNoExif: "noExif", fDups: "dups", fFav: "fav", fAlbum: "album" };
-document.querySelectorAll(".tab").forEach(b => b.onclick = () => go(b.dataset.view));
+fillIcons();
+document.querySelectorAll(".rail .tab").forEach(b => b.onclick = () => go(b.dataset.view));
+/* setas do teclado entre as abas da barra lateral */
+$(".rail").addEventListener("keydown", e => {
+  const tabs = [...document.querySelectorAll(".rail .tab")], i = tabs.indexOf(document.activeElement); if (i < 0) return;
+  const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!d) return;
+  e.preventDefault(); const t = tabs[(i + d + tabs.length) % tabs.length]; t.focus(); go(t.dataset.view);
+});
 window.addEventListener("hashchange", () => go(location.hash.slice(1), false));
 $("#btnFiles").onclick = () => $("#fileInput").click();
-$("#btnDir").onclick = () => FS.ok ? FS.pick() : $("#dirInput").click();
+$("#btnDir").onclick = openDir;
+$("#wOpen").onclick = openDir;
+$("#noticeOpen").onclick = openDir;
+$("#wSample").onclick = () => { Intro.set("faixa"); $("#fQ").focus({ preventScroll: true }); };
+$("#noticeClose").onclick = () => Intro.set("oculto");
+/* tema */
+$("#btnTheme").onclick = () => Menu.toggle($("#btnTheme"), $("#themeMenu"));
+$("#themeMenu").addEventListener("click", e => { const b = e.target.closest("[data-theme-set]"); if (b) { Theme.set(b.dataset.themeSet); Menu.close(true); } });
+/* menu "mais opções" */
+$("#btnMore").onclick = () => Menu.toggle($("#btnMore"), $("#moreMenu"));
+$("#moreMenu").addEventListener("click", e => { if (e.target.closest(".mi")) Menu.close(); });
+document.addEventListener("click", e => { const c = Menu.cur; if (c && !c.el.contains(e.target) && !c.btn.contains(e.target)) Menu.close(); });
+$("#btnKeys").onclick = openKeys;
+$("#btnKeys2").onclick = openKeys;
+/* botões dos estados vazios */
+document.addEventListener("click", e => {
+  if (e.target.closest("[data-open-dir]")) openDir();
+  else if (e.target.closest("[data-clear-filters]")) { state.filter = FILTER_DEF(); applyFilters(); }
+});
+/* gráfico por mês */
+$("#histToggle").onclick = () => { LS.set("pv-histograma", !histOn()); syncHist(); renderHist(); Scrub.measure(); };
 $("#fileInput").onchange = e => { importFiles([...e.target.files]); e.target.value = ""; };
 $("#dirInput").onchange = e => { importFiles([...e.target.files]); e.target.value = ""; };
-let clearArm = null;
-$("#btnClear").onclick = () => {
-  const b = $("#btnClear");
-  if (!clearArm) { b.textContent = "Confirmar: limpar tudo"; b.classList.add("danger"); clearArm = setTimeout(() => { clearArm = null; b.textContent = "Limpar tudo"; b.classList.remove("danger"); }, 3500); return; }
-  clearTimeout(clearArm); clearArm = null; b.textContent = "Limpar tudo"; b.classList.remove("danger");
-  Trip.stop(); clearAll(); state.sample = true; $("#notice").hidden = false; b.hidden = true; loadSamples();
+$("#btnClear").onclick = async () => {
+  if (!await ask("Limpar a lista?", { text: "As fotos saem só desta tela. Seus arquivos continuam no lugar, e as pastas lembradas abrem de novo quando você quiser.", ok: "Limpar a lista", input: false })) return;
+  Trip.stop(); clearAll(); state.sample = true; Intro.render(); $("#btnClear").hidden = true; loadSamples();
   toast("Lista limpa (seus arquivos continuam no lugar). Voltando ao exemplo.");
 };
-$("#btnFilters").onclick = () => { const f = $("#filters"); f.hidden = !f.hidden; $("#btnFilters").setAttribute("aria-expanded", !f.hidden); };
+$("#btnFilters").onclick = () => Menu.toggle($("#btnFilters"), $("#filters"));
+$("#fClose").onclick = () => Menu.close(true);
+$("#fClear").onclick = () => { state.filter = FILTER_DEF(); applyFilters(); };
 $("#filters").addEventListener("change", e => {
   const t = e.target, f = state.filter;
   const tog = k => { const v = t.dataset[k === "places" ? "place" : k]; f[k] = f[k].filter(x => x !== v); if (t.checked) f[k].push(v); };
@@ -2040,8 +2231,20 @@ $("#fChips").addEventListener("click", e => {
 });
 /* linha do tempo */
 $("#grpSeg").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (b) setGroup(b.dataset.g); });
-$("#tsRange").oninput = e => { state.size = +e.target.value; LS.set("pv-tamanho", state.size); clearTimeout(Scrub.rt); Scrub.rt = setTimeout(() => { VT.relayout(); Scrub.measure(); }, 150); };
-$("#ordBtn").onclick = () => { state.order = state.order === "desc" ? "asc" : "desc"; LS.set("pv-ordem", state.order); renderTimeline(); observeThumbs(); scrollTo(0, 0); };
+$("#zoomOut").onclick = () => zoomBy(-1);
+$("#zoomIn").onclick = () => zoomBy(1);
+let wheelT = 0;
+window.addEventListener("wheel", e => {
+  if (!(e.ctrlKey || e.metaKey) || state.view !== "linha" || !$("#lb").hidden || !$("#show").hidden) return;
+  if (!(state.group === "dia" || state.group === "momento")) return;
+  e.preventDefault();
+  const now = performance.now(); if (now - wheelT < 160) return; wheelT = now;
+  zoomBy(e.deltaY < 0 ? 1 : -1);
+}, { passive: false });
+document.querySelectorAll("[data-ord]").forEach(b => b.onclick = () => {
+  if (state.order === b.dataset.ord) return;
+  state.order = b.dataset.ord; LS.set("pv-ordem", state.order); renderTimeline(); observeThumbs(); scrollTo(0, 0);
+});
 $("#btnSelect").onclick = () => setSelecting(!state.selecting);
 $("#selDone").onclick = () => setSelecting(false);
 $("#selNone").onclick = () => { state.sel.clear(); document.querySelectorAll("#timeline .tile.sel").forEach(t => t.classList.remove("sel")); updSel(); };
@@ -2067,6 +2270,13 @@ document.addEventListener("click", e => {
   if (sg) { const ids = (GL.get(sg.dataset.selgroup) || []).map(p => p.id);
     const all = ids.every(id => state.sel.has(id)); ids.forEach(id => all ? state.sel.delete(id) : state.sel.add(id));
     document.querySelectorAll("#timeline .tile").forEach(t => t.classList.toggle("sel", state.sel.has(+t.dataset.open))); updSel(); return; }
+  const ck = e.target.closest("[data-check]");
+  if (ck && ck.closest("#timeline")) {
+    const id = +ck.dataset.check;
+    if (!state.selecting) { state.sel.add(id); setSelecting(true); return; }
+    state.sel.has(id) ? state.sel.delete(id) : state.sel.add(id);
+    const tile = ck.closest(".tile"); if (tile) tile.classList.toggle("sel", state.sel.has(id)); updSel(); return;
+  }
   const t = e.target.closest("[data-open]"); if (!t) return;
   const id = +t.dataset.open;
   if (state.selecting && t.closest("#timeline")) { state.sel.has(id) ? state.sel.delete(id) : state.sel.add(id); t.classList.toggle("sel", state.sel.has(id)); updSel(); return; }
@@ -2075,14 +2285,33 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("keydown", e => {
   if (e.key === "Enter" && e.target.matches(".duplist [data-open]")) { e.target.click(); return; }
-  if ($("#dlg").open) return;
+  if ($("#dlg").open || $("#keysDlg").open) return;
+  if (Menu.key(e)) return;
   if (!$("#show").hidden) { if (e.key === "Escape") Show.exit(); else if (e.key === "ArrowLeft") Show.go(-1); else if (e.key === "ArrowRight") Show.go(1); else if (e.key === " ") { e.preventDefault(); Show.toggle(); } Show.ui(false); return; }
   if (!$("#albMenu").hidden && e.key === "Escape") { AlbMenu.close(); return; }
   if (!$("#lb").hidden) { if (e.key === "Escape") LB.close(); else if (e.key === "ArrowLeft") LB.step(-1); else if (e.key === "ArrowRight") LB.step(1); else if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey) LB.toggleFav(); return; }
   if (e.key === "Escape" && !$("#mapCfg").hidden) { toggleCfg(false); return; }
-  if (state.view === "viagem" && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) {
-    if (e.key === " ") { e.preventDefault(); Trip.play(); } else if (e.key === "ArrowLeft") { Trip.stop(); Trip.show(Trip.i - 1); } else if (e.key === "ArrowRight") { Trip.stop(); Trip.show(Trip.i + 1); }
+  const typing = /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.target.isContentEditable;
+  if (e.key === "Escape") {
+    if (typing && e.target.id === "fQ" && e.target.value) return;
+    if (state.selecting) { setSelecting(false); return; }
+    if (typing) e.target.blur();
+    return;
   }
+  if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (state.view === "viagem") {
+    if (e.key === " ") { e.preventDefault(); Trip.play(); return; } else if (e.key === "ArrowLeft") { Trip.stop(); Trip.show(Trip.i - 1); return; } else if (e.key === "ArrowRight") { Trip.stop(); Trip.show(Trip.i + 1); return; }
+  }
+  if (e.target.closest && e.target.closest("button,a,summary") && (e.key === " " || e.key === "Enter")) return;
+  const k = e.key;
+  if (k === "?") { e.preventDefault(); openKeys(); }
+  else if (k === "/") { e.preventDefault(); $("#fQ").focus(); $("#fQ").select(); }
+  else if (/^[1-6]$/.test(k)) go(VIEWS[+k - 1]);
+  else if (k === "t" || k === "T") Theme.cycle();
+  else if (k === "+" || k === "=") zoomBy(1);
+  else if (k === "-" || k === "_" || k === "−") zoomBy(-1);
+  else if ((k === "s" || k === "S") && state.view === "linha") setSelecting(!state.selecting);
+  else if (k === "p" || k === "P") Show.start(state.V);
 });
 $("#lbClose").onclick = () => LB.close();
 $("#lbPrev").onclick = () => LB.step(-1);
@@ -2161,20 +2390,30 @@ let rT; window.addEventListener("resize", () => { clearTimeout(rT); rT = setTime
   if (state.view === "mapa" && MapView.gm) MapView.gm.map.invalidateSize();
   if (state.view === "viagem" && Trip.gm) Trip.gm.map.invalidateSize();
 }, 200); });
-const hdr = $(".top");
-const setHdr = () => document.documentElement.style.setProperty("--hdr", (getComputedStyle(hdr).position === "sticky" ? hdr.offsetHeight : 0) + "px");
-if ("ResizeObserver" in window) new ResizeObserver(setHdr).observe(hdr); setHdr();
-const recolor = () => { if (MapView.gm) { MapView.gm.recolor(); MapView.drawData(); MapView.legend(); } if (Trip.gm) { Trip.gm.recolor(); Trip.drawRoute(); Trip.show(Trip.i, true); } };
-const mq = matchMedia("(prefers-color-scheme: dark)");
-mq.addEventListener ? mq.addEventListener("change", recolor) : mq.addListener(recolor);
+/* altura do que fica preso no topo (cabeçalho + barra de ferramentas): usada para rolar até um mês sem escondê-lo */
+function setHdr() { document.documentElement.style.setProperty("--hdr", ($(".top").offsetHeight + $("#toolbar").offsetHeight) + "px"); }
+if ("ResizeObserver" in window) { const ro = new ResizeObserver(setHdr); ro.observe($(".top")); ro.observe($("#toolbar")); } setHdr();
+let stuckRaf = 0;
+window.addEventListener("scroll", () => { if (stuckRaf) return; stuckRaf = requestAnimationFrame(() => {
+  stuckRaf = 0; const tb = $("#toolbar"); tb.classList.toggle("stuck", scrollY > 4 && tb.getBoundingClientRect().top <= $(".top").offsetHeight + .5); }); }, { passive: true });
+const recolor = () => {
+  if (MapCfg.style === "tema") { MapView.gm && MapView.gm.setStyle(); Trip.gm && Trip.gm.setStyle(); }
+  if (MapView.gm) { MapView.gm.recolor(); MapView.drawData(); MapView.legend(); } if (Trip.gm) { Trip.gm.recolor(); Trip.drawRoute(); Trip.show(Trip.i, true); }
+};
 new MutationObserver(recolor).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
 /* ---------- início ---------- */
+Theme.init();
+$("#pPlay").innerHTML = ic("play") + "Reproduzir";
+$("#shPlay").innerHTML = ic("pause") + "Pausar";
+Show.muteBtn();
+updSel();
+PWA.init();
 if (typeof d3 === "undefined" || typeof exifr === "undefined") {
-  document.querySelector("main").insertAdjacentHTML("afterbegin", '<div class="empty" style="margin-top:16px">As bibliotecas da página não carregaram. Verifique a internet e recarregue.</div>');
+  document.querySelector("main").insertAdjacentHTML("afterbegin", emptyHTML("wifi-off", "As bibliotecas da página não carregaram", "Verifique a internet e recarregue a página."));
 } else {
   Scrub.init();
-  if (/github\.io$/.test(location.hostname)) $("#btnDownload").hidden = false;
+  Intro.render();
   go(location.hash.slice(1) || "linha", false);
   loadSamples();
   renderRemember();

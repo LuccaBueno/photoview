@@ -3,17 +3,26 @@
 
 Uso:  python3 scripts/build.py
 Gera:
-  index.html                  -> página do GitHub Pages (raiz do repositório)
-  dist/PhotoView.html -> arquivo para baixar e abrir offline
+  index.html            -> página do GitHub Pages (raiz do repositório), instalável como app
+  sw.js                 -> service worker do site (guarda o app para funcionar offline)
+  manifest.webmanifest  -> nome, ícones e cores do app instalado
+  dist/PhotoView.html   -> arquivo para baixar e abrir offline (sem service worker)
 """
+import hashlib
 import json
 import pathlib
+import re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+PWA = "<!--__PWA__-->"
 
 
 def read(path):
     return (ROOT / path).read_text(encoding="utf-8")
+
+
+def write(path, text):
+    (ROOT / path).write_text(text, encoding="utf-8")
 
 
 def compact_json(path):
@@ -33,11 +42,25 @@ def build():
     for key, value in parts.items():
         assert html.count(key) == 1, f"marcador {key} não encontrado"
         html = html.replace(key, value)
+    assert html.count(PWA) == 1, f"marcador {PWA} não encontrado"
+
+    # site: com manifesto e ícones do app; arquivo baixado: sem nada disso
+    site = html.replace(PWA, read("src/pwa-head.html").strip())
+    offline = html.replace(PWA + "\n", "").replace(PWA, "")
     (ROOT / "dist").mkdir(exist_ok=True)
-    for out in ("index.html", "dist/PhotoView.html"):
-        (ROOT / out).write_text(html, encoding="utf-8")
+    write("index.html", site)
+    write("dist/PhotoView.html", offline)
+
+    # service worker: guarda as bibliotecas da página; a versão muda sempre que algo muda
+    libs = sorted(set(re.findall(r'<script src="(https://[^"]+)"', html)))
+    sw_src, manifest = read("src/sw.js"), read("src/manifest.webmanifest")
+    json.loads(manifest)
+    version = hashlib.sha256((site + sw_src + manifest).encode("utf-8")).hexdigest()[:12]
+    write("sw.js", sw_src.replace("__VERSAO__", version).replace("__LIBS__", json.dumps(libs, indent=2)))
+    write("manifest.webmanifest", manifest)
+
     size = len(html.encode("utf-8")) / 1_048_576
-    print(f"OK: index.html e dist/PhotoView.html ({size:.1f} MB)")
+    print(f"OK: index.html, dist/PhotoView.html ({size:.1f} MB), sw.js (versão {version}) e manifest.webmanifest")
 
 
 if __name__ == "__main__":

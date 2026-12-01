@@ -22,13 +22,25 @@
 
 1. Clique no botão verde **Baixar o PhotoView**. O download começa sozinho e o arquivo `PhotoView.html` vai para a sua pasta **Downloads**.
 2. Abra a pasta **Downloads** e dê **dois cliques** em `PhotoView.html`. Ele abre no navegador, como um site.
-3. Clique em **Pasta inteira** e escolha a pasta onde estão as suas fotos.
+3. Clique em **Abrir pasta** e escolha a pasta onde estão as suas fotos.
 
 Pronto. Não precisa instalar nada, e o Windows não mostra aviso de segurança, porque é só uma página.
 
 > 💡 Se o Windows perguntar **com qual programa abrir**, escolha **Google Chrome** ou **Microsoft Edge**.
 >
 > ⚠️ Não baixe **Source code (zip)** nem **Source code (tar.gz)**. Isso é o código para programadores, não o programa.
+
+## 💻 Instalar como app (Chrome ou Edge)
+
+Assim o PhotoView ganha janela própria e um atalho no computador, como qualquer programa, e abre mesmo sem internet.
+
+1. Abra o site **[luccabueno.github.io/photoview](https://luccabueno.github.io/photoview/)** no **Google Chrome** ou no **Microsoft Edge**.
+2. No alto da página, clique em **Instalar app**. (Se o botão não aparecer, clique no ícone de instalar no canto direito da barra de endereço.)
+3. Confirme em **Instalar**.
+
+Pronto: o PhotoView aparece no menu Iniciar (no Mac, no Launchpad) e na área de trabalho. Quando sair uma versão nova, aparece o aviso **Nova versão disponível · Atualizar**: é só clicar.
+
+> 💡 Para desinstalar: abra o app, clique nos três pontinhos **⋮** no alto da janela e escolha **Desinstalar**. Suas fotos não são afetadas.
 
 <p align="center">
   <img src="assets/tela-linha.png" width="49%" alt="Linha do tempo por meses">
@@ -53,6 +65,9 @@ Pronto. Não precisa instalar nada, e o Windows não mostra aviso de segurança,
 - **Pastas lembradas abrem em segundos**: o navegador guarda um índice (datas, locais e miniaturas) e só lê os arquivos novos
 - **Neste dia**: o que você fotografou nesta data em anos anteriores
 - **Números**: viagens, países, cidades, câmeras, cópias repetidas e mais
+- **Tema claro ou escuro** (ou automático, igual ao do computador), com o mapa acompanhando o tema
+- **Atalhos do teclado**: aperte **?** para ver a lista. Miniaturas maiores ou menores com as lupas, com **+** e **−** ou com **Ctrl + rolar o mouse**
+- **App instalável** pelo Chrome ou Edge, que funciona sem internet e se atualiza sozinho
 
 Suas fotos **nunca são alteradas, copiadas ou enviadas**. Tudo acontece dentro do navegador.
 
@@ -70,7 +85,7 @@ Sim. Todas as subpastas são lidas.
 Sem data no arquivo, o PhotoView usa a data do nome (ex.: `IMG_20250114_093012.jpg`) ou a data de modificação. Fotos sem GPS recebem um **local estimado** pela foto mais próxima no tempo, marcado como estimado.
 
 **A data de algumas fotos está errada.**
-Na linha do tempo, clique em **Selecionar**, escolha as fotos e mova as datas. O arquivo original não muda. O ajuste fica salvo no navegador.
+Na linha do tempo, abra o menu **⋯** e escolha **Selecionar fotos** (ou passe o mouse numa foto e clique no círculo do canto). Escolha as fotos e mova as datas. O arquivo original não muda. O ajuste fica salvo no navegador.
 
 **Cliquei duas vezes e abriu um editor de texto ou outro programa.**
 Clique com o botão direito em `PhotoView.html`, escolha **Abrir com** e depois **Google Chrome** ou **Microsoft Edge**.
@@ -91,11 +106,15 @@ Dá para abrir, mas escolher pastas inteiras funciona melhor no computador.
 O código fica em `src/` e é montado num único arquivo HTML.
 
 ```
-src/photoview.html    estrutura e estilos da página
-src/app.js            toda a lógica
-data/                 mapa-múndi, cidades (GeoNames) e códigos de países
-vendor/               CSS do Leaflet
-scripts/build.py      monta index.html e dist/PhotoView.html
+src/photoview.html        estrutura e estilos da página (tema claro e escuro)
+src/app.js                toda a lógica
+src/sw.js                 service worker do site (app instalável e offline)
+src/manifest.webmanifest  nome, cores e ícones do app instalado
+src/pwa-head.html         linhas que só o site recebe (o arquivo baixado não)
+data/                     mapa-múndi, cidades (GeoNames) e códigos de países
+vendor/                   CSS do Leaflet
+assets/icons/             ícones do app (gerados por scripts/gerar-icones.js)
+scripts/build.py          monta index.html, sw.js, manifest.webmanifest e dist/PhotoView.html
 ```
 
 Para montar depois de editar:
@@ -104,7 +123,9 @@ Para montar depois de editar:
 python3 scripts/build.py
 ```
 
-Depois abra `index.html` no navegador para testar.
+Depois abra `index.html` no navegador para testar. O service worker só funciona servido por `http://localhost` ou pelo GitHub Pages (por exemplo, `python3 -m http.server`).
+
+Para refazer os ícones do app depois de mudar `assets/logo.svg`: `npm i puppeteer-core@24 && node scripts/gerar-icones.js`.
 
 ### Publicar uma nova versão
 
@@ -117,6 +138,6 @@ Depois abra `index.html` no navegador para testar.
 - Mapas: [Leaflet](https://leafletjs.com), [Esri](https://www.esri.com) (Ruas, Claro, Escuro e Satélite), [OpenStreetMap](https://www.openstreetmap.org/copyright)
 - Cidades: [GeoNames](https://www.geonames.org) (CC BY 4.0), via `all-the-cities`
 - Contornos dos países: [Natural Earth](https://www.naturalearthdata.com), via `world-atlas`
-- Leitura de EXIF: [exifr](https://github.com/MikeKovarik/exifr) · gráficos: [d3](https://d3js.org)
+- Leitura de EXIF: [exifr](https://github.com/MikeKovarik/exifr) · gráficos: [d3](https://d3js.org) · ícones: [Lucide](https://lucide.dev) (ISC)
 
 Licença: MIT.
