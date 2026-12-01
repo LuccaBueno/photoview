@@ -923,6 +923,32 @@ h1,h2,h3,h4{text-wrap:balance;margin:0}
 .pv-lbl.ct{font:500 11px var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2)}
 .pv-lbl.city::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:currentColor;margin-right:4px;vertical-align:2px}
 .pv-lbl.has{color:var(--stamp);font-weight:700;transform:translate(-50%,calc(-50% + 24px))}
+.mapcol{display:flex;flex-direction:column;gap:10px;min-width:0}
+.mtime{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.mtime .scrubber{flex:1;min-width:200px;display:grid;gap:2px}
+.mtime input[type=range]{width:100%;accent-color:var(--stamp)}
+.mtime .lbl{font-weight:700;min-width:180px;font-size:14px}
+.mtime .lbl small{display:block;font-weight:400;font-family:var(--f-mono);font-size:11px;color:var(--ink-2)}
+.mtime .seg button{padding:5px 10px;font-size:13px}
+#mapTrip{max-width:240px}
+.pv-th{display:block;position:relative;width:46px;height:46px;border-radius:8px;overflow:hidden;border:3px solid #fff;background:var(--paper-2);box-shadow:0 2px 6px rgba(0,0,0,.45);cursor:pointer}
+.pv-th.big{width:56px;height:56px}
+.pv-th.est{border-style:dashed}
+.pv-th img,.pv-th .ph{width:100%;height:100%;object-fit:cover;display:block}
+.pv-th b{position:absolute;right:2px;bottom:2px;background:rgba(0,0,0,.72);color:#fff;font:600 10px/1.4 var(--f-mono);padding:0 4px;border-radius:3px}
+.pv-stop{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--stamp);color:#fff;font:700 13px var(--f-mono);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.45);cursor:pointer}
+.stops{margin:0;padding:0;list-style:none;display:grid;gap:6px;overflow:auto;min-height:0}
+.stops button,.crow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:7px 10px;cursor:pointer;font-size:13px}
+.stops button:hover,.crow:hover{border-color:var(--cyan)}
+.stops .num{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--stamp);color:#fff;font:700 11px var(--f-mono)}
+.stops small,.crow small{grid-column:2/-1;color:var(--ink-2);font-size:12px}
+.crow{grid-template-columns:minmax(0,1fr) auto}
+.crow small{grid-column:1/-1}
+.crow .val,.stops .val{font-family:var(--f-mono);font-size:12px;color:var(--ink-2)}
+.sidelist{display:grid;gap:6px;overflow:auto;min-height:0}
+.side .seg{display:flex}
+.side .seg button{flex:1;padding:5px 8px;font-size:13px}
+.legend .k.cty{border-radius:2px;background:color-mix(in srgb,var(--stamp) 30%,transparent);border:1px solid var(--stamp)}
 .pv-cur{display:block;width:18px;height:18px;border-radius:50%;background:var(--stamp);border:3px solid #fff;animation:pulse2 1.6s infinite}
 @keyframes pulse2{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--stamp) 70%,transparent)}100%{box-shadow:0 0 0 18px transparent}}
 
@@ -1107,13 +1133,23 @@ body.selecting .toast{bottom:calc(160px + env(safe-area-inset-bottom,0px))}
         <div class="sres" id="sres" hidden></div>
       </div>
       <button class="btn mini" type="button" id="zFit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Ver todas as fotos</button>
+      <button class="btn mini" type="button" id="btnArea" aria-pressed="false" title="Filtra a linha do tempo, os números e o resto do app pela parte do mapa que está na tela"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="1" stroke-dasharray="3 3"/><path d="M9 12h6"/></svg><span>Ver só as fotos desta área</span></button>
+      <select class="btn mini" id="mapTrip" aria-label="Rota de viagem"></select>
       <button class="btn mini" type="button" id="btnCfg" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Configurar mapa</button>
     </div>
     <div class="maplayout">
-      <div class="mapwrap">
-        <div class="lmap" id="mapEl"></div>
-        <div class="legend" id="legend" hidden></div>
-        <div class="mapcfg" id="mapCfg" hidden></div>
+      <div class="mapcol">
+        <div class="mapwrap">
+          <div class="lmap" id="mapEl"></div>
+          <div class="legend" id="legend" hidden></div>
+          <div class="mapcfg" id="mapCfg" hidden></div>
+        </div>
+        <div class="mtime" id="mTime">
+          <button class="btn mini primary" type="button" id="mtPlay"><svg id="mtIco" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5v14l12-7z"/></svg><span id="mtTxt">Passar o tempo</span></button>
+          <div class="scrubber"><input type="range" id="mtRange" min="0" max="0" value="0" aria-label="Período mostrado no mapa"><div class="ticks" id="mtTicks"></div></div>
+          <span class="lbl" id="mtLbl"></span>
+          <div class="seg" role="group" aria-label="Como passar o tempo" id="mtMode"><button type="button" data-m="mes">Um período por vez</button><button type="button" data-m="acum">Acumulando</button></div>
+        </div>
       </div>
       <aside class="side" id="mapSide"></aside>
     </div>
@@ -1233,10 +1269,13 @@ const LS = {
 const TS = [0, 64, 92, 124, 164, 220];
 const state = {
   photos: [], byId: new Map(), V: [], moments: [], trips: [], sample: true, view: "linha", nextId: 1,
-  filter: { type: "", place: "", cam: "", from: "", to: "", noGps: false, est: false, noExif: false, dups: false },
+  filter: null,
   selecting: false, sel: new Set(),
   group: LS.get("pv-grupo", "dia"), size: LS.get("pv-tamanho", 3), order: LS.get("pv-ordem", "desc")
 };
+
+const FILTER_DEF = () => ({ type: "", place: "", cam: "", from: "", to: "", noGps: false, est: false, noExif: false, dups: false, area: null });
+state.filter = FILTER_DEF();
 
 /* ---------- formatos ---------- */
 const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -1717,10 +1756,17 @@ function visible() {
     if (f.est && !p.est) return false;
     if (f.noExif && p.exifDate) return false;
     if (f.dups && !p.copies.length) return false;
+    if (f.area) { const l = loc(p); if (!l || !inBox(f.area, l.lat, l.lon)) return false; }
     return true;
   });
 }
-const filterCount = () => { const f = state.filter; return [f.type, f.place, f.cam, f.from || f.to, f.noGps, f.est, f.noExif, f.dups].filter(Boolean).length; };
+/* retângulo {s,w,n,e}; a longitude pode passar de ±180 quando o mapa dá a volta no mundo */
+function inBox(b, lat, lon) {
+  if (lat < b.s || lat > b.n) return false;
+  if (b.e - b.w >= 360) return true;
+  return ((lon - b.w) % 360 + 360) % 360 <= b.e - b.w;
+}
+const filterCount = () => { const f = state.filter; return [f.type, f.place, f.cam, f.from || f.to, f.noGps, f.est, f.noExif, f.dups, f.area].filter(Boolean).length; };
 const geoV = () => state.V.filter(p => loc(p));
 
 /* ---------- momentos e viagens ---------- */
@@ -1967,7 +2013,8 @@ function afterEdit(msg) { derive(); renderAll(); updSel(); toast(msg); }
 
 /* ---------- mapas (Leaflet) ---------- */
 const CFG_KEY = "pv-mapa";
-const CFG_DEF = { style: "ruas", mode: "agrupar", color: "ano", est: true, trail: false, labels: true };
+const CFG_DEF = { style: "ruas", mode: "agrupar", color: "ano", est: true, trail: false, labels: true, paises: true, miniaturas: true };
+const THUMB_Z = 14, THUMB_MAX = 400;
 const MapCfg = Object.assign({}, CFG_DEF, LS.get(CFG_KEY, {}));
 const OSM = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
 const TILE = {
@@ -1989,6 +2036,8 @@ class GeoMap {
     this.map.setView([10, 0], 2);
     this.map.createPane("base").style.zIndex = 250;
     const lp = this.map.createPane("lbl"); lp.style.zIndex = 390; lp.style.pointerEvents = "none";
+    this.map.createPane("visit").style.zIndex = 330;
+    this.visitCanvas = L.canvas({ pane: "visit", padding: .3 });
     this.canvas = L.canvas({ padding: .3 });
     this.baseCanvas = L.canvas({ pane: "base", padding: .3 });
     this.labels = L.layerGroup().addTo(this.map);
@@ -2052,23 +2101,103 @@ function yearColor() {
   return { fn: y => i(s(y)), lo, hi, a, b, mid: i(.5) };
 }
 
+/* paradas de uma viagem: fotos seguidas no mesmo lugar viram uma parada numerada */
+function tripStops(t) {
+  const out = [];
+  for (const p of t.ps) {
+    const l = loc(p); if (!l) continue;
+    const name = placeName(l), last = out[out.length - 1];
+    if (last && last.name === name) { last.ps.push(p); last.b = p.date; last.sl += l.lat; last.so += l.lon; continue; }
+    out.push({ name, ps: [p], a: p.date, b: p.date, sl: l.lat, so: l.lon });
+  }
+  for (const s of out) { s.lat = s.sl / s.ps.length; s.lon = s.so / s.ps.length; }
+  return out;
+}
+const tripKey = t => String(+t.a);
+
+/* período no mapa: controle deslizante com "passar o tempo" */
+const MapTime = {
+  mode: LS.get("pv-mapa-tempo", "mes"), pos: -1, keys: [], unit: "mes", timer: null,
+  key(p) { return this.unit === "dia" ? dayNum(p.date) : p.date.getFullYear() * 12 + p.date.getMonth(); },
+  build() {
+    const b = MapView.base(), r = $("#mtRange");
+    this.unit = b.length && b[b.length - 1].date - b[0].date < 62 * 864e5 ? "dia" : "mes";
+    const m = new Map(); for (const p of b) { const k = this.key(p); if (!m.has(k)) m.set(k, p.date); }
+    this.keys = [...m.entries()].sort((x, y) => x[0] - y[0]);
+    if (this.pos >= this.keys.length) this.pos = -1;
+    $("#mTime").hidden = this.keys.length < 2;
+    r.max = this.keys.length; r.value = this.pos < 0 ? this.keys.length : this.pos;
+    const tk = $("#mtTicks"); tk.innerHTML = "";
+    const lab = d => this.unit === "dia" ? `${d.getDate()} ${MES[d.getMonth()]}` : String(d.getFullYear());
+    const firsts = []; let last = null;
+    this.keys.forEach(([, d], i) => { const t = lab(d); if (t !== last) { firsts.push([t, i]); last = t; } });
+    const step = Math.ceil(firsts.length / 8);
+    firsts.forEach(([t, i], k) => { if (k % step) return; const s = document.createElement("span"); s.style.left = (i / Math.max(1, this.keys.length) * 100) + "%"; s.textContent = t; tk.appendChild(s); });
+    this.upd();
+  },
+  apply(b) {
+    if (this.pos < 0 || !this.keys[this.pos]) return b;
+    const k = this.keys[this.pos][0];
+    return b.filter(p => this.mode === "acum" ? this.key(p) <= k : this.key(p) === k);
+  },
+  label() {
+    if (this.pos < 0 || !this.keys[this.pos]) return "Todas as datas";
+    const d = this.keys[this.pos][1], t = this.unit === "dia" ? fDay.format(d) + " de " + d.getFullYear() : fMonth.format(d);
+    return (this.mode === "acum" ? "Até " : "") + (this.mode === "acum" ? t : cap(t));
+  },
+  upd() {
+    const n = MapView.gm ? MapView.items().length : 0;
+    $("#mtLbl").innerHTML = `${esc(this.label())}<small>${plural(n, "item no mapa", "itens no mapa")}</small>`;
+    document.querySelectorAll("#mtMode button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === this.mode));
+    $("#mtTxt").textContent = this.timer ? "Pausar" : "Passar o tempo";
+    $("#mtIco").innerHTML = this.timer ? '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>' : '<path d="M7 5v14l12-7z"/>';
+  },
+  set(pos, keepTimer) {
+    if (!keepTimer) this.stop();
+    this.pos = pos >= this.keys.length || pos < 0 ? -1 : pos;
+    $("#mtRange").value = this.pos < 0 ? this.keys.length : this.pos;
+    if (MapView.gm) { MapView.sel = null; MapView.drawData(); MapView.legend(); MapView.side(null); }
+    this.upd();
+  },
+  play() {
+    if (this.timer) { this.stop(); return; }
+    if (!this.keys.length) return;
+    if (this.pos < 0 || this.pos >= this.keys.length - 1) this.pos = -1;
+    const ms = Math.max(350, Math.min(1500, 60000 / this.keys.length));
+    const tick = () => {
+      if (this.pos + 1 >= this.keys.length) { this.stop(); return; }
+      this.set(this.pos + 1, true); this.timer = setTimeout(tick, ms); this.upd();
+    };
+    this.timer = setTimeout(tick, 10); this.upd();
+  },
+  stop() { clearTimeout(this.timer); this.timer = null; this.upd(); },
+  setMode(m) { this.mode = m; LS.set("pv-mapa-tempo", m); this.set(this.pos); }
+};
+
 const MapView = {
-  gm: null, layer: null, trail: null, sel: null, dirty: true,
+  gm: null, layer: null, trail: null, route: null, cl: null, sel: null, dirty: true, thumbs: false, trip: null, tab: "lugares", keepView: false, visited: new Map(),
   ensure() {
     if (typeof L === "undefined") { $("#mapEl").innerHTML = '<div class="mapnote">O mapa não carregou. Verifique a internet e recarregue a página.</div>'; return false; }
     if (!this.gm) {
       this.gm = new GeoMap($("#mapEl"), false); this.gm.setStyle();
       this.gm.map.on("click", e => { if (MapCfg.mode === "calor") this.pickNear(e.latlng); });
+      this.gm.map.on("moveend", () => {
+        const t = this.wantThumbs();
+        if (t !== this.thumbs || (t && MapCfg.mode === "pontos")) this.drawData(); else if (t) setTimeout(observeThumbs, 50);
+      });
     }
     this.gm.map.invalidateSize(); return true;
   },
-  items() { return geoV().filter(p => MapCfg.est || p.lat != null); },
+  wantThumbs() { return MapCfg.miniaturas && MapCfg.mode !== "calor" && this.gm.map.getZoom() >= THUMB_Z; },
+  base() { return geoV().filter(p => MapCfg.est || p.lat != null); },
+  items() { return MapTime.apply(this.base()); },
   render(refit) {
     if (refit) this.dirty = true;
     if (state.view !== "mapa" || !this.ensure()) return;
+    MapTime.build(); this.tripOptions();
     this.drawData();
-    if (this.dirty) { this.gm.fit(this.items().map(loc), { maxZoom: 12 }); this.dirty = false; }
-    this.legend(); this.side(this.sel);
+    if (this.dirty) { if (this.keepView) this.keepView = false; else this.gm.fit(this.items().map(loc), { maxZoom: 12 }); this.dirty = false; }
+    this.legend(); this.side(this.sel); this.updArea(); MapTime.upd();
   },
   colorFn() {
     const yc = yearColor(), c1 = css("--cyan"), c2 = css("--stamp");
@@ -2076,34 +2205,88 @@ const MapView = {
     if (MapCfg.color === "unica") return () => c2;
     return p => yc.fn(p.date.getFullYear());
   },
+  inView(ps) { const b = this.gm.map.getBounds(), box = { s: b.getSouth(), n: b.getNorth(), w: b.getWest(), e: b.getEast() };
+    return ps.filter(p => { const l = loc(p); return inBox(box, l.lat, l.lon); }); },
+  openThumb(p) { LB.open(p.id, this.inView(this.items()).sort((a, b) => a.date - b.date)); },
+  thumbIcon(p, est, color, n) {
+    const s = n ? 56 : 46;
+    return L.divIcon({ className: "", iconSize: [s, s], html: `<span class="pv-th${n ? " big" : ""}${est ? " est" : ""}" style="border-color:${color}">${thumbEl(p)}${n ? `<b>${fmtK(n)}</b>` : ""}</span>` });
+  },
   drawData() {
     const map = this.gm.map;
-    for (const k of ["layer", "trail"]) if (this[k]) { map.removeLayer(this[k]); this[k] = null; }
-    const ps = this.items(), col = this.colorFn();
+    for (const k of ["layer", "trail", "route"]) if (this[k]) { map.removeLayer(this[k]); this[k] = null; }
+    const ps = this.items(), col = this.colorFn(), th = this.thumbs = this.wantThumbs();
     const cities = new Map(); for (const p of ps) { const l = loc(p); if (l.place.city && !cities.has(l.place.city)) cities.set(l.place.city, { name: l.place.city, lat: l.place.clat, lon: l.place.clon }); }
     this.gm.photoCities = [...cities.values()];
+    this.paintCountries(ps);
     if (MapCfg.mode === "calor" && L.heatLayer) {
       this.layer = L.heatLayer(ps.map(p => { const l = loc(p); return [l.lat, l.lon, .7]; }), { radius: 24, blur: 18, minOpacity: .35, maxZoom: 13 }).addTo(map);
     } else if (MapCfg.mode === "pontos") {
       const g = L.layerGroup();
-      for (const p of ps) { const l = loc(p);
+      if (th) {
+        const b = map.getBounds().pad(.3), box = { s: b.getSouth(), n: b.getNorth(), w: b.getWest(), e: b.getEast() };
+        for (const p of ps.filter(p => { const l = loc(p); return inBox(box, l.lat, l.lon); }).slice(-THUMB_MAX)) { const l = loc(p);
+          L.marker([l.lat, l.lon], { keyboard: false, icon: this.thumbIcon(p, l.est, col(p)) }).on("click", () => this.openThumb(p)).addTo(g); }
+      } else for (const p of ps) { const l = loc(p);
         L.circleMarker([l.lat, l.lon], { renderer: this.gm.canvas, radius: 6, color: "#fff", weight: 1.5, fillColor: col(p), fillOpacity: l.est ? .5 : .95, dashArray: l.est ? "3 2" : null })
           .on("click", () => this.showPs([p])).addTo(g); }
       this.layer = g.addTo(map);
     } else {
-      const g = L.markerClusterGroup({ showCoverageOnHover: false, chunkedLoading: true, spiderfyOnMaxZoom: true, maxClusterRadius: 50,
-        iconCreateFunction: cl => { const ch = cl.getAllChildMarkers(), n = ch.length, s = n < 10 ? 30 : n < 100 ? 38 : n < 1000 ? 46 : 54;
-          const mid = ch[Math.floor(n / 2)].p, est = ch.every(m => m.est);
+      const g = L.markerClusterGroup({ showCoverageOnHover: false, chunkedLoading: true, spiderfyOnMaxZoom: true, maxClusterRadius: th ? 60 : 50,
+        iconCreateFunction: cl => { const ch = cl.getAllChildMarkers(), n = ch.length, mid = ch[Math.floor(n / 2)].p, est = ch.every(m => m.est);
+          if (th) { const cover = (ch.find(m => m.p.thumb && !m.p.video) || ch[Math.floor(n / 2)]).p; return this.thumbIcon(cover, est, col(mid), n); }
+          const s = n < 10 ? 30 : n < 100 ? 38 : n < 1000 ? 46 : 54;
           return L.divIcon({ className: "", iconSize: [s, s], html: `<div class="pv-cl${est ? " est" : ""}" style="width:${s}px;height:${s}px;background:${col(mid)}">${fmtK(n)}</div>` }); } });
       const ms = ps.map(p => { const l = loc(p);
-        const m = L.marker([l.lat, l.lon], { keyboard: false, icon: L.divIcon({ className: "", iconSize: [12, 12], html: `<i class="pv-dot${l.est ? " est" : ""}" style="background:${col(p)}"></i>` }) });
-        m.p = p; m.est = l.est; m.on("click", () => this.showPs([p])); return m; });
+        const m = L.marker([l.lat, l.lon], { keyboard: false, icon: th ? this.thumbIcon(p, l.est, col(p)) : L.divIcon({ className: "", iconSize: [12, 12], html: `<i class="pv-dot${l.est ? " est" : ""}" style="background:${col(p)}"></i>` }) });
+        m.p = p; m.est = l.est; m.on("click", () => th ? this.openThumb(p) : this.showPs([p])); return m; });
       g.addLayers(ms);
       g.on("clusterclick", e => this.showPs(e.layer.getAllChildMarkers().map(m => m.p)));
+      if (th) g.on("animationend spiderfied", () => setTimeout(observeThumbs, 50));
       this.layer = g.addTo(map);
     }
     if (MapCfg.trail && ps.length > 1) this.trail = L.polyline(ps.map(p => { const l = loc(p); return [l.lat, l.lon]; }), { color: css("--stamp"), weight: 2, dashArray: "4 6", opacity: .85, interactive: false }).addTo(map);
+    this.drawRoute();
     this.gm.updLabels();
+    if (th) setTimeout(observeThumbs, 300);
+  },
+  /* países visitados: pinta os países que têm fotos e guarda a primeira e a última visita */
+  paintCountries(ps) {
+    const map = this.gm.map, st = new Map();
+    for (const p of ps) { const l = loc(p), cc = l.place.cc; if (!cc) continue;
+      let s = st.get(cc); if (!s) st.set(cc, s = { cc, name: l.place.country || ccName(cc) || cc, n: 0, first: p.date, last: p.date, ps: [] });
+      s.n++; s.ps.push(p); if (p.date < s.first) s.first = p.date; if (p.date > s.last) s.last = p.date; }
+    this.visited = st;
+    if (this.cl) { map.removeLayer(this.cl); this.cl = null; }
+    if (!MapCfg.paises || !landFC) return;
+    const c = css("--stamp"), feats = countries.filter(f => f.a2 && st.has(f.a2));
+    if (!feats.length) return;
+    this.cl = L.geoJSON({ type: "FeatureCollection", features: feats }, { pane: "visit", renderer: this.gm.visitCanvas,
+      style: () => ({ fillColor: c, fillOpacity: .18, color: c, weight: 1.2, opacity: .7 }),
+      onEachFeature: (f, lay) => lay.on("click", () => { if (MapCfg.mode === "calor") return; const s = this.visited.get(f.a2); if (s) { this.tab = "paises"; this.showPs(s.ps); } }) }).addTo(map);
+  },
+  curTrip() { return this.trip ? state.trips.find(t => tripKey(t) === this.trip) || null : null; },
+  tripOptions() {
+    const el = $("#mapTrip"), ts = state.trips.slice().reverse();
+    if (this.trip && !this.curTrip()) this.trip = null;
+    el.hidden = !ts.length;
+    el.innerHTML = `<option value="">Rota de uma viagem…</option>` + ts.map(t => `<option value="${tripKey(t)}">${esc(t.name)} · ${esc(t.when)}</option>`).join("");
+    el.value = this.trip || "";
+  },
+  setTrip(k) {
+    this.trip = k || null; this.sel = null;
+    this.drawData(); this.side(null); this.legend(); $("#mapTrip").value = this.trip || "";
+    const t = this.curTrip(); if (t) this.gm.fit(tripStops(t), { maxZoom: 12, animate: true });
+  },
+  drawRoute() {
+    const t = this.curTrip(); if (!t) return;
+    const stops = tripStops(t), g = L.layerGroup(), c = css("--stamp");
+    if (stops.length > 1) L.polyline(stops.map(s => [s.lat, s.lon]), { color: c, weight: 3, opacity: .9, interactive: false }).addTo(g);
+    stops.forEach((s, i) => L.marker([s.lat, s.lon], { zIndexOffset: 2000, keyboard: false, title: `${i + 1}. ${s.name}`,
+      icon: L.divIcon({ className: "", iconSize: [26, 26], html: `<b class="pv-stop">${i + 1}</b>` }) })
+      .bindTooltip(`${i + 1}. ${esc(s.name)} · ${esc(dRange(s.a, s.b))} · ${plural(s.ps.length, "item", "itens")}`, { direction: "top", offset: [0, -12] })
+      .on("click", () => this.showPs(s.ps)).addTo(g));
+    this.route = g.addTo(this.gm.map);
   },
   pickNear(ll) {
     const map = this.gm.map, c = map.latLngToContainerPoint(ll);
@@ -2114,30 +2297,67 @@ const MapView = {
   legend() {
     const el = $("#legend"), n = this.items().length; el.hidden = !n || MapCfg.mode === "calor"; if (el.hidden) return;
     const yc = yearColor(), est = MapCfg.est ? `<span><i class="k dash"></i>local estimado</span>` : "";
-    if (MapCfg.color === "ano") el.innerHTML = `<span>Cor = ano da foto</span><div class="ramp" style="background:linear-gradient(90deg,${yc.a},${yc.mid},${yc.b})"></div><div class="ends"><span>${yc.lo}</span><span>${yc.hi}</span></div>${est}`;
-    else if (MapCfg.color === "tipo") el.innerHTML = `<span><i class="k" style="background:var(--cyan)"></i>foto</span><span><i class="k" style="background:var(--stamp)"></i>vídeo</span>${est}`;
-    else el.innerHTML = est || "<span>Fotos</span>";
+    const cty = MapCfg.paises && this.visited.size ? `<span><i class="k cty"></i>país visitado</span>` : "";
+    const route = this.curTrip() ? `<span><i class="k" style="background:var(--stamp)"></i>paradas da viagem</span>` : "";
+    if (MapCfg.color === "ano") el.innerHTML = `<span>Cor = ano da foto</span><div class="ramp" style="background:linear-gradient(90deg,${yc.a},${yc.mid},${yc.b})"></div><div class="ends"><span>${yc.lo}</span><span>${yc.hi}</span></div>${est}${cty}${route}`;
+    else if (MapCfg.color === "tipo") el.innerHTML = `<span><i class="k" style="background:var(--cyan)"></i>foto</span><span><i class="k" style="background:var(--stamp)"></i>vídeo</span>${est}${cty}${route}`;
+    else el.innerHTML = (est + cty + route) || "<span>Fotos</span>";
   },
   side(ps) {
-    const el = $("#mapSide"), geo = this.items(), real = geo.filter(p => p.lat != null).length, no = state.V.length - geoV().length;
-    if (!ps || !ps.length) {
-      const pl = d3.rollups(geo, v => v.length, p => placeName(loc(p))).sort((a, b) => b[1] - a[1]).slice(0, 10);
-      el.innerHTML = `<span class="eyebrow">Lugares</span><h3>${plural(geo.length, "item no mapa", "itens no mapa")}</h3>
-        <p class="note">${fNum.format(real)} com GPS${geo.length - real ? ` e ${fNum.format(geo.length - real)} com local estimado pela foto mais próxima no tempo` : ""}. Clique num círculo ou num lugar abaixo.</p>
-        <div class="hbars">${pl.map(([n, c]) => `<button class="prow" type="button" data-place="${esc(n)}"><span class="lab">${esc(n)}</span><span class="val">${fNum.format(c)}</span><span class="track"><i style="width:${c / pl[0][1] * 100}%"></i></span></button>`).join("")}</div>
-        ${no ? `<p class="note">${plural(no, "item não tem", "itens não têm")} local e aparecem só na linha do tempo.</p>` : ""}`;
-      el.querySelectorAll("[data-place]").forEach(b => b.onclick = () => this.focusPlace(b.dataset.place));
-      return;
-    }
+    const el = $("#mapSide");
+    if (!ps || !ps.length) { const t = this.curTrip(); return t ? this.sideTrip(el, t) : this.sideHome(el); }
     const pl = topPlaces(ps, 2), a = ps[0].date, b = ps[ps.length - 1].date;
     el.innerHTML = `<span class="eyebrow">${plural(ps.length, "item", "itens")} · ${esc(dRange(a, b))}</span>
       <h3>${esc(joinPt(pl) || "Neste ponto")}</h3>
-      <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn mini" type="button" id="selZoom">Aproximar</button><button class="btn mini" type="button" id="selTrip">Reproduzir</button><button class="btn mini ghost" type="button" id="selBack">Todos os lugares</button></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn mini" type="button" id="selZoom">Aproximar</button><button class="btn mini" type="button" id="selTrip">Reproduzir</button><button class="btn mini ghost" type="button" id="selBack">Voltar</button></div>
       <div class="list" data-list="${ps.map(p => p.id).join(",")}">${ps.map(p => tileHTML(p, true)).join("")}</div>`;
     $("#selZoom").onclick = () => this.gm.fit(ps.map(loc), { maxZoom: 16, animate: true });
     $("#selBack").onclick = () => { this.sel = null; this.side(null); };
     $("#selTrip").onclick = () => { Trip.customFrom(ps); };
     observeThumbs();
+  },
+  sideHome(el) {
+    const geo = this.items(), real = geo.filter(p => p.lat != null).length, no = state.V.length - geoV().length, vs = [...this.visited.values()].sort((a, b) => a.first - b.first);
+    const tabs = `<div class="seg" role="group" aria-label="Lista"><button type="button" data-tab="lugares" aria-pressed="${this.tab === "lugares"}">Lugares</button><button type="button" data-tab="paises" aria-pressed="${this.tab === "paises"}">Países (${vs.length})</button></div>`;
+    let body;
+    if (this.tab === "paises") {
+      body = vs.length ? `<p class="note">Países com fotos, na ordem da primeira visita. Toque para ver as fotos.</p><div class="sidelist">${vs.map(s => `<button class="crow" type="button" data-cc="${esc(s.cc)}"><b>${esc(s.name)}</b><span class="val">${fNum.format(s.n)}</span>
+        <small>${dayKey(s.first) === dayKey(s.last) ? "Visita em " + esc(dShort(s.first)) : `Primeira visita: ${esc(dShort(s.first))}<br>Última visita: ${esc(dShort(s.last))}`}</small></button>`).join("")}</div>` : '<p class="note">Nenhum país com fotos neste período.</p>';
+    } else {
+      const pl = d3.rollups(geo, v => v.length, p => placeName(loc(p))).sort((a, b) => b[1] - a[1]).slice(0, 12);
+      body = `<p class="note">${fNum.format(real)} com GPS${geo.length - real ? ` e ${fNum.format(geo.length - real)} com local estimado pela foto mais próxima no tempo` : ""}. Clique num círculo ou num lugar abaixo.</p>
+        <div class="hbars sidelist">${pl.map(([n, c]) => `<button class="prow" type="button" data-place="${esc(n)}"><span class="lab">${esc(n)}</span><span class="val">${fNum.format(c)}</span><span class="track"><i style="width:${c / pl[0][1] * 100}%"></i></span></button>`).join("")}</div>
+        ${no ? `<p class="note">${plural(no, "item não tem", "itens não têm")} local e aparecem só na linha do tempo.</p>` : ""}`;
+    }
+    el.innerHTML = `<span class="eyebrow">${esc(MapTime.label())}</span><h3>${plural(geo.length, "item no mapa", "itens no mapa")}</h3>${tabs}${body}`;
+    el.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { this.tab = b.dataset.tab; this.side(null); });
+    el.querySelectorAll("[data-place]").forEach(b => b.onclick = () => this.focusPlace(b.dataset.place));
+    el.querySelectorAll("[data-cc]").forEach(b => b.onclick = () => { const s = this.visited.get(b.dataset.cc); if (s) { this.gm.fit(s.ps.map(loc), { maxZoom: 10, animate: true }); this.showPs(s.ps); } });
+  },
+  sideTrip(el, t) {
+    const stops = tripStops(t);
+    el.innerHTML = `<span class="eyebrow">Rota da viagem · ${esc(t.when)}</span><h3>${esc(t.name)}</h3>
+      <p class="note">${plural(stops.length, "parada", "paradas")} em ordem de data, ligadas pela linha laranja. Toque numa parada para ver as fotos.</p>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn mini" type="button" id="rtPlay">Reproduzir viagem</button><button class="btn mini ghost" type="button" id="rtClose">Fechar rota</button></div>
+      <ol class="stops">${stops.map((s, i) => `<li><button type="button" data-stop="${i}"><span class="num">${i + 1}</span><b>${esc(s.name)}</b><span class="val">${s.ps.length}</span><small>${esc(dRange(s.a, s.b))}${s.ps.length > 1 && dayKey(s.a) === dayKey(s.b) ? ` · ${fTime.format(s.a)}–${fTime.format(s.b)}` : ""}</small></button></li>`).join("")}</ol>`;
+    $("#rtPlay").onclick = () => Trip.playTrip(t.i);
+    $("#rtClose").onclick = () => this.setTrip(null);
+    el.querySelectorAll("[data-stop]").forEach(b => b.onclick = () => { const s = stops[+b.dataset.stop]; this.gm.fit(s.ps.map(loc), { maxZoom: 14, animate: true }); this.showPs(s.ps); });
+  },
+  /* filtro "Ver só as fotos desta área" */
+  updArea() {
+    const on = !!state.filter.area, b = $("#btnArea");
+    b.setAttribute("aria-pressed", on); $("span", b).textContent = on ? "Mostrar todas as áreas" : "Ver só as fotos desta área";
+  },
+  toggleArea() {
+    if (state.filter.area) { state.filter.area = null; this.keepView = true; renderAll(); toast("Mostrando fotos de todos os lugares de novo."); return; }
+    if (!this.gm) return;
+    const b = this.gm.map.getBounds(), area = { s: b.getSouth(), n: b.getNorth(), w: b.getWest(), e: b.getEast() };
+    const inside = this.base().filter(p => { const l = loc(p); return inBox(area, l.lat, l.lon); });
+    if (!inside.length) { toast("Não há fotos nesta parte do mapa. Afaste o mapa ou mova para outro lugar."); return; }
+    area.label = joinPt(topPlaces(inside, 2)) || "área do mapa";
+    state.filter.area = area; this.keepView = true; Trip.stop(); Trip.i = 0; renderAll();
+    toast(`Mostrando só ${plural(state.V.length, "item", "itens")} desta área em todo o app. Toque de novo no botão para voltar.`);
   },
   focusPlace(name) {
     const ps = this.items().filter(p => placeName(loc(p)) === name);
@@ -2165,12 +2385,14 @@ const MapView = {
       <div class="grpc"><span class="eyebrow">Cor dos pontos</span><div class="seg">${segB("color", "ano", "Por ano", MapCfg.mode === "calor")}${segB("color", "tipo", "Foto / vídeo", MapCfg.mode === "calor")}${segB("color", "unica", "Uma cor", MapCfg.mode === "calor")}</div></div>
       <div class="grpc"><span class="eyebrow">Mostrar</span>
         ${chk("labels", "Nomes de países e cidades")}
+        ${chk("paises", "Pintar os países visitados", "Países onde você tem fotos ficam coloridos")}
+        ${chk("miniaturas", "Miniaturas das fotos de perto", "Com o mapa bem aproximado, as fotos aparecem no lugar dos pontos")}
         ${chk("est", "Fotos com local estimado", "Fotos sem GPS ganham o local da foto mais próxima no tempo")}
         ${chk("trail", "Trajeto entre as fotos", "Linha tracejada ligando as fotos em ordem de data")}</div>
       <button class="btn mini ghost" type="button" id="cfgReset">Restaurar padrão</button>`;
     el.querySelectorAll("[data-style]").forEach(b => b.onclick = () => { MapCfg.style = b.dataset.style; this.applyCfg(true); });
     el.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { MapCfg[b.dataset.k] = b.dataset.v; this.applyCfg(false); });
-    el.querySelectorAll("[data-c]").forEach(c => c.onchange = () => { MapCfg[c.dataset.c] = c.checked; this.applyCfg(c.dataset.c === "labels"); });
+    el.querySelectorAll("[data-c]").forEach(c => c.onchange = () => { MapCfg[c.dataset.c] = c.checked; if (c.dataset.c === "est") MapTime.build(); this.applyCfg(c.dataset.c === "labels"); });
     $("#cfgClose").onclick = () => toggleCfg(false);
     $("#cfgReset").onclick = () => { Object.assign(MapCfg, CFG_DEF); this.applyCfg(true); };
   }
@@ -2450,6 +2672,7 @@ const VIEWS = ["linha", "mapa", "viagem", "neste-dia", "numeros"];
 function go(v, push = true) {
   if (!VIEWS.includes(v)) v = "linha";
   if (state.view === "viagem" && v !== "viagem") Trip.stop();
+  if (v !== "mapa") MapTime.stop();
   if (v !== "linha" && state.selecting) setSelecting(false);
   state.view = v;
   VIEWS.forEach(x => { $("#view-" + x).hidden = x !== v; $("#tab-" + x).setAttribute("aria-selected", x === v); });
@@ -2469,7 +2692,7 @@ function renderAll() {
   $("#fCount").textContent = fc ? `Mostrando ${fNum.format(state.V.length)} de ${fNum.format(prim)}` : plural(prim, "item", "itens");
   $("#fBadge").hidden = !fc; $("#fBadge").textContent = fc; $("#fClear").hidden = !fc;
   renderTimeline(); renderOnDay(); renderStats();
-  MapView.sel = null; MapView.render(true);
+  MapView.sel = null; MapTime.stop(); MapTime.pos = -1; MapView.updArea(); MapView.render(true);
   if (state.view === "viagem") Trip.render(); else { Trip.buildScope(); Trip.compute(); }
   observeThumbs();
 }
@@ -2497,7 +2720,7 @@ for (const [id, k] of Object.entries(FMAP)) $("#" + id).addEventListener("change
   state.filter[k] = e.target.type === "checkbox" ? e.target.checked : e.target.value; Trip.stop(); Trip.i = 0; renderAll();
 });
 $("#fClear").onclick = () => {
-  state.filter = { type: "", place: "", cam: "", from: "", to: "", noGps: false, est: false, noExif: false, dups: false };
+  state.filter = FILTER_DEF();
   for (const id of Object.keys(FMAP)) { const el = $("#" + id); if (el.type === "checkbox") el.checked = false; else el.value = ""; }
   renderAll();
 };
@@ -2553,6 +2776,11 @@ $("#lb").addEventListener("click", e => { if (e.target.classList.contains("pic")
 /* mapa */
 $("#btnCfg").onclick = () => toggleCfg($("#mapCfg").hidden);
 $("#zFit").onclick = () => { if (MapView.gm) { MapView.gm.fit(MapView.items().map(loc), { maxZoom: 12, animate: true }); MapView.sel = null; MapView.side(null); } };
+$("#btnArea").onclick = () => MapView.toggleArea();
+$("#mapTrip").onchange = e => MapView.setTrip(e.target.value);
+$("#mtPlay").onclick = () => MapTime.play();
+$("#mtRange").oninput = e => MapTime.set(+e.target.value);
+$("#mtMode").addEventListener("click", e => { const b = e.target.closest("[data-m]"); if (b) MapTime.setMode(b.dataset.m); });
 $("#mapSearch").addEventListener("input", e => Search.run(e.target.value));
 $("#mapSearch").addEventListener("keydown", e => Search.key(e));
 $("#mapSearch").addEventListener("blur", () => setTimeout(() => $("#sres").hidden = true, 150));

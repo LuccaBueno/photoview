@@ -247,6 +247,32 @@ h1,h2,h3,h4{text-wrap:balance;margin:0}
 .pv-lbl.ct{font:500 11px var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2)}
 .pv-lbl.city::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:currentColor;margin-right:4px;vertical-align:2px}
 .pv-lbl.has{color:var(--stamp);font-weight:700;transform:translate(-50%,calc(-50% + 24px))}
+.mapcol{display:flex;flex-direction:column;gap:10px;min-width:0}
+.mtime{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.mtime .scrubber{flex:1;min-width:200px;display:grid;gap:2px}
+.mtime input[type=range]{width:100%;accent-color:var(--stamp)}
+.mtime .lbl{font-weight:700;min-width:180px;font-size:14px}
+.mtime .lbl small{display:block;font-weight:400;font-family:var(--f-mono);font-size:11px;color:var(--ink-2)}
+.mtime .seg button{padding:5px 10px;font-size:13px}
+#mapTrip{max-width:240px}
+.pv-th{display:block;position:relative;width:46px;height:46px;border-radius:8px;overflow:hidden;border:3px solid #fff;background:var(--paper-2);box-shadow:0 2px 6px rgba(0,0,0,.45);cursor:pointer}
+.pv-th.big{width:56px;height:56px}
+.pv-th.est{border-style:dashed}
+.pv-th img,.pv-th .ph{width:100%;height:100%;object-fit:cover;display:block}
+.pv-th b{position:absolute;right:2px;bottom:2px;background:rgba(0,0,0,.72);color:#fff;font:600 10px/1.4 var(--f-mono);padding:0 4px;border-radius:3px}
+.pv-stop{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--stamp);color:#fff;font:700 13px var(--f-mono);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.45);cursor:pointer}
+.stops{margin:0;padding:0;list-style:none;display:grid;gap:6px;overflow:auto;min-height:0}
+.stops button,.crow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:7px 10px;cursor:pointer;font-size:13px}
+.stops button:hover,.crow:hover{border-color:var(--cyan)}
+.stops .num{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--stamp);color:#fff;font:700 11px var(--f-mono)}
+.stops small,.crow small{grid-column:2/-1;color:var(--ink-2);font-size:12px}
+.crow{grid-template-columns:minmax(0,1fr) auto}
+.crow small{grid-column:1/-1}
+.crow .val,.stops .val{font-family:var(--f-mono);font-size:12px;color:var(--ink-2)}
+.sidelist{display:grid;gap:6px;overflow:auto;min-height:0}
+.side .seg{display:flex}
+.side .seg button{flex:1;padding:5px 8px;font-size:13px}
+.legend .k.cty{border-radius:2px;background:color-mix(in srgb,var(--stamp) 30%,transparent);border:1px solid var(--stamp)}
 .pv-cur{display:block;width:18px;height:18px;border-radius:50%;background:var(--stamp);border:3px solid #fff;animation:pulse2 1.6s infinite}
 @keyframes pulse2{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--stamp) 70%,transparent)}100%{box-shadow:0 0 0 18px transparent}}
 
@@ -431,13 +457,23 @@ body.selecting .toast{bottom:calc(160px + env(safe-area-inset-bottom,0px))}
         <div class="sres" id="sres" hidden></div>
       </div>
       <button class="btn mini" type="button" id="zFit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Ver todas as fotos</button>
+      <button class="btn mini" type="button" id="btnArea" aria-pressed="false" title="Filtra a linha do tempo, os números e o resto do app pela parte do mapa que está na tela"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="1" stroke-dasharray="3 3"/><path d="M9 12h6"/></svg><span>Ver só as fotos desta área</span></button>
+      <select class="btn mini" id="mapTrip" aria-label="Rota de viagem"></select>
       <button class="btn mini" type="button" id="btnCfg" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Configurar mapa</button>
     </div>
     <div class="maplayout">
-      <div class="mapwrap">
-        <div class="lmap" id="mapEl"></div>
-        <div class="legend" id="legend" hidden></div>
-        <div class="mapcfg" id="mapCfg" hidden></div>
+      <div class="mapcol">
+        <div class="mapwrap">
+          <div class="lmap" id="mapEl"></div>
+          <div class="legend" id="legend" hidden></div>
+          <div class="mapcfg" id="mapCfg" hidden></div>
+        </div>
+        <div class="mtime" id="mTime">
+          <button class="btn mini primary" type="button" id="mtPlay"><svg id="mtIco" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5v14l12-7z"/></svg><span id="mtTxt">Passar o tempo</span></button>
+          <div class="scrubber"><input type="range" id="mtRange" min="0" max="0" value="0" aria-label="Período mostrado no mapa"><div class="ticks" id="mtTicks"></div></div>
+          <span class="lbl" id="mtLbl"></span>
+          <div class="seg" role="group" aria-label="Como passar o tempo" id="mtMode"><button type="button" data-m="mes">Um período por vez</button><button type="button" data-m="acum">Acumulando</button></div>
+        </div>
       </div>
       <aside class="side" id="mapSide"></aside>
     </div>
