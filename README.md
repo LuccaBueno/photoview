@@ -114,7 +114,7 @@ Depois abra `index.html` no navegador para testar.
 
 ### Créditos
 
-- Mapas: [Leaflet](https://leafletjs.com), [OpenStreetMap](https://www.openstreetmap.org/copyright), [CARTO](https://carto.com/attributions), [Esri](https://www.esri.com)
+- Mapas: [Leaflet](https://leafletjs.com), [Esri](https://www.esri.com) (Ruas, Claro, Escuro e Satélite), [OpenStreetMap](https://www.openstreetmap.org/copyright)
 - Cidades: [GeoNames](https://www.geonames.org) (CC BY 4.0), via `all-the-cities`
 - Contornos dos países: [Natural Earth](https://www.naturalearthdata.com), via `world-atlas`
 - Leitura de EXIF: [exifr](https://github.com/MikeKovarik/exifr) · gráficos: [d3](https://d3js.org)

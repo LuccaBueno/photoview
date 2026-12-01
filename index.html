@@ -2524,12 +2524,15 @@ const CFG_KEY = "pv-mapa";
 const CFG_DEF = { style: "ruas", mode: "agrupar", color: "ano", est: true, trail: false, labels: true, paises: true, miniaturas: true };
 const THUMB_Z = 14, THUMB_MAX = 400;
 const MapCfg = Object.assign({}, CFG_DEF, LS.get(CFG_KEY, {}));
+/* mapas online da Esri: não pedem chave. Claro e Escuro têm os nomes numa camada separada, ligada pela opção "Nomes de países e cidades" */
+const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/", esriT = s => ESRI + s + "/MapServer/tile/{z}/{y}/{x}";
+const ESRI_A = '<a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a>';
 const OSM = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
 const TILE = {
-  ruas: { name: "Ruas", url: l => `https://{s}.basemaps.cartocdn.com/rastertiles/voyager${l ? "" : "_nolabels"}/{z}/{x}/{y}{r}.png`, attr: OSM + ' · © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>' },
-  claro: { name: "Claro", url: l => `https://{s}.basemaps.cartocdn.com/${l ? "light_all" : "light_nolabels"}/{z}/{x}/{y}{r}.png`, attr: OSM + " · © CARTO" },
-  escuro: { name: "Escuro", url: l => `https://{s}.basemaps.cartocdn.com/${l ? "dark_all" : "dark_nolabels"}/{z}/{x}/{y}{r}.png`, attr: OSM + " · © CARTO" },
-  satelite: { name: "Satélite", url: () => "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", ref: "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", attr: "Imagens © Esri, Maxar, Earthstar Geographics", max: 19 },
+  ruas: { name: "Ruas", url: () => esriT("World_Street_Map"), attr: `Mapa © ${ESRI_A}, HERE, Garmin, USGS, ${OSM} e comunidade GIS`, max: 19 },
+  claro: { name: "Claro", url: () => esriT("Canvas/World_Light_Gray_Base"), ref: esriT("Canvas/World_Light_Gray_Reference"), attr: `Mapa © ${ESRI_A}, HERE, Garmin, ${OSM} e comunidade GIS`, max: 16 },
+  escuro: { name: "Escuro", url: () => esriT("Canvas/World_Dark_Gray_Base"), ref: esriT("Canvas/World_Dark_Gray_Reference"), attr: `Mapa © ${ESRI_A}, HERE, Garmin, ${OSM} e comunidade GIS`, max: 16 },
+  satelite: { name: "Satélite", url: () => esriT("World_Imagery"), ref: esriT("Reference/World_Boundaries_and_Places"), attr: `Imagens © ${ESRI_A}, Maxar, Earthstar Geographics`, max: 19 },
   simples: { name: "Simples", offline: true }
 };
 let TILES_BLOCKED = false;
@@ -2560,9 +2563,9 @@ class GeoMap {
       if (landFC) this.countries = L.geoJSON(landFC, { pane: "base", renderer: this.baseCanvas, interactive: false, style: () => this.cstyle() }).addTo(this.map);
     } else {
       const t = TILE[key]; let ok = false, errs = 0;
-      this.tile = L.tileLayer(t.url(MapCfg.labels), { subdomains: "abcd", maxZoom: t.max || 20, attribution: t.attr }).addTo(this.map);
+      this.tile = L.tileLayer(t.url(MapCfg.labels), { maxNativeZoom: t.max, maxZoom: 19, attribution: t.attr }).addTo(this.map);
       this.tile.on("tileload", () => { ok = true; }).on("tileerror", () => { if (!ok && ++errs >= 3) tilesBlocked(); });
-      if (t.ref && MapCfg.labels) this.ref = L.tileLayer(t.ref, { maxZoom: 19 }).addTo(this.map);
+      if (t.ref && MapCfg.labels) this.ref = L.tileLayer(t.ref, { maxNativeZoom: t.max, maxZoom: 19 }).addTo(this.map);
     }
     this.updLabels();
   }
