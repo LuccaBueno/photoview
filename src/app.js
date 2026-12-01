@@ -8,13 +8,13 @@ const LS = {
 };
 const TS = [0, 64, 92, 124, 164, 220];
 const state = {
-  photos: [], byId: new Map(), V: [], moments: [], trips: [], sample: true, view: "linha", nextId: 1,
+  photos: [], byId: new Map(), V: [], moments: [], trips: [], allTrips: [], sample: true, view: "linha", nextId: 1,
   filter: null,
   selecting: false, sel: new Set(),
   group: LS.get("pv-grupo", "dia"), size: LS.get("pv-tamanho", 3), order: LS.get("pv-ordem", "desc")
 };
 
-const FILTER_DEF = () => ({ type: "", place: "", cam: "", from: "", to: "", noGps: false, est: false, noExif: false, dups: false, area: null });
+const FILTER_DEF = () => ({ q: "", type: "", places: [], cam: "", trip: "", from: "", to: "", per: [], wd: [], orient: "", size: "", noGps: false, est: false, noExif: false, dups: false, area: null });
 state.filter = FILTER_DEF();
 
 /* ---------- formatos ---------- */
@@ -245,6 +245,13 @@ async function readMp4(file) {
       const text = new TextDecoder("latin1").decode(buf);
       const g = text.match(/([+-]\d{1,2}\.\d{3,})([+-]\d{1,3}\.\d{3,})/);
       if (g) { const la = parseFloat(g[1]), lo = parseFloat(g[2]); if (Math.abs(la) <= 90 && Math.abs(lo) <= 180 && !(la === 0 && lo === 0)) { out.lat = la; out.lon = lo; } }
+      for (let i = 0; i < buf.length - 100; i++) {
+        if (buf[i] !== 0x74 || buf[i + 1] !== 0x6b || buf[i + 2] !== 0x68 || buf[i + 3] !== 0x64) continue;
+        const o = i + 4, mo = o + 4 + (buf[o] === 1 ? 32 : 20) + 16, wo = mo + 36;
+        if (wo + 8 > buf.length) break;
+        const w = dv.getUint32(wo) / 65536, h = dv.getUint32(wo + 4) / 65536;
+        if (w > 0 && h > 0) { out.w = Math.round(w); out.h = Math.round(h); out.rot = dv.getInt32(mo) === 0 && dv.getInt32(mo + 4) !== 0 ? 6 : 1; break; }
+      }
       const mk = text.match(/com\.apple\.quicktime\.model[\s\S]{0,400}?data[\s\S]{8}([ -~]{3,40})/);
       if (mk) out.model = mk[1].trim();
       return out;
@@ -252,6 +259,21 @@ async function readMp4(file) {
     off += size;
   }
   return {};
+}
+/* largura e altura de um JPEG sem EXIF, lidas do cabeçalho (SOF) */
+async function jpegSize(file) {
+  const b = new Uint8Array(await file.slice(0, 524288).arrayBuffer());
+  if (b[0] !== 0xFF || b[1] !== 0xD8) return null;
+  let i = 2;
+  while (i + 9 < b.length) {
+    if (b[i] !== 0xFF) { i++; continue; }
+    const m = b[i + 1];
+    if (m === 0xFF) { i++; continue; }
+    if (m === 0x01 || (m >= 0xD0 && m <= 0xD8)) { i += 2; continue; }
+    if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) return { h: (b[i + 5] << 8) | b[i + 6], w: (b[i + 7] << 8) | b[i + 8] };
+    i += 2 + ((b[i + 2] << 8) | b[i + 3]);
+  }
+  return null;
 }
 async function rotateBlob(blob, rot) {
   const bmp = await createImageBitmap(blob), sw = rot === 6 || rot === 8;
@@ -270,15 +292,17 @@ async function readMedia(file) {
     if (mv.date) { date = mv.date; src = "metadados do vídeo"; }
     if (mv.dur) p.dur = mv.dur;
     if (mv.model) p.model = mv.model;
+    if (mv.w) { p.w = mv.w; p.h = mv.h; p.rot = mv.rot; }
     if (mv.lat != null) { p.lat = mv.lat; p.lon = mv.lon; }
   } else {
     let m = {};
-    try { m = await exifr.parse(file, { tiff: true, exif: true, gps: true, xmp: false, iptc: false, icc: false, jfif: false, ihdr: false, interop: false, translateValues: false }) || {}; } catch (e) {}
+    try { m = await exifr.parse(file, { tiff: true, exif: true, gps: true, xmp: false, iptc: false, icc: false, jfif: false, ihdr: true, interop: false, translateValues: false }) || {}; } catch (e) {}
     const ed = m.DateTimeOriginal || m.CreateDate || m.DateTimeDigitized;
     if (ed instanceof Date && !isNaN(ed) && ed.getFullYear() >= 1980) { date = ed; src = "EXIF da câmera"; }
     p.make = m.Make; p.model = m.Model; p.lens = m.LensModel;
     p.exp = { t: m.ExposureTime, f: m.FNumber, iso: m.ISO, fl: m.FocalLength };
-    p.w = m.ExifImageWidth; p.h = m.ExifImageHeight;
+    p.w = m.ExifImageWidth || m.ImageWidth; p.h = m.ExifImageHeight || m.ImageHeight; p.rot = +m.Orientation || 1;
+    if (!p.w && /\.jpe?g$/i.test(file.name)) { try { const d = await jpegSize(file); if (d) { p.w = d.w; p.h = d.h; } } catch (e) {} }
     const lat = m.latitude, lon = m.longitude;
     if (Number.isFinite(lat) && Number.isFinite(lon) && !(lat === 0 && lon === 0) && Math.abs(lat) <= 90) { p.lat = lat; p.lon = lon; p.alt = m.GPSAltitude; }
     p.viewable = !/\.(heic|heif|dng|tiff?)$/i.test(file.name);
@@ -307,7 +331,7 @@ async function makeThumb(file) {
     const cv = document.createElement("canvas"); cv.width = bmp.width; cv.height = bmp.height;
     cv.getContext("2d").drawImage(bmp, 0, 0); bmp.close && bmp.close();
     const blob = await new Promise(r => cv.toBlob(r, "image/jpeg", .78));
-    return { thumb: URL.createObjectURL(blob), viewable: true };
+    return { thumb: URL.createObjectURL(blob), blob, viewable: true, w: cv.width, h: cv.height };
   } catch (e) {}
   const url = URL.createObjectURL(file);
   try {
@@ -316,7 +340,7 @@ async function makeThumb(file) {
     const cv = document.createElement("canvas"); cv.width = Math.round(img.naturalWidth * s); cv.height = Math.round(img.naturalHeight * s);
     cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
     const blob = await new Promise(r => cv.toBlob(r, "image/jpeg", .8));
-    return { thumb: URL.createObjectURL(blob), viewable: true };
+    return { thumb: URL.createObjectURL(blob), blob, viewable: true, w: img.naturalWidth, h: img.naturalHeight };
   } catch (e) {
     try { const t = await exifr.thumbnailUrl(file); if (t) return { thumb: t, viewable: false }; } catch (_) {}
     return { thumb: null, viewable: false };
@@ -332,7 +356,7 @@ async function makeVideoThumb(file) {
     const cv = document.createElement("canvas"); cv.width = Math.round(v.videoWidth * s); cv.height = Math.round(v.videoHeight * s);
     cv.getContext("2d").drawImage(v, 0, 0, cv.width, cv.height);
     const blob = await new Promise(r => cv.toBlob(r, "image/jpeg", .78));
-    return { thumb: blob ? URL.createObjectURL(blob) : null, viewable: true, dur: v.duration };
+    return { thumb: blob ? URL.createObjectURL(blob) : null, blob, viewable: true, dur: v.duration, w: v.videoWidth, h: v.videoHeight };
   } catch (e) { return { thumb: null, viewable: false }; }
   finally { v.removeAttribute("src"); v.load(); URL.revokeObjectURL(url); }
 }
@@ -347,6 +371,7 @@ const ThumbQ = {
       makeThumb(p.file).then(t => {
         p.loading = false; p.needThumb = false;
         if (t.dur && !p.dur) p.dur = t.dur;
+        if (t.w && !p.w) { p.w = t.w; p.h = t.h; p.rot = 1; }
         if (t.thumb) { p.thumb = t.thumb; if (t.viewable === false && !p.video) p.viewable = false; updateThumb(p); }
         else { if (!p.video) p.viewable = false; document.querySelectorAll(`[data-ph="${p.id}"]`).forEach(s => { s.classList.add("fail"); s.textContent = p.video ? "vídeo" : "sem prévia"; }); }
       }).finally(() => { this.busy--; this.run(); });
@@ -471,25 +496,70 @@ function derive() {
     for (const j of [gi[lo - 1], gi[lo]]) { if (j == null) continue; const q = prim[j], d = Math.abs(q.date - p.date); if (d < bd) { bd = d; best = q; } }
     if (best) p.est = { lat: best.lat, lon: best.lon, place: best.place, from: best.id, gap: bd };
   }
+  for (const p of state.photos) p._h = null;
+  state.allTrips = detectTrips(prim);
   buildFilterOptions(prim);
 }
+const NONE = "__none";
+const WD = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+const SIZES = { p: ["Arquivos pequenos (até 1 MB)", 0, 1048576], m: ["Arquivos médios (1 a 5 MB)", 1048576, 5242880], g: ["Arquivos grandes (5 a 20 MB)", 5242880, 20971520], gg: ["Arquivos enormes (mais de 20 MB)", 20971520, Infinity] };
+const ORIENT = { retrato: "Em pé (retrato)", paisagem: "Deitadas (paisagem)", quadrada: "Quadradas" };
+function orientOf(p) {
+  let w = p.w, h = p.h; if (!w || !h) return null;
+  if (p.rot >= 5) [w, h] = [h, w];
+  return w > h * 1.05 ? "paisagem" : h > w * 1.05 ? "retrato" : "quadrada";
+}
+const placeKey = p => placeName(loc(p)) || NONE;
+let placeOpts = [];
 function buildFilterOptions(prim) {
   const f = state.filter;
-  const places = d3.rollups(prim, v => v.length, p => placeName(loc(p)) || "__none").sort((a, b) => b[1] - a[1]);
-  $("#fPlace").innerHTML = `<option value="">Todos os lugares</option>` + places.map(([n, c]) => `<option value="${esc(n)}">${n === "__none" ? "Sem localização" : esc(n)} (${c})</option>`).join("");
-  $("#fPlace").value = places.some(x => x[0] === f.place) ? f.place : (f.place = "");
+  placeOpts = d3.rollups(prim, v => v.length, placeKey).sort((a, b) => b[1] - a[1]);
+  const pk = new Set(placeOpts.map(x => x[0])); f.places = f.places.filter(x => pk.has(x));
+  renderPlaceOpts();
   const cams = d3.rollups(prim, v => v.length, camName).sort((a, b) => b[1] - a[1]);
   $("#fCam").innerHTML = `<option value="">Todas as câmeras</option>` + cams.map(([n, c]) => `<option value="${esc(n)}">${esc(n)} (${c})</option>`).join("");
-  $("#fCam").value = cams.some(x => x[0] === f.cam) ? f.cam : (f.cam = "");
+  if (!cams.some(x => x[0] === f.cam)) f.cam = "";
+  const ts = state.allTrips.slice().reverse();
+  $("#fTrip").innerHTML = `<option value="">Todas as viagens e dias em casa</option>` + ts.map(t => `<option value="${t.key}">${esc(t.name)} · ${esc(t.when)} (${t.ps.length})</option>`).join("");
+  $("#fTrip").hidden = !ts.length;
+  if (!ts.some(t => t.key === f.trip)) f.trip = "";
+}
+function renderPlaceOpts() {
+  const q = norm($("#fPlacesQ").value.trim()), sel = new Set(state.filter.places);
+  const list = placeOpts.filter(([n]) => !q || norm(n === NONE ? "sem localização" : n).includes(q)).slice(0, 400);
+  $("#fPlacesOpts").innerHTML = list.length ? list.map(([n, c]) => `<label><input type="checkbox" data-place="${esc(n)}"${sel.has(n) ? " checked" : ""}>${n === NONE ? "<i>Sem localização</i>" : esc(n)}<span>${fNum.format(c)}</span></label>`).join("") : '<p class="note" style="padding:4px 6px">Nenhum lugar com esse nome.</p>';
+}
+/* texto onde a busca procura: lugar, país, câmera, nome e pasta do arquivo, mês e ano */
+function hay(p) {
+  if (p._h) return p._h;
+  const l = loc(p), d = p.date, mm = String(d.getMonth() + 1).padStart(2, "0");
+  return p._h = norm([l ? [l.place.label, l.place.city, l.place.country, l.place.uf].join(" ") : "sem localização", camName(p), p.make || "", p.path,
+    fMonth.format(d), MES[d.getMonth()], `${mm}/${d.getFullYear()}`, `${d.getMonth() + 1}/${d.getFullYear()}`, p.video ? "vídeo video" : "foto"].join(" | "));
+}
+function matchQ(p, toks) {
+  for (const t of toks) {
+    if (/^(19|20)\d\d$/.test(t)) { if (p.date.getFullYear() !== +t) return false; }
+    else if (!hay(p).includes(t)) return false;
+  }
+  return true;
 }
 function visible() {
   const f = state.filter, from = f.from ? new Date(f.from + "T00:00") : null, to = f.to ? new Date(f.to + "T23:59:59") : null;
+  const toks = norm(f.q.trim()).split(/\s+/).filter(t => t && !["de", "do", "da", "em"].includes(t)), places = f.places.length ? new Set(f.places) : null;
+  const trip = f.trip ? state.allTrips.find(t => t.key === f.trip) : null, per = f.per.length ? new Set(f.per) : null, wd = f.wd.length ? new Set(f.wd.map(Number)) : null;
+  const sz = f.size && SIZES[f.size];
   return state.photos.filter(p => {
     if (p.dupOf) return false;
     if (f.type === "foto" && p.video) return false;
     if (f.type === "video" && !p.video) return false;
-    if (f.place && (placeName(loc(p)) || "__none") !== f.place) return false;
+    if (places && !places.has(placeKey(p))) return false;
     if (f.cam && camName(p) !== f.cam) return false;
+    if (f.trip && (!trip || !trip.ids.has(p.id))) return false;
+    if (per && !per.has(PER(p.date.getHours()))) return false;
+    if (wd && !wd.has(p.date.getDay())) return false;
+    if (f.orient && orientOf(p) !== f.orient) return false;
+    if (sz && !(p.size >= sz[1] && p.size < sz[2])) return false;
+    if (toks.length && !matchQ(p, toks)) return false;
     if (from && p.date < from) return false;
     if (to && p.date > to) return false;
     if (f.noGps && p.lat != null) return false;
@@ -506,7 +576,46 @@ function inBox(b, lat, lon) {
   if (b.e - b.w >= 360) return true;
   return ((lon - b.w) % 360 + 360) % 360 <= b.e - b.w;
 }
-const filterCount = () => { const f = state.filter; return [f.type, f.place, f.cam, f.from || f.to, f.noGps, f.est, f.noExif, f.dups, f.area].filter(Boolean).length; };
+/* filtros ativos como etiquetas removíveis */
+const fDate = s => s.split("-").reverse().join("/");
+function activeFilters() {
+  const f = state.filter, out = [], add = (label, rm) => out.push({ label, rm });
+  if (f.q.trim()) add(`Busca: “${f.q.trim()}”`, () => { f.q = ""; });
+  if (f.type) add(f.type === "foto" ? "Só fotos" : "Só vídeos", () => { f.type = ""; });
+  for (const n of f.places) add(n === NONE ? "Sem localização" : "Lugar: " + n, () => { f.places = f.places.filter(x => x !== n); });
+  if (f.trip) { const t = state.allTrips.find(t => t.key === f.trip); add("Viagem: " + (t ? t.name + " · " + t.when : "?"), () => { f.trip = ""; }); }
+  if (f.area) add("Área do mapa: " + f.area.label, () => { f.area = null; MapView.keepView = true; });
+  if (f.cam) add("Câmera: " + f.cam, () => { f.cam = ""; });
+  if (f.from || f.to) add(f.from && f.to ? `De ${fDate(f.from)} até ${fDate(f.to)}` : f.from ? `A partir de ${fDate(f.from)}` : `Até ${fDate(f.to)}`, () => { f.from = f.to = ""; });
+  for (const x of f.per) add(cap(x), () => { f.per = f.per.filter(y => y !== x); });
+  for (const x of f.wd) add(cap(WD[+x]), () => { f.wd = f.wd.filter(y => y !== x); });
+  if (f.orient) add(ORIENT[f.orient], () => { f.orient = ""; });
+  if (f.size) add(SIZES[f.size][0], () => { f.size = ""; });
+  if (f.noGps) add("Sem GPS", () => { f.noGps = false; });
+  if (f.est) add("Local estimado", () => { f.est = false; });
+  if (f.noExif) add("Data sem EXIF", () => { f.noExif = false; });
+  if (f.dups) add("Com cópias", () => { f.dups = false; });
+  return out;
+}
+const filterCount = () => activeFilters().length;
+let chipFns = [];
+function renderChips() {
+  const a = activeFilters(), el = $("#fChips"); chipFns = a.map(x => x.rm);
+  el.hidden = !a.length;
+  el.innerHTML = `<span class="lbl">Filtrando por:</span>` + a.map((x, i) => `<span class="fchip">${esc(x.label)}<button type="button" data-rmf="${i}" aria-label="Tirar o filtro ${esc(x.label)}" title="Tirar este filtro">×</button></span>`).join("") +
+    (a.length > 1 ? `<button class="btn mini ghost" type="button" data-rmf="all">Limpar todos</button>` : "");
+}
+function syncFilterUI() {
+  const f = state.filter;
+  if (document.activeElement !== $("#fQ")) $("#fQ").value = f.q;
+  for (const [id, k] of Object.entries(FMAP)) { const el = $("#" + id); if (el.type === "checkbox") el.checked = !!f[k]; else el.value = f[k] || ""; }
+  document.querySelectorAll("[data-per]").forEach(c => c.checked = f.per.includes(c.dataset.per));
+  document.querySelectorAll("#filters [data-wd]").forEach(c => c.checked = f.wd.includes(c.dataset.wd));
+  document.querySelectorAll("#fPlacesOpts [data-place]").forEach(c => c.checked = f.places.includes(c.dataset.place));
+  const n = f.places.length;
+  $("#fPlacesSum").textContent = !n ? "Todos os lugares" : n === 1 ? (f.places[0] === NONE ? "Sem localização" : f.places[0]) : `${n} lugares`;
+}
+function applyFilters() { Trip.stop(); Trip.i = 0; renderAll(); }
 const geoV = () => state.V.filter(p => loc(p));
 
 /* ---------- momentos e viagens ---------- */
@@ -529,6 +638,17 @@ function computeMoments(list) {
     m.when = same ? `${PER(a.getHours())} de ${dShort(a)}` : dRange(a, b);
     m.range = same ? (m.ps.length > 1 ? `${fTime.format(a)}–${fTime.format(b)}` : fTime.format(a)) : `${dayNum(b) - dayNum(a) + 1} dias`;
     m.title = `${m.place} · ${m.when}`;
+  }
+  return out;
+}
+/* viagens do conjunto filtrado: recorte das viagens achadas em todas as fotos */
+function tripsIn(V) {
+  const ids = new Set(V.map(p => p.id)), out = [];
+  for (const t of state.allTrips) {
+    const ps = t.ps.filter(p => ids.has(p.id)); if (!ps.length) continue;
+    if (ps.length === t.ps.length) { out.push({ ...t, i: out.length }); continue; }
+    const a = ps[0].date, b = ps[ps.length - 1].date;
+    out.push({ ...t, i: out.length, ps, a, b, when: dRange(a, b), ids: new Set(ps.map(p => p.id)) });
   }
   return out;
 }
@@ -558,7 +678,7 @@ function detectTrips(list) {
     const foreign = ccs.filter(x => x[0] !== H.place.country);
     const name = foreign.length ? joinPt(foreign.slice(0, 3).map(x => x[0])) + (foreign.length > 3 ? " e mais" : "") : joinPt(topPlaces(t.ps, 2));
     const a = t.ps[0].date, b = t.ps[t.ps.length - 1].date;
-    return { i, name: name || "Viagem", ps: t.ps, a, b, when: dRange(a, b), ids: new Set(t.ps.map(p => p.id)) };
+    return { i, key: String(+a), name: name || "Viagem", ps: t.ps, a, b, when: dRange(a, b), ids: new Set(t.ps.map(p => p.id)) };
   });
 }
 
@@ -853,7 +973,7 @@ function tripStops(t) {
   for (const s of out) { s.lat = s.sl / s.ps.length; s.lon = s.so / s.ps.length; }
   return out;
 }
-const tripKey = t => String(+t.a);
+const tripKey = t => t.key;
 
 /* período no mapa: controle deslizante com "passar o tempo" */
 const MapTime = {
@@ -1424,13 +1544,13 @@ function go(v, push = true) {
   if (v === "linha") requestAnimationFrame(() => { renderHist(); Scrub.build(); });
 }
 function renderAll() {
-  state.V = visible(); state.moments = computeMoments(state.V); state.trips = detectTrips(state.V);
+  state.V = visible(); state.moments = computeMoments(state.V); state.trips = tripsIn(state.V);
   const prim = state.photos.filter(p => !p.dupOf).length, fc = filterCount();
   $("#n-linha").textContent = state.V.length ? fNum.format(state.V.length) : "";
   $("#n-mapa").textContent = geoV().length ? fNum.format(geoV().length) : "";
   if (state.sample) $("#sampleCount").textContent = `${prim} fotos de exemplo`;
   $("#fCount").textContent = fc ? `Mostrando ${fNum.format(state.V.length)} de ${fNum.format(prim)}` : plural(prim, "item", "itens");
-  $("#fBadge").hidden = !fc; $("#fBadge").textContent = fc; $("#fClear").hidden = !fc;
+  $("#fBadge").hidden = !fc; $("#fBadge").textContent = fc; renderChips(); syncFilterUI();
   renderTimeline(); renderOnDay(); renderStats();
   MapView.sel = null; MapTime.stop(); MapTime.pos = -1; MapView.updArea(); MapView.render(true);
   if (state.view === "viagem") Trip.render(); else { Trip.buildScope(); Trip.compute(); }
@@ -1440,6 +1560,7 @@ let toastT;
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 5000); }
 
 /* ---------- eventos ---------- */
+const FMAP = { fType: "type", fCam: "cam", fTrip: "trip", fOrient: "orient", fSize: "size", fFrom: "from", fTo: "to", fNoGps: "noGps", fEst: "est", fNoExif: "noExif", fDups: "dups" };
 document.querySelectorAll(".tab").forEach(b => b.onclick = () => go(b.dataset.view));
 window.addEventListener("hashchange", () => go(location.hash.slice(1), false));
 $("#btnFiles").onclick = () => $("#fileInput").click();
@@ -1455,15 +1576,27 @@ $("#btnClear").onclick = () => {
   toast("Lista limpa (seus arquivos continuam no lugar). Voltando ao exemplo.");
 };
 $("#btnFilters").onclick = () => { const f = $("#filters"); f.hidden = !f.hidden; $("#btnFilters").setAttribute("aria-expanded", !f.hidden); };
-const FMAP = { fType: "type", fPlace: "place", fCam: "cam", fFrom: "from", fTo: "to", fNoGps: "noGps", fEst: "est", fNoExif: "noExif", fDups: "dups" };
-for (const [id, k] of Object.entries(FMAP)) $("#" + id).addEventListener("change", e => {
-  state.filter[k] = e.target.type === "checkbox" ? e.target.checked : e.target.value; Trip.stop(); Trip.i = 0; renderAll();
+$("#filters").addEventListener("change", e => {
+  const t = e.target, f = state.filter;
+  const tog = k => { const v = t.dataset[k === "places" ? "place" : k]; f[k] = f[k].filter(x => x !== v); if (t.checked) f[k].push(v); };
+  if (t.dataset.per) tog("per");
+  else if (t.dataset.wd) tog("wd");
+  else if (t.dataset.place) tog("places");
+  else if (FMAP[t.id]) f[FMAP[t.id]] = t.type === "checkbox" ? t.checked : t.value;
+  else return;
+  applyFilters();
 });
-$("#fClear").onclick = () => {
-  state.filter = FILTER_DEF();
-  for (const id of Object.keys(FMAP)) { const el = $("#" + id); if (el.type === "checkbox") el.checked = false; else el.value = ""; }
-  renderAll();
-};
+$("#fPlacesQ").addEventListener("input", renderPlaceOpts);
+$("#fPlacesNone").onclick = () => { state.filter.places = []; renderPlaceOpts(); applyFilters(); };
+document.addEventListener("click", e => { const d = $("#fPlaces"); if (d.open && !d.contains(e.target)) d.open = false; });
+let qT;
+$("#fQ").addEventListener("input", e => { clearTimeout(qT); qT = setTimeout(() => { state.filter.q = e.target.value; applyFilters(); }, 300); });
+$("#fQ").addEventListener("keydown", e => { if (e.key === "Enter") { clearTimeout(qT); state.filter.q = e.target.value; applyFilters(); } });
+$("#fChips").addEventListener("click", e => {
+  const b = e.target.closest("[data-rmf]"); if (!b) return;
+  if (b.dataset.rmf === "all") state.filter = FILTER_DEF(); else chipFns[+b.dataset.rmf]();
+  applyFilters();
+});
 /* linha do tempo */
 $("#grpSeg").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (b) setGroup(b.dataset.g); });
 $("#tsRange").oninput = e => { state.size = +e.target.value; LS.set("pv-tamanho", state.size); $("#timeline").style.setProperty("--ts", TS[state.size] + "px"); clearTimeout(Scrub.rt); Scrub.rt = setTimeout(() => Scrub.measure(), 300); };

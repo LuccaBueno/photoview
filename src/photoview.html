@@ -82,6 +82,28 @@ h1,h2,h3,h4{text-wrap:balance;margin:0}
 .badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--stamp);color:#fff;font-size:12px;font-family:var(--f-mono)}
 .fsum{font-family:var(--f-mono);font-size:12px;color:var(--ink-2)}
 .filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.fsearch{flex:1 1 300px;max-width:520px}
+.fsearch input{padding-block:7px}
+.fchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.fchips .fchip{background:var(--cyan-soft);border-color:var(--cyan)}
+.fchips .fchip button{font-size:17px}
+.fchips .lbl{font-size:12px;color:var(--ink-2);font-family:var(--f-mono)}
+.frow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:100%}
+.frow+.frow{border-top:1px dashed var(--line);padding-top:8px}
+.flab{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);min-width:110px}
+.chip small{color:var(--ink-2);font-size:11px}
+.msel{position:relative}
+.msel summary{list-style:none;cursor:pointer;border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:6px 28px 6px 10px;font-size:13px;position:relative;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msel summary::-webkit-details-marker{display:none}
+.msel summary::after{content:"▾";position:absolute;right:10px;top:5px;color:var(--ink-2)}
+.msel[open] summary{border-color:var(--cyan)}
+.mselbox{position:absolute;z-index:30;top:calc(100% + 4px);left:0;width:min(330px,85vw);background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:8px;display:grid;gap:6px}
+.mselbox input[type=search]{border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:var(--paper);font-size:13px}
+.mselbox .opts{max-height:280px;overflow:auto;display:grid}
+.mselbox label{display:flex;gap:8px;align-items:center;padding:4px 6px;border-radius:6px;font-size:13px;cursor:pointer}
+.mselbox label:hover{background:var(--cyan-soft)}
+.mselbox label input{accent-color:var(--cyan)}
+.mselbox label span{margin-left:auto;font-family:var(--f-mono);font-size:11px;color:var(--ink-2)}
 .filters select,.filters input[type=date]{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:6px 8px;font-size:13px;max-width:100%}
 .filters .rng{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--ink-2);flex-wrap:wrap}
 .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:13px;cursor:pointer;background:var(--paper);user-select:none}
@@ -416,19 +438,45 @@ body.selecting .toast{bottom:calc(160px + env(safe-area-inset-bottom,0px))}
   </div>
 
   <div class="fbar">
+    <div class="search fsearch">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" id="fQ" placeholder="Buscar: lugar, mês, ano, câmera ou nome do arquivo" autocomplete="off" aria-label="Buscar nas fotos">
+    </div>
     <button class="btn mini" type="button" id="btnFilters" aria-expanded="false" aria-controls="filters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>Filtros<span class="badge" id="fBadge" hidden></span></button>
     <span class="fsum" id="fCount"></span>
-    <button class="btn mini ghost" type="button" id="fClear" hidden>Limpar filtros</button>
   </div>
+  <div class="fchips" id="fChips" hidden></div>
   <div class="filters" id="filters" role="search" aria-label="Filtros" hidden>
-    <select id="fType" aria-label="Tipo"><option value="">Fotos e vídeos</option><option value="foto">Só fotos</option><option value="video">Só vídeos</option></select>
-    <select id="fPlace" aria-label="Lugar"></select>
-    <select id="fCam" aria-label="Câmera"></select>
-    <span class="rng">De <input type="date" id="fFrom" aria-label="De"> até <input type="date" id="fTo" aria-label="Até"></span>
-    <label class="chip"><input type="checkbox" id="fNoGps">Sem GPS</label>
-    <label class="chip"><input type="checkbox" id="fEst">Local estimado</label>
-    <label class="chip"><input type="checkbox" id="fNoExif">Data sem EXIF</label>
-    <label class="chip"><input type="checkbox" id="fDups">Com cópias</label>
+    <div class="frow"><span class="flab">O quê</span>
+      <select id="fType" aria-label="Tipo"><option value="">Fotos e vídeos</option><option value="foto">Só fotos</option><option value="video">Só vídeos</option></select>
+      <select id="fOrient" aria-label="Formato"><option value="">Em pé e deitadas</option><option value="retrato">Só em pé (retrato)</option><option value="paisagem">Só deitadas (paisagem)</option><option value="quadrada">Só quadradas</option></select>
+      <select id="fSize" aria-label="Tamanho do arquivo"><option value="">Qualquer tamanho de arquivo</option><option value="p">Arquivos pequenos (até 1 MB)</option><option value="m">Arquivos médios (1 a 5 MB)</option><option value="g">Arquivos grandes (5 a 20 MB)</option><option value="gg">Arquivos enormes (mais de 20 MB)</option></select>
+      <select id="fCam" aria-label="Câmera"></select>
+    </div>
+    <div class="frow"><span class="flab">Onde</span>
+      <details class="msel" id="fPlaces"><summary id="fPlacesSum">Todos os lugares</summary>
+        <div class="mselbox"><input type="search" id="fPlacesQ" placeholder="Procurar lugar" aria-label="Procurar lugar"><div class="opts" id="fPlacesOpts"></div>
+          <button class="btn mini ghost" type="button" id="fPlacesNone">Desmarcar todos</button></div></details>
+      <select id="fTrip" aria-label="Viagem"></select>
+    </div>
+    <div class="frow"><span class="flab">Quando</span>
+      <span class="rng">De <input type="date" id="fFrom" aria-label="De"> até <input type="date" id="fTo" aria-label="Até"></span>
+    </div>
+    <div class="frow"><span class="flab">Hora do dia</span>
+      <label class="chip"><input type="checkbox" data-per="madrugada">Madrugada <small>0h–6h</small></label>
+      <label class="chip"><input type="checkbox" data-per="manhã">Manhã <small>6h–12h</small></label>
+      <label class="chip"><input type="checkbox" data-per="tarde">Tarde <small>12h–18h</small></label>
+      <label class="chip"><input type="checkbox" data-per="noite">Noite <small>18h–24h</small></label>
+    </div>
+    <div class="frow"><span class="flab">Dia da semana</span>
+      <label class="chip"><input type="checkbox" data-wd="1">seg</label><label class="chip"><input type="checkbox" data-wd="2">ter</label><label class="chip"><input type="checkbox" data-wd="3">qua</label><label class="chip"><input type="checkbox" data-wd="4">qui</label><label class="chip"><input type="checkbox" data-wd="5">sex</label><label class="chip"><input type="checkbox" data-wd="6">sáb</label><label class="chip"><input type="checkbox" data-wd="0">dom</label>
+    </div>
+    <div class="frow"><span class="flab">Outros</span>
+      <label class="chip"><input type="checkbox" id="fNoGps">Sem GPS</label>
+      <label class="chip"><input type="checkbox" id="fEst">Local estimado</label>
+      <label class="chip"><input type="checkbox" id="fNoExif">Data sem EXIF</label>
+      <label class="chip"><input type="checkbox" id="fDups">Com cópias</label>
+    </div>
   </div>
 
   <section class="view" id="view-linha" role="tabpanel" aria-labelledby="tab-linha">
