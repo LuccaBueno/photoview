@@ -88,6 +88,13 @@ export const FOTOS = [
   { arq: "Takeout/Google Fotos/Paris/Foto_do_grupo_de_amigos_na_praia_de_domingo_a_tarde.jpg", seed: 34 },
   { arq: "Takeout/Google Fotos/Paris/Foto_do_grupo_de_amigos_na_praia_de_domingo_a_t.json", json: tk("Foto_do_grupo_de_amigos_na_praia_de_domingo_a_tarde.jpg", "2019-06-18T12:00:00Z", [43.2965, 5.3698, 0]) },
   { arq: "Takeout/Google Fotos/Paris/metadados.json", json: { title: "Paris", description: "" } },
+  // Live Photos: foto + vídeo curto com o mesmo nome. O .MOV guarda a hora em UTC.
+  { arq: "Live/IMG_1234.JPG", seed: 41, data: "2025-06-01T10:00:00", gps: CASA },
+  { arq: "Live/IMG_1234.MOV", mov: true, data: "2025-06-01T10:00:01", dur: 2.4 },
+  { arq: "Live/IMG_1236.JPG", seed: 43, data: "2025-06-01T11:00:00", gps: CASA },
+  { arq: "Live/IMG_1236.MOV", mov: true, data: "2025-06-01T11:00:00", utc: true, dur: 2.1 },   // celular em outro fuso
+  { arq: "Live/IMG_1235.JPG", seed: 42, data: "2025-06-01T10:30:00", gps: CASA },
+  { arq: "Live/IMG_1235.MOV", mov: true, data: "2025-06-01T11:47:10", dur: 2.6 },               // horário diferente: não junta
   // HEIC: só o cabeçalho (o teste troca a biblioteca de conversão por uma de mentira)
   { arq: "HEIC/IMG_20240301_101010.HEIC", heic: true },
   { arq: "HEIC/IMG_20240302_111111.HEIC", heic: true },
@@ -99,7 +106,7 @@ export function gerar(dir = SAIDA) {
   fs.rmSync(dir, { recursive: true, force: true });
   for (const f of FOTOS) {
     const out = path.join(dir, f.arq); fs.mkdirSync(path.dirname(out), { recursive: true });
-    if (f.mov) { fs.writeFileSync(out, mov(new Date(f.data + "-03:00"), f.dur)); continue; }
+    if (f.mov) { fs.writeFileSync(out, mov(new Date(f.data + (f.utc ? "Z" : "-03:00")), f.dur)); continue; }
     if (f.json) { fs.writeFileSync(out, JSON.stringify(f.json, null, 2)); continue; }
     if (f.heic) { fs.writeFileSync(out, Buffer.from("00000018667479706865696300000000686569636d696631" + "0000001066726565" + "00".repeat(8), "hex")); continue; }
     if (f.copia) fs.copyFileSync(path.join(dir, f.copia), out);

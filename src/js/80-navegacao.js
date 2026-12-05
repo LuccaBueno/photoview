@@ -24,7 +24,7 @@ function go(v, push = true) {
 }
 function renderAll() {
   state.V = visible(); state.moments = computeMoments(state.V); state.trips = tripsIn(state.V);
-  const prim = state.photos.filter(p => !p.dupOf).length, fc = filterCount();
+  const prim = state.photos.filter(p => !hiddenItem(p)).length, fc = filterCount();
   $("#n-linha").textContent = state.V.length ? fNum.format(state.V.length) : "";
   $("#n-mapa").textContent = geoV().length ? fNum.format(geoV().length) : "";
   if (state.sample) $("#sampleCount").textContent = `${prim} fotos de exemplo`;
@@ -59,7 +59,7 @@ const kb = s => esc(s).replace(/\[([^\]]+)\]/g, "<kbd>$1</kbd>");
 const KEYS = [
   ["Em qualquer aba", [["[?]", "Mostrar esta lista"], ["[/]", "Buscar nas fotos"], ["[1] a [6]", "Ir para uma aba"], ["[T]", "Trocar o tema"], ["[Esc]", "Fechar menus e janelas"]]],
   ["Linha do tempo", [["[+] ou [−]", "Miniaturas maiores ou menores"], ["[Ctrl] + rolar", "Miniaturas maiores ou menores"], ["[S]", "Selecionar fotos"], ["[P]", "Apresentação"]]],
-  ["Foto aberta", [["[←] [→]", "Foto anterior ou próxima"], ["[F]", "Favoritar"], ["[Esc]", "Fechar a foto"]]],
+  ["Foto aberta", [["[←] [→]", "Foto anterior ou próxima"], ["[F]", "Favoritar"], ["[L]", "Tocar o movimento (Live Photo)"], ["[Esc]", "Fechar a foto"]]],
   ["Viagem no tempo e apresentação", [["[Espaço]", "Reproduzir ou pausar"], ["[←] [→]", "Anterior ou próxima"], ["[Esc]", "Sair da apresentação"]]]
 ];
 function openKeys() {

@@ -51,7 +51,7 @@ function visible() {
   return state.photos.filter(p => {
     if (f.fav && !Lib.fav.has(adjKey(p))) return false;
     if (albK && !albK.has(adjKey(p))) return false;
-    if (p.dupOf) return false;
+    if (hiddenItem(p)) return false;
     if (f.type === "foto" && p.video) return false;
     if (f.type === "video" && !p.video) return false;
     if (places && !places.has(placeKey(p))) return false;

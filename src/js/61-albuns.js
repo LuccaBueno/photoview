@@ -17,7 +17,7 @@ const Lib = {
   remove(a, ps) { const rm = new Set(ps.map(adjKey)); a.keys = a.keys.filter(k => !rm.has(k)); this.saveAlb(); this.changed(); },
   rename(a, name) { a.name = name.trim() || a.name; this.saveAlb(); this.changed(); },
   del(a) { this.albums = this.albums.filter(x => x !== a); this.saveAlb(); if (state.filter.album === a.id) state.filter.album = ""; this.changed(); },
-  byKey() { const m = new Map(); for (const p of state.photos) if (!p.dupOf) m.set(adjKey(p), p); return m; },
+  byKey() { const m = new Map(); for (const p of state.photos) if (!hiddenItem(p)) m.set(adjKey(p), p); return m; },
   photos(keys, m = this.byKey()) { const out = []; for (const k of keys) { const p = m.get(k); if (p) out.push(p); } return out.sort((a, b) => a.date - b.date); },
   changed() {
     buildAlbumOpts(); $("#n-albuns").textContent = this.fav.size || this.albums.length ? fNum.format(this.fav.size + this.albums.length) : "";

@@ -1235,6 +1235,10 @@ main{margin-left:var(--rail);padding:0 max(var(--pad),env(safe-area-inset-right,
 .lb .nav .btn{justify-content:flex-start}
 .lb #lbFav[aria-pressed="true"] svg.i{fill:currentColor}
 .lb .close{position:absolute;left:16px;top:14px;z-index:2}
+.livebtn{position:absolute;left:16px;bottom:18px;z-index:2;background:color-mix(in srgb,var(--pop) 85%,transparent);border:1px solid var(--line-2);backdrop-filter:blur(6px)}
+.livebtn[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.lb .pic video.live{pointer-events:none}
+.tile .bdg span.live{text-transform:uppercase;letter-spacing:.04em}
 .lbnote{position:absolute;left:50%;top:18px;transform:translateX(-50%);z-index:2;padding:6px 14px;border-radius:999px;background:var(--pop);border:1px solid var(--line-2);box-shadow:var(--sh-2);font-size:var(--t-sm);color:var(--text-2);animation:fade .2s}
 .lb .arrow{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:color-mix(in srgb,var(--pop) 80%,transparent);color:var(--text);display:grid;place-items:center;z-index:2;box-shadow:var(--sh-1);backdrop-filter:blur(6px);transition:background-color .15s}
 .lb .arrow:hover{background:var(--pop)}
@@ -1645,6 +1649,7 @@ body.selecting .toasts{bottom:calc(150px + var(--nav) + env(safe-area-inset-bott
     <video id="lbVid" controls playsinline hidden></video>
     <span class="stamp" id="lbStamp"></span>
     <span class="lbnote" id="lbNote" role="status" hidden></span>
+    <button class="btn mini livebtn" type="button" id="lbLive" aria-pressed="false" title="Tocar o movimento desta Live Photo (tecla L)" hidden><i data-ic="circle-dot"></i>Live · Tocar movimento</button>
     <button class="arrow l" type="button" id="lbPrev" aria-label="Anterior" title="Anterior (←)"><i data-ic="chevron-left"></i></button>
     <button class="arrow r" type="button" id="lbNext" aria-label="Próxima" title="Próxima (→)"><i data-ic="chevron-right"></i></button>
   </div>
@@ -2553,15 +2558,38 @@ async function heicThumb(file) {
 /* ===== src/js/20-derivados.js ===== */
 /* PhotoView · Derivados: cópias, local estimado, momentos e viagens */
 /* ---------- derivados: cópias, local estimado, filtros ---------- */
+/* Live Photos: foto + vídeo curto com o mesmo nome na mesma pasta e o mesmo horário viram um item só
+   (ex.: IMG_1234.HEIC + IMG_1234.MOV). O vídeo guarda a hora em UTC e a foto, a hora local: aceita
+   diferença de até 3 s ou de fusos inteiros (múltiplos de 15 min, até 14 h). */
+const LIVE_MAX_DUR = 6, LIVE_GAP = 3000;
+const baseKey = p => p.path.replace(/\.[^./]+$/, "").toLowerCase();
+const sureDate = p => p.dateSource === "EXIF da câmera" || p.dateSource === "metadados do vídeo";
+function liveTime(a, b) {
+  if (!sureDate(a) || !sureDate(b)) return true;
+  const d = Math.abs(a.origDate - b.origDate), r = d % 9e5;
+  return d <= LIVE_GAP || (d <= 14 * 3600e3 && (r <= LIVE_GAP || r >= 9e5 - LIVE_GAP));
+}
+function pairLive() {
+  const vids = new Map();
+  for (const p of state.photos) { p.live = null; p.liveOf = null; if (p.video && !p.sample && (!p.dur || p.dur <= LIVE_MAX_DUR)) vids.set(baseKey(p), p); }
+  if (!vids.size) return;
+  for (const p of state.photos) {
+    if (p.video) continue;
+    const v = vids.get(baseKey(p));
+    if (v && !v.liveOf && liveTime(p, v)) { p.live = v; v.liveOf = p.id; }
+  }
+}
+const hiddenItem = p => p.dupOf || p.liveOf;
 function derive() {
   state.photos.sort((a, b) => a.date - b.date || a.id - b.id);
   const seen = new Map();
+  pairLive();
   for (const p of state.photos) { p.copies = []; p.dupOf = null; }
   for (const p of state.photos) {
     const k = (+p.origDate) + "|" + p.size + "|" + (p.video ? "v" : "f"), q = seen.get(k);
     if (q) { p.dupOf = q.id; q.copies.push(p); } else seen.set(k, p);
   }
-  const prim = state.photos.filter(p => !p.dupOf), gi = [];
+  const prim = state.photos.filter(p => !hiddenItem(p)), gi = [];
   prim.forEach((p, i) => { p.est = null; if (p.lat != null) gi.push(i); });
   for (let i = 0; i < prim.length; i++) {
     const p = prim[i]; if (p.lat != null) continue;
@@ -2693,7 +2721,7 @@ function visible() {
   return state.photos.filter(p => {
     if (f.fav && !Lib.fav.has(adjKey(p))) return false;
     if (albK && !albK.has(adjKey(p))) return false;
-    if (p.dupOf) return false;
+    if (hiddenItem(p)) return false;
     if (f.type === "foto" && p.video) return false;
     if (f.type === "video" && !p.video) return false;
     if (places && !places.has(placeKey(p))) return false;
@@ -2776,8 +2804,8 @@ const favIco = () => `<span class="fv" title="Favorita">${ic("star")}</span>`;
 function tileHTML(p, small, selectable) {
   const l = loc(p), fav = Lib.isFav(p), d = p.date;
   const pl = l ? `<span class="pl"><span class="pin${l.est ? " est" : ""}">${ic("map-pin")}</span>${esc(placeName(l))}</span>` : "";
-  const bd = (p.video ? `<span>${ic("play")}${fmtDur(p.dur)}</span>` : "") + (p.copies && p.copies.length ? `<span title="${p.copies.length + 1} arquivos iguais">×${p.copies.length + 1}</span>` : "");
-  const lbl = `${cap(fLong.format(d))}, ${fTime.format(d)}${l ? ", " + l.place.label + (l.est ? " (local estimado)" : "") : ""}${p.video ? ", vídeo" : ""}${fav ? ", favorita" : ""}`;
+  const bd = (p.live ? `<span class="live" title="Live Photo: foto com movimento">${ic("circle-dot")}Live</span>` : "") + (p.video ? `<span>${ic("play")}${fmtDur(p.dur)}</span>` : "") + (p.copies && p.copies.length ? `<span title="${p.copies.length + 1} arquivos iguais">×${p.copies.length + 1}</span>` : "");
+  const lbl = `${cap(fLong.format(d))}, ${fTime.format(d)}${l ? ", " + l.place.label + (l.est ? " (local estimado)" : "") : ""}${p.video ? ", vídeo" : ""}${p.live ? ", Live Photo" : ""}${fav ? ", favorita" : ""}`;
   return `<button class="tile${small ? " sm" : ""}${state.sel.has(p.id) ? " sel" : ""}${fav ? " isfav" : ""}" type="button" data-open="${p.id}" aria-label="${esc(lbl)}">${thumbEl(p)}` +
     `<span class="ov" aria-hidden="true"><b>${dShort(d)}</b><span>${fTime.format(d)}</span>${small ? "" : pl}</span>` +
     (p.edited ? `<span class="d" title="Data ajustada por você">${d.getDate()}</span>` : "") + (bd ? `<span class="bdg">${bd}</span>` : "") + (fav ? favIco() : "") +
@@ -3752,7 +3780,7 @@ const Lib = {
   remove(a, ps) { const rm = new Set(ps.map(adjKey)); a.keys = a.keys.filter(k => !rm.has(k)); this.saveAlb(); this.changed(); },
   rename(a, name) { a.name = name.trim() || a.name; this.saveAlb(); this.changed(); },
   del(a) { this.albums = this.albums.filter(x => x !== a); this.saveAlb(); if (state.filter.album === a.id) state.filter.album = ""; this.changed(); },
-  byKey() { const m = new Map(); for (const p of state.photos) if (!p.dupOf) m.set(adjKey(p), p); return m; },
+  byKey() { const m = new Map(); for (const p of state.photos) if (!hiddenItem(p)) m.set(adjKey(p), p); return m; },
   photos(keys, m = this.byKey()) { const out = []; for (const k of keys) { const p = m.get(k); if (p) out.push(p); } return out.sort((a, b) => a.date - b.date); },
   changed() {
     buildAlbumOpts(); $("#n-albuns").textContent = this.fav.size || this.albums.length ? fNum.format(this.fav.size + this.albums.length) : "";
@@ -3930,10 +3958,12 @@ const LB = {
   close() { $("#lb").hidden = true; document.body.style.overflow = ""; this.rel(); },
   rel() {
     if (this.url && this.url.startsWith("blob:") && !isKept(this.url)) URL.revokeObjectURL(this.url); this.url = null;
-    const v = $("#lbVid"); v.pause(); v.removeAttribute("src"); v.load(); if (this.vurl) URL.revokeObjectURL(this.vurl); this.vurl = null;
+    const v = $("#lbVid"); v.onended = v.onerror = null; v.controls = true; v.classList.remove("live"); v.pause(); v.removeAttribute("src"); v.load(); if (this.vurl) URL.revokeObjectURL(this.vurl); this.vurl = null;
+    $("#lbLive").setAttribute("aria-pressed", "false");
   },
   show() {
     const p = this.list[this.i]; if (!p) return; this.rel(); $("#lbNote").hidden = true;
+    $("#lbLive").hidden = !p.live;
     if (!p.file && p.fh) getFile(p).then(f => { if (f && !$("#lb").hidden && this.list[this.i] === p) this.show(); });
     const img = $("#lbImg"), vid = $("#lbVid");
     if (p.video && p.file) { img.hidden = true; vid.hidden = false; this.vurl = URL.createObjectURL(p.file); vid.src = this.vurl; vid.poster = p.thumb || ""; }
@@ -3969,6 +3999,7 @@ const LB = {
       l ? ["Coordenadas", `${l.lat.toFixed(5)}, ${l.lon.toFixed(5)}${p.alt ? " · " + Math.round(p.alt) + " m" : ""}`] : null,
       trip ? ["Viagem", `${esc(trip.name)} · ${esc(trip.when)}`] : null,
       p.video ? ["Vídeo", fmtDur(p.dur) || "duração desconhecida"] : null,
+      p.live ? ["Live Photo", `foto com movimento${p.live.dur ? " de " + fmtDur(p.live.dur) : ""}<br><code>${esc(p.live.path)}</code>`] : null,
       ["Câmera", esc([p.make, p.model].filter(Boolean).join(" ") || "—")], p.lens ? ["Lente", esc(p.lens)] : null, expo ? ["Exposição", esc(expo)] : null,
       ["Arquivo", `<code>${esc(p.path)}</code>`], ["Tamanho", (p.size ? fmtSize(p.size) : "") + (p.w ? ` · ${p.w}×${p.h}` : "")],
       p.copies && p.copies.length ? [`Cópias (${p.copies.length})`, p.copies.map(c => `<code>${esc(c.path)}</code>`).join("")] : null,
@@ -3981,6 +4012,25 @@ const LB = {
   },
   favBtn(p) { const on = Lib.isFav(p), b = $("#lbFav"); b.setAttribute("aria-pressed", on); b.innerHTML = ic("star") + (on ? "Favorita" : "Favoritar"); },
   toggleFav() { const p = this.list[this.i]; if (!p) return; const on = !Lib.isFav(p); Lib.setFav([p], on); toast(on ? "Foto marcada como favorita." : "Foto tirada dos favoritos."); },
+  /* Live Photo: toca o vídeo curto no lugar da foto e volta para a foto no fim */
+  async playLive() {
+    const p = this.list[this.i]; if (!p || !p.live) return;
+    const img = $("#lbImg"), vid = $("#lbVid");
+    if (!vid.hidden) { this.endLive(); return; }
+    const f = await getFile(p.live);
+    if (!f || $("#lb").hidden || this.list[this.i] !== p) { if (!f) toast("O vídeo desta Live Photo não está disponível agora."); return; }
+    if (this.vurl) URL.revokeObjectURL(this.vurl);
+    this.vurl = URL.createObjectURL(f);
+    vid.controls = false; vid.classList.add("live"); vid.poster = img.src || ""; vid.src = this.vurl;
+    vid.onended = () => this.endLive();
+    vid.onerror = () => { this.endLive(); toast("O navegador não conseguiu tocar o movimento desta Live Photo."); };
+    img.hidden = true; vid.hidden = false; $("#lbLive").setAttribute("aria-pressed", "true");
+    vid.play().catch(() => {});
+  },
+  endLive() {
+    const vid = $("#lbVid"); vid.onended = vid.onerror = null; vid.pause(); vid.hidden = true; vid.classList.remove("live"); vid.controls = true;
+    $("#lbImg").hidden = false; $("#lbLive").setAttribute("aria-pressed", "false");
+  },
   step(d) { if (!this.list.length) return; this.i = (this.i + d + this.list.length) % this.list.length; this.show(); }
 };
 
@@ -4011,7 +4061,7 @@ function go(v, push = true) {
 }
 function renderAll() {
   state.V = visible(); state.moments = computeMoments(state.V); state.trips = tripsIn(state.V);
-  const prim = state.photos.filter(p => !p.dupOf).length, fc = filterCount();
+  const prim = state.photos.filter(p => !hiddenItem(p)).length, fc = filterCount();
   $("#n-linha").textContent = state.V.length ? fNum.format(state.V.length) : "";
   $("#n-mapa").textContent = geoV().length ? fNum.format(geoV().length) : "";
   if (state.sample) $("#sampleCount").textContent = `${prim} fotos de exemplo`;
@@ -4046,7 +4096,7 @@ const kb = s => esc(s).replace(/\[([^\]]+)\]/g, "<kbd>$1</kbd>");
 const KEYS = [
   ["Em qualquer aba", [["[?]", "Mostrar esta lista"], ["[/]", "Buscar nas fotos"], ["[1] a [6]", "Ir para uma aba"], ["[T]", "Trocar o tema"], ["[Esc]", "Fechar menus e janelas"]]],
   ["Linha do tempo", [["[+] ou [−]", "Miniaturas maiores ou menores"], ["[Ctrl] + rolar", "Miniaturas maiores ou menores"], ["[S]", "Selecionar fotos"], ["[P]", "Apresentação"]]],
-  ["Foto aberta", [["[←] [→]", "Foto anterior ou próxima"], ["[F]", "Favoritar"], ["[Esc]", "Fechar a foto"]]],
+  ["Foto aberta", [["[←] [→]", "Foto anterior ou próxima"], ["[F]", "Favoritar"], ["[L]", "Tocar o movimento (Live Photo)"], ["[Esc]", "Fechar a foto"]]],
   ["Viagem no tempo e apresentação", [["[Espaço]", "Reproduzir ou pausar"], ["[←] [→]", "Anterior ou próxima"], ["[Esc]", "Sair da apresentação"]]]
 ];
 function openKeys() {
@@ -4218,7 +4268,7 @@ document.addEventListener("keydown", e => {
   if (Menu.key(e)) return;
   if (!$("#show").hidden) { if (e.key === "Escape") Show.exit(); else if (e.key === "ArrowLeft") Show.go(-1); else if (e.key === "ArrowRight") Show.go(1); else if (e.key === " ") { e.preventDefault(); Show.toggle(); } Show.ui(false); return; }
   if (!$("#albMenu").hidden && e.key === "Escape") { AlbMenu.close(); return; }
-  if (!$("#lb").hidden) { if (e.key === "Escape") LB.close(); else if (e.key === "ArrowLeft") LB.step(-1); else if (e.key === "ArrowRight") LB.step(1); else if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey) LB.toggleFav(); return; }
+  if (!$("#lb").hidden) { if (e.key === "Escape") LB.close(); else if (e.key === "ArrowLeft") LB.step(-1); else if (e.key === "ArrowRight") LB.step(1); else if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey) LB.toggleFav(); else if ((e.key === "l" || e.key === "L") && !e.ctrlKey && !e.metaKey) LB.playLive(); return; }
   if (e.key === "Escape" && !$("#mapCfg").hidden) { toggleCfg(false); return; }
   const typing = /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.target.isContentEditable;
   if (e.key === "Escape") {
@@ -4248,6 +4298,7 @@ $("#lbNext").onclick = () => LB.step(1);
 $("#lbMap").onclick = () => { const p = LB.list[LB.i]; LB.close(); MapView.focus(p); };
 $("#lbTrip").onclick = () => { const p = LB.list[LB.i]; LB.close(); Trip.startFrom(p); };
 $("#lbFav").onclick = () => LB.toggleFav();
+$("#lbLive").onclick = () => LB.playLive();
 $("#lbAlb").onclick = e => { const p = LB.list[LB.i]; if (p) AlbMenu.open(e.currentTarget, [p]); };
 $("#lbShow").onclick = () => { const p = LB.list[LB.i], list = LB.list; Show.start(list, p && p.id); };
 /* favoritos, álbuns, apresentação e planilha */

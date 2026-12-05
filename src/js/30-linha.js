@@ -9,8 +9,8 @@ const favIco = () => `<span class="fv" title="Favorita">${ic("star")}</span>`;
 function tileHTML(p, small, selectable) {
   const l = loc(p), fav = Lib.isFav(p), d = p.date;
   const pl = l ? `<span class="pl"><span class="pin${l.est ? " est" : ""}">${ic("map-pin")}</span>${esc(placeName(l))}</span>` : "";
-  const bd = (p.video ? `<span>${ic("play")}${fmtDur(p.dur)}</span>` : "") + (p.copies && p.copies.length ? `<span title="${p.copies.length + 1} arquivos iguais">×${p.copies.length + 1}</span>` : "");
-  const lbl = `${cap(fLong.format(d))}, ${fTime.format(d)}${l ? ", " + l.place.label + (l.est ? " (local estimado)" : "") : ""}${p.video ? ", vídeo" : ""}${fav ? ", favorita" : ""}`;
+  const bd = (p.live ? `<span class="live" title="Live Photo: foto com movimento">${ic("circle-dot")}Live</span>` : "") + (p.video ? `<span>${ic("play")}${fmtDur(p.dur)}</span>` : "") + (p.copies && p.copies.length ? `<span title="${p.copies.length + 1} arquivos iguais">×${p.copies.length + 1}</span>` : "");
+  const lbl = `${cap(fLong.format(d))}, ${fTime.format(d)}${l ? ", " + l.place.label + (l.est ? " (local estimado)" : "") : ""}${p.video ? ", vídeo" : ""}${p.live ? ", Live Photo" : ""}${fav ? ", favorita" : ""}`;
   return `<button class="tile${small ? " sm" : ""}${state.sel.has(p.id) ? " sel" : ""}${fav ? " isfav" : ""}" type="button" data-open="${p.id}" aria-label="${esc(lbl)}">${thumbEl(p)}` +
     `<span class="ov" aria-hidden="true"><b>${dShort(d)}</b><span>${fTime.format(d)}</span>${small ? "" : pl}</span>` +
     (p.edited ? `<span class="d" title="Data ajustada por você">${d.getDate()}</span>` : "") + (bd ? `<span class="bdg">${bd}</span>` : "") + (fav ? favIco() : "") +

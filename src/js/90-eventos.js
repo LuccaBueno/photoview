@@ -125,7 +125,7 @@ document.addEventListener("keydown", e => {
   if (Menu.key(e)) return;
   if (!$("#show").hidden) { if (e.key === "Escape") Show.exit(); else if (e.key === "ArrowLeft") Show.go(-1); else if (e.key === "ArrowRight") Show.go(1); else if (e.key === " ") { e.preventDefault(); Show.toggle(); } Show.ui(false); return; }
   if (!$("#albMenu").hidden && e.key === "Escape") { AlbMenu.close(); return; }
-  if (!$("#lb").hidden) { if (e.key === "Escape") LB.close(); else if (e.key === "ArrowLeft") LB.step(-1); else if (e.key === "ArrowRight") LB.step(1); else if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey) LB.toggleFav(); return; }
+  if (!$("#lb").hidden) { if (e.key === "Escape") LB.close(); else if (e.key === "ArrowLeft") LB.step(-1); else if (e.key === "ArrowRight") LB.step(1); else if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey) LB.toggleFav(); else if ((e.key === "l" || e.key === "L") && !e.ctrlKey && !e.metaKey) LB.playLive(); return; }
   if (e.key === "Escape" && !$("#mapCfg").hidden) { toggleCfg(false); return; }
   const typing = /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.target.isContentEditable;
   if (e.key === "Escape") {
@@ -155,6 +155,7 @@ $("#lbNext").onclick = () => LB.step(1);
 $("#lbMap").onclick = () => { const p = LB.list[LB.i]; LB.close(); MapView.focus(p); };
 $("#lbTrip").onclick = () => { const p = LB.list[LB.i]; LB.close(); Trip.startFrom(p); };
 $("#lbFav").onclick = () => LB.toggleFav();
+$("#lbLive").onclick = () => LB.playLive();
 $("#lbAlb").onclick = e => { const p = LB.list[LB.i]; if (p) AlbMenu.open(e.currentTarget, [p]); };
 $("#lbShow").onclick = () => { const p = LB.list[LB.i], list = LB.list; Show.start(list, p && p.id); };
 /* favoritos, álbuns, apresentação e planilha */

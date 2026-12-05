@@ -6,10 +6,12 @@ const LB = {
   close() { $("#lb").hidden = true; document.body.style.overflow = ""; this.rel(); },
   rel() {
     if (this.url && this.url.startsWith("blob:") && !isKept(this.url)) URL.revokeObjectURL(this.url); this.url = null;
-    const v = $("#lbVid"); v.pause(); v.removeAttribute("src"); v.load(); if (this.vurl) URL.revokeObjectURL(this.vurl); this.vurl = null;
+    const v = $("#lbVid"); v.onended = v.onerror = null; v.controls = true; v.classList.remove("live"); v.pause(); v.removeAttribute("src"); v.load(); if (this.vurl) URL.revokeObjectURL(this.vurl); this.vurl = null;
+    $("#lbLive").setAttribute("aria-pressed", "false");
   },
   show() {
     const p = this.list[this.i]; if (!p) return; this.rel(); $("#lbNote").hidden = true;
+    $("#lbLive").hidden = !p.live;
     if (!p.file && p.fh) getFile(p).then(f => { if (f && !$("#lb").hidden && this.list[this.i] === p) this.show(); });
     const img = $("#lbImg"), vid = $("#lbVid");
     if (p.video && p.file) { img.hidden = true; vid.hidden = false; this.vurl = URL.createObjectURL(p.file); vid.src = this.vurl; vid.poster = p.thumb || ""; }
@@ -45,6 +47,7 @@ const LB = {
       l ? ["Coordenadas", `${l.lat.toFixed(5)}, ${l.lon.toFixed(5)}${p.alt ? " · " + Math.round(p.alt) + " m" : ""}`] : null,
       trip ? ["Viagem", `${esc(trip.name)} · ${esc(trip.when)}`] : null,
       p.video ? ["Vídeo", fmtDur(p.dur) || "duração desconhecida"] : null,
+      p.live ? ["Live Photo", `foto com movimento${p.live.dur ? " de " + fmtDur(p.live.dur) : ""}<br><code>${esc(p.live.path)}</code>`] : null,
       ["Câmera", esc([p.make, p.model].filter(Boolean).join(" ") || "—")], p.lens ? ["Lente", esc(p.lens)] : null, expo ? ["Exposição", esc(expo)] : null,
       ["Arquivo", `<code>${esc(p.path)}</code>`], ["Tamanho", (p.size ? fmtSize(p.size) : "") + (p.w ? ` · ${p.w}×${p.h}` : "")],
       p.copies && p.copies.length ? [`Cópias (${p.copies.length})`, p.copies.map(c => `<code>${esc(c.path)}</code>`).join("")] : null,
@@ -57,5 +60,24 @@ const LB = {
   },
   favBtn(p) { const on = Lib.isFav(p), b = $("#lbFav"); b.setAttribute("aria-pressed", on); b.innerHTML = ic("star") + (on ? "Favorita" : "Favoritar"); },
   toggleFav() { const p = this.list[this.i]; if (!p) return; const on = !Lib.isFav(p); Lib.setFav([p], on); toast(on ? "Foto marcada como favorita." : "Foto tirada dos favoritos."); },
+  /* Live Photo: toca o vídeo curto no lugar da foto e volta para a foto no fim */
+  async playLive() {
+    const p = this.list[this.i]; if (!p || !p.live) return;
+    const img = $("#lbImg"), vid = $("#lbVid");
+    if (!vid.hidden) { this.endLive(); return; }
+    const f = await getFile(p.live);
+    if (!f || $("#lb").hidden || this.list[this.i] !== p) { if (!f) toast("O vídeo desta Live Photo não está disponível agora."); return; }
+    if (this.vurl) URL.revokeObjectURL(this.vurl);
+    this.vurl = URL.createObjectURL(f);
+    vid.controls = false; vid.classList.add("live"); vid.poster = img.src || ""; vid.src = this.vurl;
+    vid.onended = () => this.endLive();
+    vid.onerror = () => { this.endLive(); toast("O navegador não conseguiu tocar o movimento desta Live Photo."); };
+    img.hidden = true; vid.hidden = false; $("#lbLive").setAttribute("aria-pressed", "true");
+    vid.play().catch(() => {});
+  },
+  endLive() {
+    const vid = $("#lbVid"); vid.onended = vid.onerror = null; vid.pause(); vid.hidden = true; vid.classList.remove("live"); vid.controls = true;
+    $("#lbImg").hidden = false; $("#lbLive").setAttribute("aria-pressed", "false");
+  },
   step(d) { if (!this.list.length) return; this.i = (this.i + d + this.list.length) % this.list.length; this.show(); }
 };

@@ -1,14 +1,37 @@
 /* PhotoView · Derivados: cópias, local estimado, momentos e viagens */
 /* ---------- derivados: cópias, local estimado, filtros ---------- */
+/* Live Photos: foto + vídeo curto com o mesmo nome na mesma pasta e o mesmo horário viram um item só
+   (ex.: IMG_1234.HEIC + IMG_1234.MOV). O vídeo guarda a hora em UTC e a foto, a hora local: aceita
+   diferença de até 3 s ou de fusos inteiros (múltiplos de 15 min, até 14 h). */
+const LIVE_MAX_DUR = 6, LIVE_GAP = 3000;
+const baseKey = p => p.path.replace(/\.[^./]+$/, "").toLowerCase();
+const sureDate = p => p.dateSource === "EXIF da câmera" || p.dateSource === "metadados do vídeo";
+function liveTime(a, b) {
+  if (!sureDate(a) || !sureDate(b)) return true;
+  const d = Math.abs(a.origDate - b.origDate), r = d % 9e5;
+  return d <= LIVE_GAP || (d <= 14 * 3600e3 && (r <= LIVE_GAP || r >= 9e5 - LIVE_GAP));
+}
+function pairLive() {
+  const vids = new Map();
+  for (const p of state.photos) { p.live = null; p.liveOf = null; if (p.video && !p.sample && (!p.dur || p.dur <= LIVE_MAX_DUR)) vids.set(baseKey(p), p); }
+  if (!vids.size) return;
+  for (const p of state.photos) {
+    if (p.video) continue;
+    const v = vids.get(baseKey(p));
+    if (v && !v.liveOf && liveTime(p, v)) { p.live = v; v.liveOf = p.id; }
+  }
+}
+const hiddenItem = p => p.dupOf || p.liveOf;
 function derive() {
   state.photos.sort((a, b) => a.date - b.date || a.id - b.id);
   const seen = new Map();
+  pairLive();
   for (const p of state.photos) { p.copies = []; p.dupOf = null; }
   for (const p of state.photos) {
     const k = (+p.origDate) + "|" + p.size + "|" + (p.video ? "v" : "f"), q = seen.get(k);
     if (q) { p.dupOf = q.id; q.copies.push(p); } else seen.set(k, p);
   }
-  const prim = state.photos.filter(p => !p.dupOf), gi = [];
+  const prim = state.photos.filter(p => !hiddenItem(p)), gi = [];
   prim.forEach((p, i) => { p.est = null; if (p.lat != null) gi.push(i); });
   for (let i = 0; i < prim.length; i++) {
     const p = prim[i]; if (p.lat != null) continue;
