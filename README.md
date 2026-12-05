@@ -6,6 +6,8 @@
 
 <p align="center">Suas fotos e vídeos em ordem, no mapa e em movimento. Tudo no seu navegador.</p>
 
+<p align="center"><a href="https://github.com/LuccaBueno/photoview/actions/workflows/testes.yml"><img src="https://github.com/LuccaBueno/photoview/actions/workflows/testes.yml/badge.svg" alt="Testes"></a></p>
+
 ## ⬇️ Baixar
 
 <p align="center">
@@ -115,6 +117,7 @@ data/                     mapa-múndi, cidades (GeoNames) e códigos de países
 vendor/                   CSS do Leaflet
 assets/icons/             ícones do app (gerados por scripts/gerar-icones.js)
 scripts/build.py          monta index.html, sw.js, manifest.webmanifest e dist/PhotoView.html
+tests/                    testes de navegador (Playwright) e o gerador das fotos de teste
 ```
 
 Para montar depois de editar:
@@ -124,6 +127,20 @@ python3 scripts/build.py
 ```
 
 Depois abra `index.html` no navegador para testar. O service worker só funciona servido por `http://localhost` ou pelo GitHub Pages (por exemplo, `python3 -m http.server`).
+
+### Testes
+
+Os testes abrem o PhotoView no navegador (Playwright) com fotos de teste desenhadas por um script (`tests/fotos/gerar-fotos.mjs`): JPEGs com EXIF, vídeos `.MOV` mínimos e arquivos `.json` do Google Takeout. Nenhuma foto real entra no repositório.
+
+```bash
+python3 scripts/build.py
+cd tests
+npm ci
+npx playwright install chromium   # só na primeira vez (no computador ele usa o Google Chrome instalado)
+npx playwright test
+```
+
+O GitHub Actions roda os mesmos testes a cada envio e confere se o `index.html` do commit está atualizado.
 
 Para refazer os ícones do app depois de mudar `assets/logo.svg`: `npm i puppeteer-core@24 && node scripts/gerar-icones.js`.
 

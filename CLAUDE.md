@@ -10,10 +10,12 @@ Galeria de fotos que roda 100% no navegador. Um único arquivo HTML, sem servido
 - `data/cidades.json`: `[nome, país, uf, população, lat, lon, nomeOriginal?]`, em ordem de população. Gerado por `scripts/gerar-cidades.js`; traduções em `scripts/nomes-pt.json`.
 - `src/sw.js` e `src/manifest.webmanifest`: app instalável do site. O build grava `sw.js` (com a versão e a lista de bibliotecas) e `manifest.webmanifest` na raiz. O arquivo baixado não tem manifesto nem service worker.
 - `assets/icons/`: ícones do app, gerados por `scripts/gerar-icones.js` a partir de `assets/logo.svg`.
+- `tests/`: testes de navegador (Playwright, `specs/*.spec.mjs`) e `fotos/gerar-fotos.mjs`, que desenha as fotos de teste em `tests/.fotos/` (fora do git). Rodar: `cd tests && npx playwright test` (usa o Chrome instalado; no CI, o Chromium). `.github/workflows/testes.yml` roda a cada envio.
 - `scripts/build.py`: gera `index.html` (GitHub Pages), `sw.js`, `manifest.webmanifest` e `dist/PhotoView.html` (download).
 
 ## Regras
-- Sempre rode `python3 scripts/build.py` depois de editar `src/`, e faça o commit do `index.html`, `sw.js` e `manifest.webmanifest` gerados.
+- Sempre rode `python3 scripts/build.py` depois de editar `src/`, e faça o commit do `index.html`, `sw.js` e `manifest.webmanifest` gerados (o CI falha se estiverem desatualizados). No Windows o comando é `python`.
+- Funções novas ganham teste em `tests/specs/`; se precisarem de arquivos, acrescente-os ao gerador em `tests/fotos/gerar-fotos.mjs`.
 - Nunca alterar, mover ou apagar os arquivos do usuário. Só leitura.
 - Nada de upload: nenhuma foto ou metadado sai do navegador.
 - Interface e textos em português do Brasil, com linguagem simples (o público inclui pessoas leigas).

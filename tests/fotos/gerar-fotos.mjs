@@ -1,0 +1,92 @@
+// Gera as fotos de teste (JPEG com EXIF, vídeos .MOV mínimos e arquivos .json do Google Takeout).
+// Uso: node fotos/gerar-fotos.mjs   (o Playwright roda sozinho antes dos testes)
+// Saída: tests/.fotos/ (fora do git). Nada aqui é foto real: tudo é desenhado pelo script.
+import fs from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+
+const require = createRequire(import.meta.url);
+const jpeg = require("jpeg-js");
+const piexif = require("piexifjs");
+const AQUI = path.dirname(fileURLToPath(import.meta.url));
+export const SAIDA = path.resolve(AQUI, "..", ".fotos");
+
+/* ---------- desenho ---------- */
+function rng(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
+function cena(seed, { w = 640, h = 480, shift = 0, blur = 0, dark = 1, noise = 10 } = {}) {
+  const R = rng(seed), px = new Uint8Array(w * h * 4);
+  const sky = [60 + R() * 60, 120 + R() * 60, 200 + R() * 50], ground = [40 + R() * 80, 110 + R() * 70, 40 + R() * 40];
+  const hz = h * (.5 + R() * .2), sun = [w * (.2 + R() * .6), h * (.15 + R() * .15), 30 + R() * 20];
+  const boxes = Array.from({ length: 7 }, () => [R() * w, hz - R() * h * .35, 30 + R() * 90, h, [R() * 255, R() * 255, R() * 255]]);
+  for (let y = 0; y < h; y++) for (let x0 = 0; x0 < w; x0++) {
+    const x = x0 - shift; let c;
+    if (y < hz) { const t = y / hz; c = sky.map((v, i) => v + (255 - v) * t * .6); } else c = ground.map(v => v * (1 - (y - hz) / h * .5));
+    if ((x - sun[0]) ** 2 + (y - sun[1]) ** 2 < sun[2] ** 2) c = [255, 240, 190];
+    for (const [bx, by, bw, , bc] of boxes) if (x >= bx && x < bx + bw && y >= by && y < hz + 20) { c = bc; if (((x - bx) % 16 < 6) && ((y - by) % 18 < 8)) c = c.map(v => v * .55); }
+    const i = (y * w + x0) * 4;
+    for (let k = 0; k < 3; k++) px[i + k] = Math.max(0, Math.min(255, c[k] * dark + (R() - .5) * noise));
+    px[i + 3] = 255;
+  }
+  for (let r = 0; r < blur; r++) caixa(px, w, h, 4);
+  return { data: px, width: w, height: h };
+}
+/* desfoque de caixa (horizontal + vertical) */
+function caixa(px, w, h, r) {
+  const tmp = new Float32Array(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let k = 0; k < 3; k++) {
+    let s = 0, n = 0; for (let d = -r; d <= r; d++) { const xx = x + d; if (xx >= 0 && xx < w) { s += px[(y * w + xx) * 4 + k]; n++; } } tmp[(y * w + x) * 4 + k] = s / n; }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let k = 0; k < 3; k++) {
+    let s = 0, n = 0; for (let d = -r; d <= r; d++) { const yy = y + d; if (yy >= 0 && yy < h) { s += tmp[(yy * w + x) * 4 + k]; n++; } } px[(y * w + x) * 4 + k] = s / n; }
+}
+
+/* ---------- EXIF ---------- */
+const p2 = n => String(n).padStart(2, "0");
+const exifData = d => `${d.getFullYear()}:${p2(d.getMonth() + 1)}:${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
+const dms = v => { v = Math.abs(v); const d = Math.floor(v), m = Math.floor((v - d) * 60), s = Math.round(((v - d) * 60 - m) * 60 * 100); return [[d, 1], [m, 1], [s, 100]]; };
+function jpg({ seed, data, lat, lon, make = "Samsung", model = "Galaxy Teste", ...op }) {
+  const img = jpeg.encode(cena(seed, op), 85).data;
+  if (!data && lat == null) return img;
+  const ex = { "0th": { [piexif.ImageIFD.Make]: make, [piexif.ImageIFD.Model]: model }, Exif: {}, GPS: {} };
+  if (data) { ex.Exif[piexif.ExifIFD.DateTimeOriginal] = exifData(data); ex.Exif[piexif.ExifIFD.ExposureTime] = [1, 250]; ex.Exif[piexif.ExifIFD.FNumber] = [18, 10]; }
+  if (lat != null) Object.assign(ex.GPS, { [piexif.GPSIFD.GPSLatitudeRef]: lat < 0 ? "S" : "N", [piexif.GPSIFD.GPSLatitude]: dms(lat), [piexif.GPSIFD.GPSLongitudeRef]: lon < 0 ? "W" : "E", [piexif.GPSIFD.GPSLongitude]: dms(lon) });
+  return Buffer.from(piexif.insert(piexif.dump(ex), img.toString("binary")), "binary");
+}
+
+/* vídeo .MOV mínimo: só os blocos ftyp e moov/mvhd (data de criação e duração), suficiente para o PhotoView ler */
+export function mov(quando, dur = 2.5) {
+  const box = (type, body) => { const b = Buffer.alloc(8 + body.length); b.writeUInt32BE(8 + body.length, 0); b.write(type, 4, "latin1"); body.copy(b, 8); return b; };
+  const mvhd = Buffer.alloc(100); const t = Math.floor(quando.getTime() / 1000) + 2082844800;
+  mvhd.writeUInt32BE(t, 4); mvhd.writeUInt32BE(t, 8); mvhd.writeUInt32BE(600, 12); mvhd.writeUInt32BE(Math.round(dur * 600), 16); mvhd.writeUInt32BE(0x00010000, 20);
+  return Buffer.concat([box("ftyp", Buffer.from("qt  \0\0\0\0qt  ", "latin1")), box("moov", box("mvhd", mvhd))]);
+}
+
+/* ---------- conjunto de fotos ---------- */
+const CASA = [-22.9246, -45.4613], ROMA = [41.8902, 12.4922], GIUDECCA = [45.4245, 12.3205];
+export const FOTOS = [
+  // em casa (Pindamonhangaba), 2024
+  ...[["2024-02-10T09:10:00", 1], ["2024-02-10T15:30:00", 2], ["2024-05-04T11:00:00", 3], ["2024-08-17T18:20:00", 4], ["2024-11-02T10:05:00", 5], ["2025-01-12T16:45:00", 6]]
+    .map(([d, s]) => ({ arq: `Viagem/casa/IMG_${d.slice(0, 10).replace(/-/g, "")}_${s}.jpg`, seed: s, data: d, gps: CASA })),
+  // viagem a Roma, 3 dias
+  ...[["2025-03-10T10:00:00", 11], ["2025-03-10T14:30:00", 12], ["2025-03-11T09:15:00", 13], ["2025-03-11T17:40:00", 14], ["2025-03-12T11:20:00", 15], ["2025-03-12T12:05:00", 16]]
+    .map(([d, s]) => ({ arq: `Viagem/roma/IMG_${d.slice(0, 10).replace(/-/g, "")}_${s}.jpg`, seed: s, data: d, gps: ROMA })),
+  // ilha da Giudecca, em Veneza: o nome do lugar deve ser Veneza
+  { arq: "Viagem/roma/IMG_20250313_veneza.jpg", seed: 17, data: "2025-03-13T10:30:00", gps: GIUDECCA },
+  // print sem EXIF: a data sai do nome
+  { arq: "Viagem/prints/Screenshot_20230105_101500.jpg", seed: 21 },
+];
+
+export function gerar(dir = SAIDA) {
+  fs.rmSync(dir, { recursive: true, force: true });
+  for (const f of FOTOS) {
+    const out = path.join(dir, f.arq); fs.mkdirSync(path.dirname(out), { recursive: true });
+    if (f.mov) { fs.writeFileSync(out, mov(new Date(f.data + "-03:00"), f.dur)); continue; }
+    if (f.json) { fs.writeFileSync(out, JSON.stringify(f.json, null, 2)); continue; }
+    fs.writeFileSync(out, jpg({ seed: f.seed, data: f.data && new Date(f.data), lat: f.gps && f.gps[0], lon: f.gps && f.gps[1], ...(f.op || {}) }));
+    if (f.mtime) fs.utimesSync(out, new Date(f.mtime), new Date(f.mtime));
+  }
+  return dir;
+}
+
+export default async function globalSetup() { gerar(); }
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) console.log("Fotos de teste em", gerar());

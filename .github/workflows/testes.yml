@@ -1,0 +1,36 @@
+name: Testes
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+      - name: Montar o app
+        run: python3 scripts/build.py
+      - name: Conferir se index.html, sw.js e manifest.webmanifest estão atualizados no commit
+        run: git diff --exit-code -- index.html sw.js manifest.webmanifest
+      - name: Instalar dependências dos testes
+        working-directory: tests
+        run: npm ci && npx playwright install --with-deps chromium
+      - name: Rodar os testes de navegador
+        working-directory: tests
+        run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: resultado-dos-testes
+          path: tests/test-results
+          retention-days: 7

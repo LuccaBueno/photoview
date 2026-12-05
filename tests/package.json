@@ -1,0 +1,15 @@
+{
+  "name": "photoview-testes",
+  "private": true,
+  "description": "Testes de navegador do PhotoView (Playwright)",
+  "type": "module",
+  "scripts": {
+    "fotos": "node fotos/gerar-fotos.mjs",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "jpeg-js": "0.4.4",
+    "piexifjs": "1.0.6"
+  }
+}
