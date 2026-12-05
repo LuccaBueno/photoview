@@ -2,7 +2,7 @@
    Guarda o app e as bibliotecas para abrir sem internet. Gerado por scripts/build.py:
    a cada versão nova o número abaixo muda, o navegador baixa a versão nova em segundo plano
    e a página mostra "Nova versão disponível · Atualizar". Fotos nunca passam por aqui. */
-const VERSAO = "2ee9e1e11f4e";
+const VERSAO = "67c8dad4bdd4";
 const CACHE = "photoview-app-" + VERSAO;
 const FONTES = "photoview-fontes";
 const APP = ["./", "manifest.webmanifest", "assets/icons/icon-32.png", "assets/icons/icon-192.png", "assets/icons/icon-512.png", "assets/icons/apple-touch-icon.png"];

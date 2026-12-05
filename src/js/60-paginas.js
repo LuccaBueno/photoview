@@ -28,6 +28,32 @@ function renderOnDay() {
 }
 
 /* ---------- números ---------- */
+/* grade de cartões sem cartão sozinho numa linha: as linhas ficam com quantidades parecidas (7 cartões: 4 + 3, ou 3 + 2 + 2).
+   Usa uma grade com MMC colunas e faz cada cartão ocupar a fração certa da sua linha */
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
+function balanceGrid(el, minW) {
+  const items = [...el.children], n = items.length, W = el.clientWidth;
+  if (!n || !W) return;
+  const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
+  const c = Math.max(1, Math.min(n, Math.floor((W + gap) / (Math.min(minW, W) + gap))));
+  const rows = Math.ceil(n / c), base = Math.floor(n / rows), extra = n % rows, spans = [];
+  let cols;
+  if (base === 1 && c >= 2) {
+    /* não dá para equilibrar (ex.: 9 painéis em 2 colunas): o último ocupa a linha inteira */
+    cols = c; items.forEach((_, i) => spans.push(i === n - 1 && n % c === 1 ? c : 1));
+  } else {
+    const big = base + (extra ? 1 : 0); cols = big * base / gcd(big, base);
+    for (let r = 0; r < rows; r++) { const k = r < extra ? base + 1 : base; for (let j = 0; j < k; j++) spans.push(cols / k); }
+  }
+  el.style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`;
+  items.forEach((it, i) => { it.style.gridColumn = `span ${spans[i]}`; });
+}
+function balanceStats() {
+  const k = $("#stats .kpis"), c = $("#stats .charts");
+  if (k) balanceGrid(k, innerWidth < 600 ? 100 : 150);
+  if (c) balanceGrid(c, 340);
+}
+if ("ResizeObserver" in window) new ResizeObserver(() => balanceStats()).observe(document.getElementById("stats"));
 function renderStats() {
   const L0 = state.V, el = $("#stats");
   if (!L0.length) { el.innerHTML = !state.photos.length ? emptyHTML("chart-column", "Nenhuma foto ainda", "Abra a pasta das suas fotos para ver viagens, países, câmeras e cópias repetidas.", openDirBtn())
@@ -73,4 +99,5 @@ function renderStats() {
       <div class="panel"><h3>De onde veio a data</h3><div class="hbars">${bars(srcs, L0.length)}</div>
         <p class="muted" style="margin:10px 0 0;font-size:13px">Sem EXIF (prints, fotos do WhatsApp), a data sai do nome do arquivo ou da data de modificação. Para corrigir, use “Ajustar datas” na linha do tempo.</p></div>
     </div>`;
+  balanceStats();
 }

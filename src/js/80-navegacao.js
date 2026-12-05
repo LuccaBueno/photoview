@@ -20,6 +20,7 @@ function go(v, push = true) {
   if (v === "viagem") requestAnimationFrame(() => Trip.render());
   if (v === "linha") requestAnimationFrame(() => { if (VT.on && Math.abs($("#timeline").clientWidth - VT.W) > 2) VT.relayout(); renderHist(); VT.paint(); Scrub.build(); });
   if (v === "albuns") renderAlbums();
+  if (v === "numeros") requestAnimationFrame(balanceStats);
 }
 function renderAll() {
   state.V = visible(); state.moments = computeMoments(state.V); state.trips = tripsIn(state.V);
