@@ -200,13 +200,16 @@ const Intro = {
   set(v) { LS.set("pv-inicio", v); this.render(); }
 };
 const openDir = () => FS.ok ? FS.pick() : $("#dirInput").click();
+const fileKey = p => p.path + "|" + p.size + "|" + p.mod;
 function addPhoto(p) { state.photos.push(p); state.byId.set(p.id, p); }
 /* files: File[] ou handles de arquivo (pasta lembrada) com o caminho em pathOf e a pasta em dirOf */
 async function importFiles(files, opts = {}) {
   files = files.filter(isMedia);
   if (!files.length) { if (!opts.quiet) toast("Nenhuma foto ou vídeo encontrado nos arquivos escolhidos."); return 0; }
   leaveSamples();
-  const seen = new Set(state.photos.map(p => p.path + "|" + p.size)), gen = FS.gen;
+  /* só pula o que é exatamente o mesmo arquivo já lido (mesmo caminho, tamanho e data de modificação).
+     Arquivos iguais vindos de outro lugar entram e viram cópias detectadas em derive() */
+  const seen = new Set(state.photos.map(fileKey)), gen = FS.gen, added = [];
   let done = 0, skip = 0; const total = files.length, queue = files.slice();
   $("#progress").hidden = false;
   const upd = () => { $("#progressText").textContent = `${opts.what || "Lendo"} ${fNum.format(done + skip)} de ${fNum.format(total)} arquivos…`; $("#progressBar").style.width = ((done + skip) / total * 100) + "%"; };
@@ -215,13 +218,13 @@ async function importFiles(files, opts = {}) {
     while (queue.length && gen === FS.gen) {
       const f0 = queue.shift(); let f = f0;
       if (f0.kind === "file" && f0.getFile) { try { f = await f0.getFile(); pathOf.set(f, pathOf.get(f0)); } catch (e) { skip++; upd(); continue; } }
-      const key = fpath(f) + "|" + f.size;
+      const key = fpath(f) + "|" + f.size + "|" + f.lastModified;
       if (seen.has(key)) { skip++; upd(); continue; } seen.add(key);
       try {
         const p = await readMedia(f);
         if (gen !== FS.gen) break;
         if (f0 !== f) { p.fh = f0; p.dirKey = dirOf.get(f0); Idx.put(p); }
-        addPhoto(p);
+        addPhoto(p); added.push(p);
       } catch (e) { console.warn(e); }
       done++; upd();
       if ((!firstShown && done >= 40) || performance.now() - lastRender > 5000) { firstShown = true; lastRender = performance.now(); derive(); renderAll(); }
@@ -230,8 +233,8 @@ async function importFiles(files, opts = {}) {
   await Promise.all([worker(), worker(), worker(), worker()]);
   if (gen !== FS.gen) return done;
   $("#progress").hidden = true; derive(); renderAll();
-  const dups = state.photos.filter(p => p.dupOf).length;
-  toast(`${opts.prefix || ""}${plural(done, opts.prefix ? "arquivo novo lido" : "arquivo lido", opts.prefix ? "arquivos novos lidos" : "arquivos lidos")}${skip ? `, ${skip} já estavam na lista` : ""}${dups ? `, ${plural(dups, "cópia encontrada", "cópias encontradas")}` : ""}.`);
+  const dups = added.filter(p => p.dupOf).length;
+  toast(`${opts.prefix || ""}${plural(done, opts.prefix ? "arquivo novo lido" : "arquivo lido", opts.prefix ? "arquivos novos lidos" : "arquivos lidos")}${skip ? `, ${skip === 1 ? "1 já estava na lista" : skip + " já estavam na lista"}` : ""}${dups ? `, ${plural(dups, "cópia encontrada", "cópias encontradas")}` : ""}.`);
   return done;
 }
 async function walkEntry(entry, out) {

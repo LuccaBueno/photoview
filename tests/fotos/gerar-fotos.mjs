@@ -74,6 +74,8 @@ export const FOTOS = [
   { arq: "Viagem/roma/IMG_20250313_veneza.jpg", seed: 17, data: "2025-03-13T10:30:00", gps: GIUDECCA },
   // print sem EXIF: a data sai do nome
   { arq: "Viagem/prints/Screenshot_20230105_101500.jpg", seed: 21 },
+  // cópia idêntica de uma foto, em outra pasta e com outra data de modificação
+  { arq: "Copias/IMG_20250310_11.jpg", copia: "Viagem/roma/IMG_20250310_11.jpg", mtime: "2020-01-01T12:00:00" },
 ];
 
 export function gerar(dir = SAIDA) {
@@ -82,7 +84,8 @@ export function gerar(dir = SAIDA) {
     const out = path.join(dir, f.arq); fs.mkdirSync(path.dirname(out), { recursive: true });
     if (f.mov) { fs.writeFileSync(out, mov(new Date(f.data + "-03:00"), f.dur)); continue; }
     if (f.json) { fs.writeFileSync(out, JSON.stringify(f.json, null, 2)); continue; }
-    fs.writeFileSync(out, jpg({ seed: f.seed, data: f.data && new Date(f.data), lat: f.gps && f.gps[0], lon: f.gps && f.gps[1], ...(f.op || {}) }));
+    if (f.copia) fs.copyFileSync(path.join(dir, f.copia), out);
+    else fs.writeFileSync(out, jpg({ seed: f.seed, data: f.data && new Date(f.data), lat: f.gps && f.gps[0], lon: f.gps && f.gps[1], ...(f.op || {}) }));
     if (f.mtime) fs.utimesSync(out, new Date(f.mtime), new Date(f.mtime));
   }
   return dir;
