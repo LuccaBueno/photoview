@@ -105,6 +105,10 @@ export const FOTOS = [
   // HEIC: só o cabeçalho (o teste troca a biblioteca de conversão por uma de mentira)
   { arq: "HEIC/IMG_20240301_101010.HEIC", heic: true },
   { arq: "HEIC/IMG_20240302_111111.HEIC", heic: true },
+  // Brasil: município pequeno (lista do IBGE), distrito conhecido e cidade que o GeoNames confundia com São José (SC)
+  { arq: "Brasil/IMG_20240720_100000.jpg", seed: 61, data: "2024-07-20T10:00:00", gps: [-23.2223, -45.3108] },   // praça de São Luiz do Paraitinga
+  { arq: "Brasil/IMG_20240721_100000.jpg", seed: 62, data: "2024-07-21T10:00:00", gps: [-22.8625, -46.0405] },   // Monte Verde (distrito de Camanducaia)
+  { arq: "Brasil/IMG_20240722_100000.jpg", seed: 63, data: "2024-07-22T10:00:00", gps: [-28.1888, -49.2237] },   // Grão-Pará
   // cópia idêntica de uma foto, em outra pasta e com outra data de modificação
   { arq: "Copias/IMG_20250310_11.jpg", copia: "Viagem/roma/IMG_20250310_11.jpg", mtime: "2020-01-01T12:00:00" },
 ];

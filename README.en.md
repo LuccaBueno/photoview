@@ -131,7 +131,7 @@ src/js/00-en.js           English dictionary (key = the Portuguese text)
 src/sw.js                 site service worker (installable, offline app)
 src/manifest.webmanifest  name, colors and icons of the installed app
 src/pwa-head.html         lines only the website gets (not the downloaded file)
-data/                     world map, cities (GeoNames) and country codes
+data/                     world map, cities (GeoNames and IBGE municipalities) and country codes
 vendor/                   Leaflet CSS
 assets/icons/             app icons (made by scripts/gerar-icones.js)
 scripts/build.py          builds index.html, sw.js, manifest.webmanifest and dist/PhotoView.html
@@ -173,7 +173,7 @@ Texts are written in Portuguese in the code. `T("texto")` and ``tx`texto ${valor
 ### Credits
 
 - Maps: [Leaflet](https://leafletjs.com), [Esri](https://www.esri.com) (Streets, Light, Dark and Satellite), [OpenStreetMap](https://www.openstreetmap.org/copyright)
-- Cities: [GeoNames](https://www.geonames.org) (CC BY 4.0), via `all-the-cities`
+- Cities: [GeoNames](https://www.geonames.org) (CC BY 4.0), via `all-the-cities`; Brazilian municipalities: [IBGE](https://www.ibge.gov.br) (Localidades do Brasil 2022 and population estimates)
 - Country outlines: [Natural Earth](https://www.naturalearthdata.com), via `world-atlas`
 - EXIF reading: [exifr](https://github.com/MikeKovarik/exifr) · HEIC: [heic2any](https://github.com/alexcorvi/heic2any) · charts: [d3](https://d3js.org) · icons: [Lucide](https://lucide.dev) (ISC)
 

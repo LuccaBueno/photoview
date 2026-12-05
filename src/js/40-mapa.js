@@ -415,11 +415,12 @@ const Search = {
     if (!CDB_N) CDB_N = CDB.map(c => norm(c[0]) + (c[6] ? "|" + norm(c[6]) : ""));
     const mine = d3.rollups(MapView.items(), v => v, p => placeName(loc(p))).filter(([n]) => norm(n).includes(q)).sort((a, b) => b[1].length - a[1].length).slice(0, 4)
       .map(([n, ps]) => ({ name: n, sub: plural(ps.length, "foto", "fotos"), ps }));
-    const seen = new Set(mine.map(m => norm(m.name))), others = [];
+    const minhas = new Set(mine.map(m => norm(m.name))), seen = new Set(), others = [];
     for (let i = 0; i < CDB.length && others.length < 7; i++) {
       const s = CDB_N[i]; if (!(s.startsWith(q) || s.includes("|" + q) || (q.length >= 4 && s.includes(q)))) continue;
-      const c = CDB[i]; if (seen.has(norm(cityName(c)))) continue; seen.add(norm(cityName(c)));
-      others.push({ name: cityName(c), sub: c[1] === "BR" ? (UF[c[2]] || ccName("BR")) : ccName(c[1]), lat: c[4], lon: c[5] });
+      const c = CDB[i], sub = c[1] === "BR" ? (c[2] || ccName("BR")) : ccName(c[1]), k = norm(cityName(c)) + "|" + sub;   /* cidades com o mesmo nome em estados diferentes aparecem todas */
+      if (minhas.has(norm(cityName(c))) || seen.has(k)) continue; seen.add(k);
+      others.push({ name: cityName(c), sub, lat: c[4], lon: c[5] });
     }
     this.res = [...mine, ...others]; this.act = -1;
     if (!this.res.length) { box.innerHTML = '<div class="h note">Nenhum lugar encontrado.</div>'; box.hidden = false; return; }

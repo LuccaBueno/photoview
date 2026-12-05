@@ -129,7 +129,7 @@ src/js/00-en.js           dicionário inglês (chave = o texto em português)
 src/sw.js                 service worker do site (app instalável e offline)
 src/manifest.webmanifest  nome, cores e ícones do app instalado
 src/pwa-head.html         linhas que só o site recebe (o arquivo baixado não)
-data/                     mapa-múndi, cidades (GeoNames) e códigos de países
+data/                     mapa-múndi, cidades (GeoNames e municípios do IBGE) e códigos de países
 vendor/                   CSS do Leaflet
 assets/icons/             ícones do app (gerados por scripts/gerar-icones.js)
 scripts/build.py          monta index.html, sw.js, manifest.webmanifest e dist/PhotoView.html
@@ -173,7 +173,7 @@ Para refazer os ícones do app depois de mudar `assets/logo.svg`: `npm i puppete
 ### Créditos
 
 - Mapas: [Leaflet](https://leafletjs.com), [Esri](https://www.esri.com) (Ruas, Claro, Escuro e Satélite), [OpenStreetMap](https://www.openstreetmap.org/copyright)
-- Cidades: [GeoNames](https://www.geonames.org) (CC BY 4.0), via `all-the-cities`
+- Cidades: [GeoNames](https://www.geonames.org) (CC BY 4.0), via `all-the-cities`; municípios do Brasil: [IBGE](https://www.ibge.gov.br) (Localidades do Brasil 2022 e estimativas de população)
 - Contornos dos países: [Natural Earth](https://www.naturalearthdata.com), via `world-atlas`
 - Leitura de EXIF: [exifr](https://github.com/MikeKovarik/exifr) · HEIC: [heic2any](https://github.com/alexcorvi/heic2any) · gráficos: [d3](https://d3js.org) · ícones: [Lucide](https://lucide.dev) (ISC)
 

@@ -6,11 +6,10 @@ initDN();
 /* nome da cidade no idioma atual: em inglês usa o nome original (Rome, Florence, Lisbon) */
 const cityName = c => LANG === "en" && c[6] ? c[6] : c[0];
 const ccName = cc => { if (!cc) return null; try { return DN ? DN.of(cc) : cc; } catch (e) { return cc; } };
-const UF = { "01": "AC", "02": "AL", "03": "AP", "04": "AM", "05": "BA", "06": "CE", "07": "DF", "08": "ES", "11": "MS", "13": "MA", "14": "MT", "15": "MG", "16": "PA", "17": "PB", "18": "PR", "20": "PI", "21": "RJ", "22": "RN", "23": "RS", "24": "RO", "25": "RR", "26": "SC", "27": "SP", "28": "SE", "29": "GO", "30": "PE", "31": "TO" };
 let countries = [], landFC = null, CLBL = [];
 const readJSON = id => { try { return JSON.parse(document.getElementById(id).textContent); } catch (e) { return null; } };
 const NUM2A2 = readJSON("num-data") || {};
-const CDB = readJSON("cities-data") || [];   // [nome, país, uf, população, lat, lon, nomeOriginal?] em ordem de população
+const CDB = readJSON("cities-data") || [];   // [nome, país, uf, população, lat, lon, nomeOriginal ou 0 = município do IBGE] em ordem de população
 const CGRID = new Map();
 CDB.forEach((c, i) => { const k = Math.floor(c[4]) * 1000 + Math.floor(c[5]); let a = CGRID.get(k); if (!a) CGRID.set(k, a = []); a.push(i); });
 try {
@@ -29,14 +28,14 @@ try {
 /* bairros, ilhas e distritos pequenos perto de uma cidade bem maior contam como essa cidade
    (ex.: Giudecca e Lido → Veneza). Pequeno = menos de 100 mil habitantes e no máximo 1/3 da cidade grande;
    perto = dentro do "raio urbano" da cidade grande, que cresce com a população (até 12 km).
-   Cidades vizinhas grandes (Niterói, Guarulhos) continuam com o próprio nome. */
+   Cidades vizinhas grandes (Niterói, Guarulhos) e os municípios do Brasil (lista do IBGE) continuam com o próprio nome. */
 const urbanR = pop => Math.min(12, 1.1 * Math.pow(pop / 1000, .4));
 let PARENT = null;
 function cityParents() {
   if (PARENT) return PARENT;
   PARENT = new Int32Array(CDB.length).fill(-1);
   for (let i = 0; i < CDB.length; i++) {
-    const c = CDB[i], pop = c[3]; if (pop >= 1e5) continue;
+    const c = CDB[i], pop = c[3]; if (pop >= 1e5 || c[6] === 0) continue;
     const la = Math.floor(c[4]), lo = Math.floor(c[5]);
     let best = -1;
     for (let a = la - 1; a <= la + 1; a++) for (let b = lo - 1; b <= lo + 1; b++) {
@@ -55,12 +54,16 @@ function cityParents() {
 const CIDX = new Map(CDB.map((c, i) => [c, i]));
 function mainCity(c) { const p = cityParents()[CIDX.get(c)]; return p >= 0 ? CDB[p] : c; }
 function nearestCity(lat, lon) {
-  const la = Math.floor(lat), lo = Math.floor(lon); let best = null, bs = -1, bd = 0, near = null, nd = 1e9;
+  const la = Math.floor(lat), lo = Math.floor(lon); let best = null, bs = -1, bd = 0, near = null, nd = 1e9, mun = null, md = 1e9;
   for (let a = la - 1; a <= la + 1; a++) for (let b = lo - 1; b <= lo + 1; b++) {
     const arr = CGRID.get(a * 1000 + b); if (!arr) continue;
     for (const i of arr) { const c = CDB[i], d = hav(lat, lon, c[4], c[5]); if (d < nd) { nd = d; near = c; }
-      if (d < 25) { const s = c[3] / ((d + 2) * (d + 2)); if (s > bs) { bs = s; best = c; bd = d; } } }
+      if (d < 25) { const s = c[3] / ((d + 1) * (d + 1));   /* população dividida pela distância ao quadrado: perto da sede de uma cidade, ela vence a metrópole vizinha */ if (s > bs) { bs = s; best = c; bd = d; }
+        if (c[6] === 0 && d < md) { md = d; mun = c; } } }
   }
+  /* no Brasil, a sede de município mais perto vence, a não ser que a cidade vizinha pese bem mais (3×):
+     a Vila de Ilhabela fica em Ilhabela, e não em São Sebastião, do outro lado do canal */
+  if (mun && best !== mun && bs <= 3 * mun[3] / ((md + 1) * (md + 1))) { best = mun; bd = md; }
   if (best) { const m = mainCity(best); return m === best ? { c: best, d: bd } : { c: m, d: hav(lat, lon, m[4], m[5]) }; }
   if (!near) return null;
   const m = mainCity(near); return { c: m, d: m === near ? nd : hav(lat, lon, m[4], m[5]) };
@@ -72,7 +75,7 @@ function placeOf(lat, lon) {
   const n = nearestCity(lat, lon);
   let cc = n && n.d < 150 ? n.c[1] : null;
   if (!cc && typeof d3 !== "undefined") for (const f of countries) if (d3.geoContains(f, [lon, lat])) { cc = f.a2; break; }
-  const country = ccName(cc), uf = cc === "BR" && n ? UF[n.c[2]] : null;
+  const country = ccName(cc), uf = cc === "BR" && n ? n.c[2] || null : null;
   const tail = uf ? ", " + uf : country ? ", " + country : "";
   let city = null, label;
   if (n && n.d < 25) { city = cityName(n.c); label = city + tail; }
