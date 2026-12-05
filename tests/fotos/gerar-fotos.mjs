@@ -62,7 +62,7 @@ export function mov(quando, dur = 2.5) {
 }
 
 /* ---------- conjunto de fotos ---------- */
-const CASA = [-22.9246, -45.4613], ROMA = [41.8902, 12.4922], GIUDECCA = [45.4245, 12.3205];
+const CASA = [-22.9246, -45.4613], ROMA = [41.8902, 12.4922], GIUDECCA = [45.4245, 12.3205], LIDO = [45.4185, 12.37];
 export const FOTOS = [
   // em casa (Pindamonhangaba), 2024
   ...[["2024-02-10T09:10:00", 1], ["2024-02-10T15:30:00", 2], ["2024-05-04T11:00:00", 3], ["2024-08-17T18:20:00", 4], ["2024-11-02T10:05:00", 5], ["2025-01-12T16:45:00", 6]]
@@ -72,6 +72,7 @@ export const FOTOS = [
     .map(([d, s]) => ({ arq: `Viagem/roma/IMG_${d.slice(0, 10).replace(/-/g, "")}_${s}.jpg`, seed: s, data: d, gps: ROMA })),
   // ilha da Giudecca, em Veneza: o nome do lugar deve ser Veneza
   { arq: "Viagem/roma/IMG_20250313_veneza.jpg", seed: 17, data: "2025-03-13T10:30:00", gps: GIUDECCA },
+  { arq: "Viagem/roma/IMG_20250313_lido.jpg", seed: 18, data: "2025-03-13T15:10:00", gps: LIDO },
   // print sem EXIF: a data sai do nome
   { arq: "Viagem/prints/Screenshot_20230105_101500.jpg", seed: 21 },
   // cópia idêntica de uma foto, em outra pasta e com outra data de modificação

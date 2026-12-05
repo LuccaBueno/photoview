@@ -77,7 +77,8 @@ class GeoMap {
       place(c.lat, c.lon, c.name, "ct");
     }
     const thr = POPTHR[Math.min(POPTHR.length - 1, Math.max(0, z))] || 0; let n = 0;
-    for (const c of CDB) { if (c[3] < thr || n > (this.mini ? 30 : 110)) break; if (named.has(c[0]) || !b.contains([c[4], c[5]])) continue; if (place(c[4], c[5], c[0], "city")) n++; }
+    const par = cityParents();   /* bairros de cidades grandes não viram rótulo de cidade */
+    for (let i = 0; i < CDB.length; i++) { const c = CDB[i]; if (c[3] < thr || n > (this.mini ? 30 : 110)) break; if (par[i] >= 0 || named.has(c[0]) || !b.contains([c[4], c[5]])) continue; if (place(c[4], c[5], c[0], "city")) n++; }
   }
   fit(locs, opt = {}) {
     const lls = locs.map(l => [l.lat, l.lon]);

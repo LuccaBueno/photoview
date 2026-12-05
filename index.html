@@ -1847,6 +1847,34 @@ try {
   }).filter(c => c.name && isFinite(c.lat));
 } catch (e) { console.warn("Mapa simples indisponível", e); }
 
+/* bairros, ilhas e distritos pequenos perto de uma cidade bem maior contam como essa cidade
+   (ex.: Giudecca e Lido → Veneza). Pequeno = menos de 100 mil habitantes e no máximo 1/3 da cidade grande;
+   perto = dentro do "raio urbano" da cidade grande, que cresce com a população (até 12 km).
+   Cidades vizinhas grandes (Niterói, Guarulhos) continuam com o próprio nome. */
+const urbanR = pop => Math.min(12, 1.1 * Math.pow(pop / 1000, .4));
+let PARENT = null;
+function cityParents() {
+  if (PARENT) return PARENT;
+  PARENT = new Int32Array(CDB.length).fill(-1);
+  for (let i = 0; i < CDB.length; i++) {
+    const c = CDB[i], pop = c[3]; if (pop >= 1e5) continue;
+    const la = Math.floor(c[4]), lo = Math.floor(c[5]);
+    let best = -1;
+    for (let a = la - 1; a <= la + 1; a++) for (let b = lo - 1; b <= lo + 1; b++) {
+      const arr = CGRID.get(a * 1000 + b); if (!arr) continue;
+      for (const j of arr) {   /* a lista de cada quadrado está em ordem de população */
+        const o = CDB[j]; if (o[3] < pop * 3) break;
+        if ((best < 0 || o[3] > CDB[best][3]) && hav(c[4], c[5], o[4], o[5]) <= urbanR(o[3])) best = j;
+      }
+    }
+    PARENT[i] = best;
+  }
+  /* cadeias (distrito → cidade média → metrópole): vai até a cidade principal */
+  for (let i = 0; i < CDB.length; i++) { let p = PARENT[i], g = 0; while (p >= 0 && PARENT[p] >= 0 && g++ < 5) p = PARENT[p]; PARENT[i] = p; }
+  return PARENT;
+}
+const CIDX = new Map(CDB.map((c, i) => [c, i]));
+function mainCity(c) { const p = cityParents()[CIDX.get(c)]; return p >= 0 ? CDB[p] : c; }
 function nearestCity(lat, lon) {
   const la = Math.floor(lat), lo = Math.floor(lon); let best = null, bs = -1, bd = 0, near = null, nd = 1e9;
   for (let a = la - 1; a <= la + 1; a++) for (let b = lo - 1; b <= lo + 1; b++) {
@@ -1854,8 +1882,9 @@ function nearestCity(lat, lon) {
     for (const i of arr) { const c = CDB[i], d = hav(lat, lon, c[4], c[5]); if (d < nd) { nd = d; near = c; }
       if (d < 25) { const s = c[3] / ((d + 2) * (d + 2)); if (s > bs) { bs = s; best = c; bd = d; } } }
   }
-  if (best) return { c: best, d: bd };
-  return near ? { c: near, d: nd } : null;
+  if (best) { const m = mainCity(best); return m === best ? { c: best, d: bd } : { c: m, d: hav(lat, lon, m[4], m[5]) }; }
+  if (!near) return null;
+  const m = mainCity(near); return { c: m, d: m === near ? nd : hav(lat, lon, m[4], m[5]) };
 }
 const placeCache = new Map();
 function placeOf(lat, lon) {
@@ -2995,7 +3024,8 @@ class GeoMap {
       place(c.lat, c.lon, c.name, "ct");
     }
     const thr = POPTHR[Math.min(POPTHR.length - 1, Math.max(0, z))] || 0; let n = 0;
-    for (const c of CDB) { if (c[3] < thr || n > (this.mini ? 30 : 110)) break; if (named.has(c[0]) || !b.contains([c[4], c[5]])) continue; if (place(c[4], c[5], c[0], "city")) n++; }
+    const par = cityParents();   /* bairros de cidades grandes não viram rótulo de cidade */
+    for (let i = 0; i < CDB.length; i++) { const c = CDB[i]; if (c[3] < thr || n > (this.mini ? 30 : 110)) break; if (par[i] >= 0 || named.has(c[0]) || !b.contains([c[4], c[5]])) continue; if (place(c[4], c[5], c[0], "city")) n++; }
   }
   fit(locs, opt = {}) {
     const lls = locs.map(l => [l.lat, l.lon]);

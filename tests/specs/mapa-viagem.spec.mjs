@@ -66,6 +66,8 @@ test("mini mapa da viagem no estilo Simples não aproxima além do nível 8", as
   await page.selectOption("#pSpeed", "350");
   await page.click("#pPlay");
   for (let i = 0; i < 6; i++) { await page.waitForTimeout(400); expect(await page.evaluate(() => Trip.gm.map.getZoom())).toBeLessThanOrEqual(8); }
+  await page.evaluate(() => { Trip.stop(); Trip.gm.map.stop(); });
+  await page.waitForTimeout(1500);
   await page.evaluate(() => { Trip.gm.map.setView([41.9, 12.5], 15, { animate: false }); });
   expect(await page.evaluate(() => Trip.gm.map.getZoom())).toBe(8);
   // outro estilo: volta a aproximar normalmente

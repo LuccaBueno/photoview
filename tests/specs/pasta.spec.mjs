@@ -5,15 +5,15 @@ import { abrir, abrirPasta, pasta, semErros, toast } from "./ajuda.mjs";
 
 test("lê data e GPS do EXIF, data do nome e encontra a viagem", async ({ page }) => {
   const erros = await abrir(page);
-  await abrirPasta(page, pasta("Viagem"), 14);
-  await expect(toast(page)).toContainText("14 arquivos lidos");
+  await abrirPasta(page, pasta("Viagem"), 15);
+  await expect(toast(page)).toContainText("15 arquivos lidos");
   const r = await page.evaluate(() => {
     const by = n => state.photos.find(p => p.name === n);
     const a = by("IMG_20250310_11.jpg"), s = by("Screenshot_20230105_101500.jpg");
     return { n: state.photos.length, src: a.dateSource, quando: a.date.toISOString(), lugar: a.place.label, cam: camName(a),
       print: [s.dateSource, s.date.getFullYear(), s.date.getMonth(), s.date.getHours()], viagens: state.trips.map(t => t.name) };
   });
-  expect(r.n).toBe(14);
+  expect(r.n).toBe(15);
   expect(r.src).toBe("EXIF da câmera");
   expect(r.quando).toBe("2025-03-10T13:00:00.000Z");
   expect(r.lugar).toBe("Roma, Itália");
@@ -25,7 +25,7 @@ test("lê data e GPS do EXIF, data do nome e encontra a viagem", async ({ page }
 
 test("visualizador mostra os dados da foto", async ({ page }) => {
   await abrir(page);
-  await abrirPasta(page, pasta("Viagem"), 14);
+  await abrirPasta(page, pasta("Viagem"), 15);
   await page.click("#timeline .tile >> nth=0");
   await expect(page.locator("#lb")).toBeVisible();
   await expect(page.locator("#lbMeta")).toContainText("Data vinda de");
@@ -39,11 +39,11 @@ test("visualizador mostra os dados da foto", async ({ page }) => {
 
 test("baixar lista em CSV", async ({ page }) => {
   await abrir(page);
-  await abrirPasta(page, pasta("Viagem"), 14);
+  await abrirPasta(page, pasta("Viagem"), 15);
   await page.click("#btnMore");
   const [down] = await Promise.all([page.waitForEvent("download"), page.click("#btnCsv")]);
   const txt = fs.readFileSync(await down.path(), "utf8");
   expect(txt.split("\r\n")[0]).toContain('"Arquivo";"Data";"Local"');
   expect(txt).toContain("IMG_20250310_11.jpg");
-  expect(txt.trim().split("\r\n")).toHaveLength(15);
+  expect(txt.trim().split("\r\n")).toHaveLength(16);
 });
