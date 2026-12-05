@@ -51,6 +51,9 @@ Done: PhotoView shows up in the Start menu (Launchpad on a Mac) and on the deskt
 <p align="center">
   <img src="assets/tela-linha.png" width="49%" alt="Timeline by month">
   <img src="assets/tela-viagem.png" width="49%" alt="Time travel with map">
+  <img src="assets/tela-visualizador.png" width="32%" alt="Photo viewer with mini map and details">
+  <img src="assets/tela-retrospectiva.png" width="32%" alt="Year in review">
+  <img src="assets/tela-revisar.png" width="32%" alt="Review: similar, blurry or dark photos">
 </p>
 
 ## What it does

@@ -49,6 +49,9 @@ Pronto: o PhotoView aparece no menu Iniciar (no Mac, no Launchpad) e na área de
 <p align="center">
   <img src="assets/tela-linha.png" width="49%" alt="Linha do tempo por meses">
   <img src="assets/tela-viagem.png" width="49%" alt="Viagem no tempo com mapa">
+  <img src="assets/tela-visualizador.png" width="32%" alt="Visualizador com mini mapa e detalhes">
+  <img src="assets/tela-retrospectiva.png" width="32%" alt="Retrospectiva do ano">
+  <img src="assets/tela-revisar.png" width="32%" alt="Revisar: fotos parecidas, borradas ou escuras">
 </p>
 
 ## O que ele faz
