@@ -2920,7 +2920,7 @@ function afterEdit(msg) { derive(); renderAll(); updSel(); toast(msg); }
 /* ---------- mapas (Leaflet) ---------- */
 const CFG_KEY = "pv-mapa";
 const CFG_DEF = { style: "tema", mode: "agrupar", color: "ano", est: true, trail: false, labels: true, paises: true, miniaturas: true };
-const THUMB_Z = 14, THUMB_MAX = 400;
+const THUMB_Z = 14, THUMB_MAX = 400, MINI_SIMPLES_Z = 8;
 const MapCfg = Object.assign({}, CFG_DEF, LS.get(CFG_KEY, {}));
 /* mapas online da Esri: não pedem chave. Claro e Escuro têm os nomes numa camada separada, ligada pela opção "Nomes de países e cidades" */
 const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/", esriT = s => ESRI + s + "/MapServer/tile/{z}/{y}/{x}";
@@ -2961,6 +2961,8 @@ class GeoMap {
     if (TILE[key] && TILE[key].follow) key = Theme.dark() ? "escuro" : "claro";
     if (!TILE[key]) key = "ruas";
     this.key = key;
+    /* mapas pequenos no estilo Simples: sem ruas nem detalhes, aproximar demais só mostra um borrão */
+    if (this.mini) { this.map.setMaxZoom(key === "simples" ? MINI_SIMPLES_Z : 19); if (this.map.getZoom() > this.map.getMaxZoom()) this.map.setZoom(this.map.getMaxZoom(), { animate: false }); }
     if (key === "simples") {
       if (landFC) this.countries = L.geoJSON(landFC, { pane: "base", renderer: this.baseCanvas, interactive: false, style: () => this.cstyle() }).addTo(this.map);
     } else {

@@ -58,3 +58,18 @@ test("neste dia e números", async ({ page }) => {
   await expect(page.locator("#odList .ago")).toHaveCount(2);   // 2026 (Roma) e 2020 (Paraty)
   semErros(erros);
 });
+
+test("mini mapa da viagem no estilo Simples não aproxima além do nível 8", async ({ page }) => {
+  const erros = await abrir(page, { aba: "viagem", prefs: { "pv-mapa": { style: "simples" } } });
+  await expect.poll(() => page.evaluate(() => Trip.gm && Trip.gm.key)).toBe("simples");
+  expect(await page.evaluate(() => Trip.gm.map.getMaxZoom())).toBe(8);
+  await page.selectOption("#pSpeed", "350");
+  await page.click("#pPlay");
+  for (let i = 0; i < 6; i++) { await page.waitForTimeout(400); expect(await page.evaluate(() => Trip.gm.map.getZoom())).toBeLessThanOrEqual(8); }
+  await page.evaluate(() => { Trip.gm.map.setView([41.9, 12.5], 15, { animate: false }); });
+  expect(await page.evaluate(() => Trip.gm.map.getZoom())).toBe(8);
+  // outro estilo: volta a aproximar normalmente
+  await page.evaluate(() => { MapCfg.style = "claro"; MapView.applyCfg(true); });
+  expect(await page.evaluate(() => Trip.gm.map.getMaxZoom())).toBe(19);
+  semErros(erros);
+});
