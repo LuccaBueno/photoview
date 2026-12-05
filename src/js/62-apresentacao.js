@@ -21,7 +21,7 @@ const Show = {
     const p = this.list[this.i], L0 = this.list;
     await getFile(p);
     if (L0 !== this.list || this.list[this.i] !== p || $("#show").hidden) return;
-    const src = fullSrc(p) || p.thumb, back = this.front === "shA" ? "shB" : "shA", bi = $("#" + back), fi = $("#" + this.front);
+    const src = (await displaySrc(p)) || p.thumb, back = this.front === "shA" ? "shB" : "shA", bi = $("#" + back), fi = $("#" + this.front);
     bi.style.setProperty("--dur", (this.delay() + 1500) / 1000 + "s");
     if (src) { bi.src = src; try { await bi.decode(); } catch (e) {} }
     if (L0 !== this.list || this.list[this.i] !== p || $("#show").hidden) return;
@@ -30,7 +30,7 @@ const Show = {
     const l = loc(p);
     $("#shStamp").textContent = stamp(p.date);
     $("#shCap").textContent = `${cap(fLong.format(p.date))}${l ? " · " + l.place.label : ""} · ${this.i + 1} de ${n}`;
-    const nx = this.list[(this.i + 1) % n]; if (nx) getFile(nx);
+    const nx = this.list[(this.i + 1) % n]; if (nx) getFile(nx).then(() => { if (isHeic(nx)) Heic.url(nx).catch(() => {}); });
     if (this.playing) this.timer = setTimeout(() => this.go(1), this.delay());
   },
   toggle() {

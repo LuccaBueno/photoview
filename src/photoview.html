@@ -556,6 +556,7 @@ main{margin-left:var(--rail);padding:0 max(var(--pad),env(safe-area-inset-right,
 .lb .nav .btn{justify-content:flex-start}
 .lb #lbFav[aria-pressed="true"] svg.i{fill:currentColor}
 .lb .close{position:absolute;left:16px;top:14px;z-index:2}
+.lbnote{position:absolute;left:50%;top:18px;transform:translateX(-50%);z-index:2;padding:6px 14px;border-radius:999px;background:var(--pop);border:1px solid var(--line-2);box-shadow:var(--sh-2);font-size:var(--t-sm);color:var(--text-2);animation:fade .2s}
 .lb .arrow{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:color-mix(in srgb,var(--pop) 80%,transparent);color:var(--text);display:grid;place-items:center;z-index:2;box-shadow:var(--sh-1);backdrop-filter:blur(6px);transition:background-color .15s}
 .lb .arrow:hover{background:var(--pop)}
 .lb .arrow svg.i{width:24px;height:24px}
@@ -964,6 +965,7 @@ body.selecting .toasts{bottom:calc(150px + var(--nav) + env(safe-area-inset-bott
     <img id="lbImg" alt="">
     <video id="lbVid" controls playsinline hidden></video>
     <span class="stamp" id="lbStamp"></span>
+    <span class="lbnote" id="lbNote" role="status" hidden></span>
     <button class="arrow l" type="button" id="lbPrev" aria-label="Anterior" title="Anterior (←)"><i data-ic="chevron-left"></i></button>
     <button class="arrow r" type="button" id="lbNext" aria-label="Próxima" title="Próxima (→)"><i data-ic="chevron-right"></i></button>
   </div>

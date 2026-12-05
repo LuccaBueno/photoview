@@ -61,7 +61,7 @@ def build():
     write("dist/PhotoView.html", offline)
 
     # service worker: guarda as bibliotecas da página; a versão muda sempre que algo muda
-    libs = sorted(set(re.findall(r'<script src="(https://[^"]+)"', html)))
+    libs = sorted(set(re.findall(r'<script src="(https://[^"]+)"', html)) | set(re.findall(r'const \w+_LIB = "(https://[^"]+)"', html)))
     sw_src, manifest = read("src/sw.js"), read("src/manifest.webmanifest")
     json.loads(manifest)
     version = hashlib.sha256((site + sw_src + manifest).encode("utf-8")).hexdigest()[:12]

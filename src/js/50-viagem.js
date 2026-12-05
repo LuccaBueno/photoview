@@ -81,7 +81,8 @@ const Trip = {
     $("#stCap").textContent = (p.video ? "▶ vídeo " + fmtDur(p.dur) + " · " : "") + p.name;
     if (!p.thumb && p.needThumb) ThumbQ.push(p.id);
     if (!p.file && p.fh && !p.video) { await getFile(p); if (this.L !== L0 || L0[this.i] !== p) return; }
-    const src = p.video ? p.thumb : fullSrc(p);
+    const src = p.video ? p.thumb : await displaySrc(p);
+    if (this.L !== L0 || L0[this.i] !== p) return;
     const back = this.front === "stA" ? "stB" : "stA", bi = $("#" + back), fi = $("#" + this.front);
     if (src) { bi.src = src; try { await bi.decode(); } catch (e) {} } else bi.removeAttribute("src");
     if (this.L !== L0 || L0[this.i] !== p) return;
@@ -117,5 +118,5 @@ const Trip = {
   customFrom(ps) { this.customIds = new Set(ps.map(p => p.id)); this.scope = "pick"; this.i = 0; go("viagem"); },
   playTrip(i) { this.scope = "trip:" + i; this.i = 0; go("viagem"); }
 };
-function isKept(u) { return state.photos.some(p => p.thumb === u || p.full === u); }
+function isKept(u) { return Heic.kept(u) || state.photos.some(p => p.thumb === u || p.full === u); }
 function fullSrc(p) { if (p.sample) return p.full; if (p.file && p.viewable && !p.video) return URL.createObjectURL(p.file); return p.thumb; }

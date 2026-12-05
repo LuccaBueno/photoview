@@ -183,6 +183,8 @@ async function makeThumb(file) {
     return { thumb: URL.createObjectURL(blob), blob, viewable: true, w: img.naturalWidth, h: img.naturalHeight };
   } catch (e) {
     try { const t = await exifr.thumbnailUrl(file); if (t) return { thumb: t, viewable: false }; } catch (_) {}
+    /* HEIC sem miniatura embutida: converte só quando a miniatura aparece na tela */
+    if (/\.(heic|heif)$/i.test(file.name)) { try { return await heicThumb(file); } catch (_) {} }
     return { thumb: null, viewable: false };
   } finally { URL.revokeObjectURL(url); }
 }

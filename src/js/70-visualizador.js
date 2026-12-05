@@ -9,11 +9,26 @@ const LB = {
     const v = $("#lbVid"); v.pause(); v.removeAttribute("src"); v.load(); if (this.vurl) URL.revokeObjectURL(this.vurl); this.vurl = null;
   },
   show() {
-    const p = this.list[this.i]; if (!p) return; this.rel();
+    const p = this.list[this.i]; if (!p) return; this.rel(); $("#lbNote").hidden = true;
     if (!p.file && p.fh) getFile(p).then(f => { if (f && !$("#lb").hidden && this.list[this.i] === p) this.show(); });
     const img = $("#lbImg"), vid = $("#lbVid");
     if (p.video && p.file) { img.hidden = true; vid.hidden = false; this.vurl = URL.createObjectURL(p.file); vid.src = this.vurl; vid.poster = p.thumb || ""; }
-    else { vid.hidden = true; img.hidden = false; this.url = fullSrc(p); img.src = this.url || ""; img.alt = p.name; }
+    else {
+      vid.hidden = true; img.hidden = false; img.alt = p.name;
+      if (isHeic(p) && (p.file || p.fh)) {
+        /* HEIC: mostra a miniatura na hora e troca pela foto em tamanho real quando a conversão termina */
+        img.src = p.thumb || ""; $("#lbNote").hidden = false; $("#lbNote").textContent = "Convertendo foto HEIC…";
+        displaySrc(p).then(u => {
+          if ($("#lb").hidden || this.list[this.i] !== p) return;
+          $("#lbNote").hidden = true;
+          if (u) { this.url = u; img.src = u; }
+          if (p.heicFail) this.meta(p);
+        });
+      } else { this.url = fullSrc(p); img.src = this.url || ""; }
+    }
+    this.meta(p);
+  },
+  meta(p) {
     $("#lbStamp").textContent = stamp(p.date);
     $("#lbPos").textContent = `${this.i + 1} de ${this.list.length}`;
     $("#lbTitle").textContent = cap(fLong.format(p.date));
@@ -33,7 +48,8 @@ const LB = {
       ["Câmera", esc([p.make, p.model].filter(Boolean).join(" ") || "—")], p.lens ? ["Lente", esc(p.lens)] : null, expo ? ["Exposição", esc(expo)] : null,
       ["Arquivo", `<code>${esc(p.path)}</code>`], ["Tamanho", (p.size ? fmtSize(p.size) : "") + (p.w ? ` · ${p.w}×${p.h}` : "")],
       p.copies && p.copies.length ? [`Cópias (${p.copies.length})`, p.copies.map(c => `<code>${esc(c.path)}</code>`).join("")] : null,
-      !p.video && p.viewable === false ? ["Aviso", "Seu navegador não abre este formato (ex.: HEIC); mostrando a miniatura embutida."] : null
+      p.heicFail ? ["Aviso", "Não foi possível converter esta foto HEIC (verifique a internet na primeira vez); mostrando a miniatura."]
+        : !p.video && !isHeic(p) && p.viewable === false ? ["Aviso", "Seu navegador não abre este formato (ex.: DNG ou TIFF); mostrando a miniatura embutida."] : null
     ].filter(Boolean);
     $("#lbMeta").innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join("");
     $("#lbMap").hidden = !l;

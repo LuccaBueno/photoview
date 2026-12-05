@@ -88,6 +88,9 @@ export const FOTOS = [
   { arq: "Takeout/Google Fotos/Paris/Foto_do_grupo_de_amigos_na_praia_de_domingo_a_tarde.jpg", seed: 34 },
   { arq: "Takeout/Google Fotos/Paris/Foto_do_grupo_de_amigos_na_praia_de_domingo_a_t.json", json: tk("Foto_do_grupo_de_amigos_na_praia_de_domingo_a_tarde.jpg", "2019-06-18T12:00:00Z", [43.2965, 5.3698, 0]) },
   { arq: "Takeout/Google Fotos/Paris/metadados.json", json: { title: "Paris", description: "" } },
+  // HEIC: só o cabeçalho (o teste troca a biblioteca de conversão por uma de mentira)
+  { arq: "HEIC/IMG_20240301_101010.HEIC", heic: true },
+  { arq: "HEIC/IMG_20240302_111111.HEIC", heic: true },
   // cópia idêntica de uma foto, em outra pasta e com outra data de modificação
   { arq: "Copias/IMG_20250310_11.jpg", copia: "Viagem/roma/IMG_20250310_11.jpg", mtime: "2020-01-01T12:00:00" },
 ];
@@ -98,6 +101,7 @@ export function gerar(dir = SAIDA) {
     const out = path.join(dir, f.arq); fs.mkdirSync(path.dirname(out), { recursive: true });
     if (f.mov) { fs.writeFileSync(out, mov(new Date(f.data + "-03:00"), f.dur)); continue; }
     if (f.json) { fs.writeFileSync(out, JSON.stringify(f.json, null, 2)); continue; }
+    if (f.heic) { fs.writeFileSync(out, Buffer.from("00000018667479706865696300000000686569636d696631" + "0000001066726565" + "00".repeat(8), "hex")); continue; }
     if (f.copia) fs.copyFileSync(path.join(dir, f.copia), out);
     else fs.writeFileSync(out, jpg({ seed: f.seed, data: f.data && new Date(f.data), lat: f.gps && f.gps[0], lon: f.gps && f.gps[1], ...(f.op || {}) }));
     if (f.mtime) fs.utimesSync(out, new Date(f.mtime), new Date(f.mtime));
