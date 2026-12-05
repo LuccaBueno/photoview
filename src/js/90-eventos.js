@@ -97,7 +97,8 @@ $("#adjReset").onclick = () => {
   afterEdit("Datas originais restauradas.");
 };
 document.addEventListener("click", e => {
-  const tr = e.target.closest("[data-trip]"); if (tr) { Trip.playTrip(+tr.dataset.trip); return; }
+  const tr = e.target.closest("[data-trip]"); if (tr) { Retro.close(); Trip.playTrip(+tr.dataset.trip); return; }
+  const ry = e.target.closest("[data-retro]"); if (ry) { Retro.open(+ry.dataset.retro); return; }
   const gy = e.target.closest("[data-goto-year]"); if (gy) { setGroup("mes"); scrollToEl("y" + gy.dataset.gotoYear); return; }
   const gm = e.target.closest("[data-goto]"); if (gm) { const [y, m] = gm.dataset.goto.split("-"); setGroup("dia"); scrollToEl(`m${y}-${m}`); return; }
   const sg = e.target.closest("[data-selgroup]");
@@ -125,6 +126,7 @@ document.addEventListener("keydown", e => {
   if (Menu.key(e)) return;
   if (!$("#show").hidden) { if (e.key === "Escape") Show.exit(); else if (e.key === "ArrowLeft") Show.go(-1); else if (e.key === "ArrowRight") Show.go(1); else if (e.key === " ") { e.preventDefault(); Show.toggle(); } Show.ui(false); return; }
   if (!$("#albMenu").hidden && e.key === "Escape") { AlbMenu.close(); return; }
+  if (!$("#retro").hidden && $("#lb").hidden) { if (e.key === "Escape") Retro.close(); return; }
   if (!$("#lb").hidden) { if (e.key === "Escape") LB.close(); else if (e.key === "ArrowLeft") LB.step(-1); else if (e.key === "ArrowRight") LB.step(1); else if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey) LB.toggleFav(); else if ((e.key === "l" || e.key === "L") && !e.ctrlKey && !e.metaKey) LB.playLive();
     else if ((e.key === "i" || e.key === "I") && !e.ctrlKey && !e.metaKey) LB.panel();
     else if (e.key === "+" || e.key === "=") Zoom.by(1.6); else if (e.key === "-" || e.key === "_") Zoom.by(1 / 1.6); else if (e.key === "0") Zoom.reset(true);
@@ -165,6 +167,11 @@ $("#lbShow").onclick = () => { const p = LB.list[LB.i], list = LB.list; Show.sta
 $("#btnShow").onclick = () => Show.start(state.V);
 $("#btnCsv").onclick = () => exportCSV();
 $("#rvCsv").onclick = () => Review.csv();
+$("#btnRetro").onclick = () => Retro.open();
+$("#rtClose").onclick = () => Retro.close();
+$("#rtPng").onclick = () => Retro.png();
+$("#rtYear").onchange = e => { Retro.year = +e.target.value; Retro.render(); };
+$("#pRec").onclick = () => TripVideo.toggle();
 $("#rvBody").addEventListener("click", e => {
   const m = e.target.closest("[data-rv-more]"); if (m) { Review.more[m.dataset.rvMore] = true; Review.render(); return; }
   const f = e.target.closest("[data-rv-fav]"); if (f) Review.favBest(+f.dataset.rvFav);

@@ -595,6 +595,28 @@ main{margin-left:var(--rail);padding:0 max(var(--pad),env(safe-area-inset-right,
 .tile.best{box-shadow:0 0 0 3px var(--accent)}
 .tile .bestb{position:absolute;left:6px;top:6px;height:20px;padding:0 7px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:11px;font-weight:700;display:inline-flex;align-items:center}
 
+/* retrospectiva */
+.retro{position:fixed;inset:0;z-index:1900;background:var(--bg);overflow:auto;overscroll-behavior:contain;animation:fade .2s ease-out}
+.rtbar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.rtbar b{font-size:var(--t-lg);font-weight:600}
+.rtbar .sp{margin-left:auto}
+.rtpage{max-width:1080px;margin:0 auto;padding:20px 20px 60px;display:grid;gap:18px}
+.rthero{position:relative;min-height:300px;border-radius:var(--r-lg);overflow:hidden;background:linear-gradient(135deg,#0d1b33,#1f4f9d);display:flex;align-items:flex-end;color:#fff}
+.rthero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.rthero::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(8,14,26,.92),rgba(8,14,26,.35) 55%,rgba(8,14,26,.1))}
+.rtht{position:relative;z-index:1;padding:28px 30px}
+.rtht .eyebrow{color:#ff9a5c;letter-spacing:.12em;text-transform:uppercase}
+.rtht h2{font-size:clamp(56px,10vw,104px);line-height:1;letter-spacing:-.03em;font-weight:700;font-variant-numeric:tabular-nums}
+.rtht p{margin:8px 0 0;font-size:var(--t-lg);color:#d6dbe4}
+.rtsec h3{font-size:var(--t-lg);margin-bottom:12px}
+.rtbest{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.rtbest .tile{aspect-ratio:1;border-radius:var(--r-md)}
+.rtbest .tile:first-child{grid-column:span 2;grid-row:span 2}
+.rtcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.rtnote,.rtfoot{display:flex;gap:8px;align-items:center}
+.rtnote svg.i,.rtfoot svg.i{width:15px;height:15px}
+#pRec.rec{background:var(--stamp);color:#fff}
+
 /* favoritos e álbuns */
 .acard{display:flex;flex-direction:column;gap:8px}
 .acard .open{border:0;background:none;padding:0;cursor:pointer;text-align:left;display:flex;flex-direction:column;width:100%;color:inherit;border-radius:var(--r-md)}
@@ -709,6 +731,9 @@ body.selecting .toasts{bottom:calc(150px + var(--nav) + env(safe-area-inset-bott
   .kpi{padding:12px}
   .kpi b{font-size:21px}
   .kpi span{font-size:var(--t-xs)}
+  .rtbest{grid-template-columns:repeat(3,1fr)}
+  .rthero{min-height:220px}
+  .rtht{padding:20px}
   .rvk{padding:12px}
   .rvk b{font-size:21px}
   .rvk span{font-size:var(--t-xs)}
@@ -945,6 +970,7 @@ body.selecting .toasts{bottom:calc(150px + var(--nav) + env(safe-area-inset-bott
           <option value="3500">Devagar</option><option value="2000" selected>Normal</option><option value="900">Rápido</option><option value="350">Turbo</option>
         </select>
         <span class="count" id="pCount"></span>
+        <button class="btn" type="button" id="pRec" aria-pressed="false" title="Grava esta reprodução como vídeo (WebM), com as fotos, as datas e o caminho no mapa"></button>
       </div>
     </div>
   </section>
@@ -967,7 +993,7 @@ body.selecting .toasts{bottom:calc(150px + var(--nav) + env(safe-area-inset-bott
   </section>
 
   <section class="view" id="view-numeros" role="tabpanel" aria-labelledby="tab-numeros" hidden>
-    <div class="phead"><h2>Números</h2></div>
+    <div class="phead"><h2>Números</h2><button class="btn primary sp" type="button" id="btnRetro"><i data-ic="sparkles"></i>Retrospectiva do ano</button></div>
     <div id="stats"></div>
   </section>
 
@@ -1048,6 +1074,16 @@ body.selecting .toasts{bottom:calc(150px + var(--nav) + env(safe-area-inset-bott
   </div>
   <input type="file" id="audioInput" accept="audio/*,.mp3,.m4a,.aac,.ogg,.oga,.opus,.wav,.flac" multiple hidden>
   <audio id="shAudio" preload="auto"></audio>
+</div>
+<div class="retro" id="retro" hidden role="dialog" aria-modal="true" aria-label="Retrospectiva do ano">
+  <div class="rtbar">
+    <b>Retrospectiva de</b>
+    <select class="btn mini" id="rtYear" aria-label="Ano"></select>
+    <span class="sp"></span>
+    <button class="btn primary mini" type="button" id="rtPng" title="Salva um pôster da retrospectiva como imagem PNG"><i data-ic="image-down"></i>Salvar imagem (PNG)</button>
+    <button class="btn ghost mini" type="button" id="rtClose" title="Fechar (Esc)"><i data-ic="x"></i>Fechar</button>
+  </div>
+  <div class="rtpage" id="rtPage"></div>
 </div>
 <div class="popmenu" id="albMenu" hidden role="menu"></div>
 <dialog class="dlg" id="dlg"><form method="dialog"><h3 id="dlgT"></h3><p class="muted" id="dlgP"></p><input type="text" id="dlgIn" maxlength="80" autocomplete="off">

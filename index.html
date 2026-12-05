@@ -1274,6 +1274,28 @@ main{margin-left:var(--rail);padding:0 max(var(--pad),env(safe-area-inset-right,
 .tile.best{box-shadow:0 0 0 3px var(--accent)}
 .tile .bestb{position:absolute;left:6px;top:6px;height:20px;padding:0 7px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:11px;font-weight:700;display:inline-flex;align-items:center}
 
+/* retrospectiva */
+.retro{position:fixed;inset:0;z-index:1900;background:var(--bg);overflow:auto;overscroll-behavior:contain;animation:fade .2s ease-out}
+.rtbar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.rtbar b{font-size:var(--t-lg);font-weight:600}
+.rtbar .sp{margin-left:auto}
+.rtpage{max-width:1080px;margin:0 auto;padding:20px 20px 60px;display:grid;gap:18px}
+.rthero{position:relative;min-height:300px;border-radius:var(--r-lg);overflow:hidden;background:linear-gradient(135deg,#0d1b33,#1f4f9d);display:flex;align-items:flex-end;color:#fff}
+.rthero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.rthero::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(8,14,26,.92),rgba(8,14,26,.35) 55%,rgba(8,14,26,.1))}
+.rtht{position:relative;z-index:1;padding:28px 30px}
+.rtht .eyebrow{color:#ff9a5c;letter-spacing:.12em;text-transform:uppercase}
+.rtht h2{font-size:clamp(56px,10vw,104px);line-height:1;letter-spacing:-.03em;font-weight:700;font-variant-numeric:tabular-nums}
+.rtht p{margin:8px 0 0;font-size:var(--t-lg);color:#d6dbe4}
+.rtsec h3{font-size:var(--t-lg);margin-bottom:12px}
+.rtbest{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.rtbest .tile{aspect-ratio:1;border-radius:var(--r-md)}
+.rtbest .tile:first-child{grid-column:span 2;grid-row:span 2}
+.rtcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.rtnote,.rtfoot{display:flex;gap:8px;align-items:center}
+.rtnote svg.i,.rtfoot svg.i{width:15px;height:15px}
+#pRec.rec{background:var(--stamp);color:#fff}
+
 /* favoritos e álbuns */
 .acard{display:flex;flex-direction:column;gap:8px}
 .acard .open{border:0;background:none;padding:0;cursor:pointer;text-align:left;display:flex;flex-direction:column;width:100%;color:inherit;border-radius:var(--r-md)}
@@ -1388,6 +1410,9 @@ body.selecting .toasts{bottom:calc(150px + var(--nav) + env(safe-area-inset-bott
   .kpi{padding:12px}
   .kpi b{font-size:21px}
   .kpi span{font-size:var(--t-xs)}
+  .rtbest{grid-template-columns:repeat(3,1fr)}
+  .rthero{min-height:220px}
+  .rtht{padding:20px}
   .rvk{padding:12px}
   .rvk b{font-size:21px}
   .rvk span{font-size:var(--t-xs)}
@@ -1624,6 +1649,7 @@ body.selecting .toasts{bottom:calc(150px + var(--nav) + env(safe-area-inset-bott
           <option value="3500">Devagar</option><option value="2000" selected>Normal</option><option value="900">Rápido</option><option value="350">Turbo</option>
         </select>
         <span class="count" id="pCount"></span>
+        <button class="btn" type="button" id="pRec" aria-pressed="false" title="Grava esta reprodução como vídeo (WebM), com as fotos, as datas e o caminho no mapa"></button>
       </div>
     </div>
   </section>
@@ -1646,7 +1672,7 @@ body.selecting .toasts{bottom:calc(150px + var(--nav) + env(safe-area-inset-bott
   </section>
 
   <section class="view" id="view-numeros" role="tabpanel" aria-labelledby="tab-numeros" hidden>
-    <div class="phead"><h2>Números</h2></div>
+    <div class="phead"><h2>Números</h2><button class="btn primary sp" type="button" id="btnRetro"><i data-ic="sparkles"></i>Retrospectiva do ano</button></div>
     <div id="stats"></div>
   </section>
 
@@ -1727,6 +1753,16 @@ body.selecting .toasts{bottom:calc(150px + var(--nav) + env(safe-area-inset-bott
   </div>
   <input type="file" id="audioInput" accept="audio/*,.mp3,.m4a,.aac,.ogg,.oga,.opus,.wav,.flac" multiple hidden>
   <audio id="shAudio" preload="auto"></audio>
+</div>
+<div class="retro" id="retro" hidden role="dialog" aria-modal="true" aria-label="Retrospectiva do ano">
+  <div class="rtbar">
+    <b>Retrospectiva de</b>
+    <select class="btn mini" id="rtYear" aria-label="Ano"></select>
+    <span class="sp"></span>
+    <button class="btn primary mini" type="button" id="rtPng" title="Salva um pôster da retrospectiva como imagem PNG"><i data-ic="image-down"></i>Salvar imagem (PNG)</button>
+    <button class="btn ghost mini" type="button" id="rtClose" title="Fechar (Esc)"><i data-ic="x"></i>Fechar</button>
+  </div>
+  <div class="rtpage" id="rtPage"></div>
 </div>
 <div class="popmenu" id="albMenu" hidden role="menu"></div>
 <dialog class="dlg" id="dlg"><form method="dialog"><h3 id="dlgT"></h3><p class="muted" id="dlgP"></p><input type="text" id="dlgIn" maxlength="80" autocomplete="off">
@@ -3039,6 +3075,7 @@ function renderYears(years) {
     return `<article class="ycard" id="y${y}" data-mark="${y}-0" data-label="${y}">
       <button class="open" type="button" data-goto-year="${y}">${collage(ps, 5)}
         <span class="cmeta"><h3>${y}</h3><span>${plural(ps.length, "item", "itens")} · ${plural(nm, "mês", "meses")}${pl.length ? " · " + esc(pl.join(", ")) : ""}</span></span></button>
+      <div class="trips"><button class="trip-chip" type="button" data-retro="${y}" title="Números, lugares, viagens e as melhores fotos do ano">${ic("sparkles")}Retrospectiva de ${y}</button></div>
       ${trips.length ? `<div class="trips"><span class="eyebrow">Viagens</span>${trips.map(t => `<button class="trip-chip" type="button" data-trip="${t.i}" title="Reproduzir na viagem no tempo">${ic("route")}${esc(t.name)} · ${esc(t.when.replace(" " + y, ""))}</button>`).join("")}</div>` : ""}
     </article>`;
   }).join("")}</div>`;
@@ -3725,6 +3762,107 @@ const Trip = {
 function isKept(u) { return Heic.kept(u) || state.photos.some(p => p.thumb === u || p.full === u); }
 function fullSrc(p) { if (p.sample) return p.full; if (p.file && p.viewable && !p.video) return URL.createObjectURL(p.file); return p.thumb; }
 
+/* ===== src/js/51-video.js ===== */
+/* PhotoView · Gravar vídeo da viagem no tempo (WebM)
+   Desenha a reprodução num canvas (foto, data, lugar, carimbo e um mapa com o caminho) e grava com o
+   MediaRecorder do navegador. A gravação acontece em tempo real; nada é enviado. */
+const TripVideo = {
+  on: false, stopReq: false, W: 1280, H: 720,
+  mime() { return ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)); },
+  btn() {
+    const b = $("#pRec"); if (!b) return;
+    b.innerHTML = ic(this.on ? "square" : "video") + (this.on ? `Parar gravação${this.n ? ` (${this.k} de ${this.n})` : ""}` : "Gravar vídeo");
+    b.classList.toggle("rec", this.on); b.setAttribute("aria-pressed", this.on);
+  },
+  async toggle() {
+    if (this.on) { this.stopReq = true; return; }
+    const L0 = Trip.L.slice();
+    if (!L0.length) { toast("Nada para gravar neste período."); return; }
+    const mime = this.mime();
+    if (!mime || !HTMLCanvasElement.prototype.captureStream) { toast("Este navegador não grava vídeo. Use o Chrome ou o Edge."); return; }
+    const per = Math.max(700, Trip.delay()), secs = Math.round(L0.length * per / 1000);
+    if (secs > 300 && !await ask("Gravar um vídeo longo?", { text: `Com ${plural(L0.length, "foto", "fotos")} o vídeo terá cerca de ${fmtETA(secs * 1000)} e a gravação leva esse mesmo tempo. Para um vídeo mais curto, escolha "Resumo" ou a velocidade "Rápido".`, ok: "Gravar", input: false })) return;
+    Trip.stop();
+    this.run(L0, per, mime);
+  },
+  /* mapa de fundo (contornos dos países) e a projeção ajustada às fotos */
+  mapLayer(L0, W, H) {
+    const pts = L0.map(loc).filter(Boolean);
+    if (!pts.length || !landFC) return null;
+    const mp = { type: "MultiPoint", coordinates: pts.map(l => [l.lon, l.lat]) }, ext = d3.geoBounds(mp);
+    const span = Math.max(ext[1][0] - ext[0][0], ext[1][1] - ext[0][1]), pad = Math.max(.6, span * .25);
+    /* anel no sentido horário: no d3, o sentido anti-horário quer dizer "o mundo todo menos este retângulo" */
+    const w = ext[0][0] - pad, s = Math.max(-80, ext[0][1] - pad), e = ext[1][0] + pad, n = Math.min(80, ext[1][1] + pad);
+    const box = { type: "Polygon", coordinates: [[[w, s], [w, n], [e, n], [e, s], [w, s]]] };
+    const proj = d3.geoMercator().fitExtent([[10, 10], [W - 10, H - 10]], box);
+    const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"), path = d3.geoPath(proj, g);
+    g.fillStyle = "#1a2433"; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#34425c"; g.strokeStyle = "rgba(255,255,255,.2)"; g.lineWidth = 1;
+    for (const f of countries) { g.beginPath(); path(f); g.fill(); g.stroke(); }   /* um país por vez: juntos, alguns contornos invertem o preenchimento */
+    return { c, proj };
+  },
+  async img(p) {
+    try {
+      if (!p.video && !p.file && p.fh) await getFile(p);
+      const src = p.video ? p.thumb : (await displaySrc(p)) || p.thumb; if (!src) return null;
+      const bmp = await createImageBitmap(await (await fetch(src)).blob());
+      if (src.startsWith("blob:") && !isKept(src)) URL.revokeObjectURL(src);
+      return bmp;
+    } catch (e) { return null; }
+  },
+  async run(L0, per, mime) {
+    const W = this.W, H = this.H, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const g = cv.getContext("2d"), F = '"Hanken Grotesk",system-ui,sans-serif', M = '"IBM Plex Mono",ui-monospace,monospace';
+    const MW = 300, MH = 200, map = this.mapLayer(L0, MW, MH), route = map ? L0.map(p => { const l = loc(p); return l ? map.proj([l.lon, l.lat]) : null; }) : [];
+    const stream = cv.captureStream(30), rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6e6 }), parts = [];
+    rec.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
+    const done = new Promise(r => rec.onstop = r);
+    this.on = true; this.stopReq = false; this.n = L0.length; this.k = 0; this.btn();
+    toast("Gravando o vídeo… Deixe esta aba aberta até terminar.");
+    await document.fonts.ready;
+    const fit = (im, a, zoom) => { if (!im) return; const k = Math.min(W / im.width, H / im.height) * zoom, w = im.width * k, h = im.height * k; g.globalAlpha = a; g.drawImage(im, (W - w) / 2, (H - h) / 2, w, h); g.globalAlpha = 1; };
+    const frame = (prev, cur, i, t) => {
+      const fade = Math.min(1, t / 450), p = L0[i], l = loc(p);
+      g.fillStyle = "#07080b"; g.fillRect(0, 0, W, H);
+      if (prev && fade < 1) fit(prev, 1 - fade, 1.04);
+      fit(cur, fade, 1 + .04 * Math.min(1, t / per));
+      const sh = g.createLinearGradient(0, H - 200, 0, H); sh.addColorStop(0, "rgba(0,0,0,0)"); sh.addColorStop(1, "rgba(0,0,0,.75)"); g.fillStyle = sh; g.fillRect(0, H - 200, W, 200);
+      g.fillStyle = "#fff"; g.font = `600 34px ${F}`; g.fillText(cap(fLong.format(p.date)), 40, H - 78);
+      g.fillStyle = "#d6dbe4"; g.font = `500 24px ${F}`; g.fillText((l ? l.place.label + (l.est ? " (estimado)" : "") : "sem localização") + " · " + fTime.format(p.date), 40, H - 40);
+      g.save(); g.font = `500 34px ${M}`; g.textAlign = "right"; g.fillStyle = "#ff9a5c"; g.shadowColor = "rgba(255,90,20,.85)"; g.shadowBlur = 12; g.fillText(stamp(p.date), W - 40, H - 40); g.restore();
+      if (map) {
+        const x = W - MW - 28, y = 28; g.save(); g.beginPath(); g.roundRect(x, y, MW, MH, 14); g.clip(); g.drawImage(map.c, x, y);
+        const pass = route.slice(0, i + 1).filter(Boolean);
+        g.strokeStyle = "#ff8a4c"; g.lineWidth = 3; g.setLineDash([6, 6]); g.beginPath(); pass.forEach(([px, py], k) => k ? g.lineTo(x + px, y + py) : g.moveTo(x + px, y + py)); g.stroke(); g.setLineDash([]);
+        const c = route[i] || pass[pass.length - 1]; if (c) { g.fillStyle = "#ff8a4c"; g.strokeStyle = "#fff"; g.lineWidth = 3; g.beginPath(); g.arc(x + c[0], y + c[1], 8, 0, 7); g.fill(); g.stroke(); }
+        g.restore(); g.strokeStyle = "rgba(255,255,255,.25)"; g.lineWidth = 1; g.beginPath(); g.roundRect(x, y, MW, MH, 14); g.stroke();
+      }
+      g.fillStyle = "rgba(255,255,255,.55)"; g.font = `500 16px ${F}`; g.fillText(`PhotoView · ${i + 1}/${L0.length}`, 40, 44);
+    };
+    rec.start(500);
+    let prev = null, next = this.img(L0[0]);
+    for (let i = 0; i < L0.length && !this.stopReq; i++) {
+      const cur = await next; next = i + 1 < L0.length ? this.img(L0[i + 1]) : null;
+      this.k = i + 1; this.btn();
+      const t0 = performance.now();
+      while (!this.stopReq) {
+        const t = performance.now() - t0; frame(prev, cur, i, Math.min(t, per));
+        if (t >= per) break;
+        await new Promise(r => setTimeout(r, 33));
+      }
+      if (prev && prev.close) prev.close(); prev = cur;
+    }
+    if (prev && prev.close) prev.close();
+    rec.stop(); await done; stream.getTracks().forEach(t => t.stop());
+    const stopped = this.stopReq; this.on = false; this.n = 0; this.btn();
+    if (!parts.length) { toast("A gravação não gerou vídeo."); return; }
+    const blob = new Blob(parts, { type: "video/webm" }), a = document.createElement("a"), t = new Date(), p2 = n => String(n).padStart(2, "0");
+    a.href = URL.createObjectURL(blob); a.download = `photoview-viagem-${t.getFullYear()}-${p2(t.getMonth() + 1)}-${p2(t.getDate())}.webm`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+    toast(`${stopped ? "Gravação parada. " : ""}Vídeo salvo na pasta de downloads (${fmtSize(blob.size)}). Ele abre no Chrome, no Edge ou no VLC.`);
+  }
+};
+
 /* ===== src/js/60-paginas.js ===== */
 /* PhotoView · Neste dia e Números */
 /* ---------- neste dia ---------- */
@@ -4153,6 +4291,131 @@ const Review = {
   }
 };
 
+/* ===== src/js/64-retro.js ===== */
+/* PhotoView · Retrospectiva do ano
+   Uma página com números, lugares, viagens e as melhores fotos de um ano, e um pôster em PNG
+   desenhado num canvas (tudo no navegador; nada é enviado). */
+const Retro = {
+  year: null, data: null,
+  years() { return [...new Set(state.V.map(p => p.date.getFullYear()))].sort((a, b) => b - a); },
+  open(y) {
+    const ys = this.years();
+    if (!ys.length) { toast("Não há fotos para montar a retrospectiva."); return; }
+    this.year = ys.includes(+y) ? +y : ys.includes(this.year) ? this.year : ys[0];
+    $("#rtYear").innerHTML = ys.map(v => `<option value="${v}">${v}</option>`).join("");
+    $("#rtYear").value = this.year;
+    $("#retro").hidden = false; document.body.style.overflow = "hidden";
+    this.render(); $("#rtClose").focus();
+  },
+  close() { if ($("#retro").hidden) return; $("#retro").hidden = true; document.body.style.overflow = ""; },
+  /* números do ano e as melhores fotos (favoritas primeiro, depois a mais nítida de cada momento) */
+  async compute(y) {
+    const ps = state.V.filter(p => p.date.getFullYear() === y);
+    const photos = ps.filter(p => !p.video), geo = ps.filter(p => p.lat != null), all = ps.map(loc).filter(Boolean);
+    let km = 0; for (let i = 1; i < geo.length; i++) km += hav(geo[i - 1].lat, geo[i - 1].lon, geo[i].lat, geo[i].lon);
+    const places = d3.rollups(all, v => v.length, placeName).sort((a, b) => b[1] - a[1]);
+    const countries = d3.rollups(all, v => v.length, l => l.place.country).filter(x => x[0]).sort((a, b) => b[1] - a[1]);
+    const trips = state.trips.filter(t => t.a.getFullYear() === y || t.b.getFullYear() === y);
+    const months = d3.range(12).map(m => ps.filter(p => p.date.getMonth() === m).length);
+    const days = new Set(ps.map(p => dayKey(p.date))).size;
+    /* candidatas: fotos de câmera (sem prints); a nota de qualidade sai das miniaturas */
+    const cand = pickEven(photos.filter(p => !isScreenshot(p) && (p.thumb || p.file || p.fh || p.sample)), 240);
+    for (const p of cand) if (!p.q) { try { if (!p.thumb) await loadThumb(p); if (p.thumb) { p.q = await analyzeThumb(p); Idx.put(p); } } catch (e) {} }
+    const tripIds = new Set(trips.flatMap(t => t.ps.map(p => p.id)));
+    const score = p => (Lib.isFav(p) ? 2 : 0) + qScore(p) + (tripIds.has(p.id) ? .3 : 0) + (p.q && p.q.b >= 40 && p.q.s >= RV.BLUR ? .2 : -1);
+    const ok = cand.filter(p => p.thumb), best = [], used = new Set(), moms = new Set();
+    for (const p of ok.filter(p => Lib.isFav(p)).sort((a, b) => score(b) - score(a))) { if (best.length >= 9) break; best.push(p); used.add(p.id); moms.add(p.mom); }
+    const byMom = d3.groups(ok.filter(p => !used.has(p.id)), p => p.mom).sort((a, b) => b[1].length - a[1].length);
+    for (const [m, list] of byMom) { if (best.length >= 9) break; if (moms.has(m)) continue; const b = list.reduce((a, c) => score(c) > score(a) ? c : a); best.push(b); used.add(b.id); moms.add(m); }
+    for (const p of ok.filter(p => !used.has(p.id)).sort((a, b) => score(b) - score(a))) { if (best.length >= 9) break; best.push(p); used.add(p.id); }
+    best.sort((a, b) => score(b) - score(a));
+    const hero = best[0] || null; best.sort((a, b) => a.date - b.date);
+    return { y, ps, n: ps.length, nPhotos: photos.length, nVideos: ps.length - photos.length, days, km: Math.round(km), places, countries, trips, months, best, hero,
+      first: ps[0] && ps[0].date, last: ps[ps.length - 1] && ps[ps.length - 1].date };
+  },
+  async render() {
+    const y = this.year, el = $("#rtPage");
+    el.innerHTML = `<div class="empty"><span class="ei">${ic("sparkles")}</span><b>Montando a retrospectiva de ${y}…</b><p>Escolhendo as melhores fotos pelas miniaturas.</p></div>`;
+    const d = await this.compute(y);
+    if (this.year !== y || $("#retro").hidden) return;
+    this.data = d;
+    const kpi = (v, t) => `<div class="kpi"><b>${v}</b><span>${t}</span></div>`;
+    const maxM = Math.max(1, ...d.months), topM = d.months.indexOf(Math.max(...d.months));
+    const filt = filterCount() ? `<p class="note rtnote">${ic("filter")}Com os filtros ligados: só as fotos mostradas entram na retrospectiva.</p>` : "";
+    el.innerHTML = `<header class="rthero">${d.hero ? `<img src="${d.hero.thumb}" alt="">` : ""}<div class="rtht">
+        <span class="eyebrow">Retrospectiva</span><h2 id="rtTitle">${y}</h2>
+        <p>${plural(d.n, "item", "itens")} em ${plural(d.days, "dia", "dias")}${d.places.length ? `, em ${plural(d.places.length, "lugar", "lugares")}` : ""}${d.trips.length ? ` e ${plural(d.trips.length, "viagem", "viagens")}` : ""}.</p></div></header>
+      ${filt}
+      <div class="kpis rtkpis">${kpi(fNum.format(d.nPhotos), d.nPhotos === 1 ? "foto" : "fotos")}${kpi(fNum.format(d.nVideos), d.nVideos === 1 ? "vídeo" : "vídeos")}${kpi(fNum.format(d.days), "dias com fotos")}
+        ${kpi(fNum.format(d.places.length), d.places.length === 1 ? "lugar" : "lugares")}${kpi(fNum.format(d.countries.length), d.countries.length === 1 ? "país" : "países")}${kpi(fNum.format(d.km), "km entre as fotos")}</div>
+      <section class="rtsec"><h3>Melhores fotos</h3>${d.best.length ? `<div class="rtbest" data-list="${d.best.map(p => p.id).join(",")}">${d.best.map(p => tileHTML(p)).join("")}</div>` : '<p class="muted">Sem fotos para escolher neste ano.</p>'}</section>
+      <div class="rtcols">
+        <section class="rtsec panel"><h3>Lugares</h3><div class="hbars">${d.places.length ? d.places.slice(0, 6).map(([n, c]) => `<div class="hrow"><span class="lab">${esc(n)}</span><span class="val">${fNum.format(c)}</span><div class="track"><i style="width:${c / d.places[0][1] * 100}%"></i></div></div>`).join("") : '<p class="muted">Nenhuma foto com local.</p>'}</div></section>
+        <section class="rtsec panel"><h3>Viagens</h3>${d.trips.length ? `<div class="triplist">${d.trips.slice().reverse().map(t => `<button type="button" data-trip="${t.i}"><b>${ic("route")}${esc(t.name)}</b><span>${esc(t.when)} · ${plural(t.ps.length, "item", "itens")} · toque para reproduzir</span></button>`).join("")}</div>` : '<p class="muted">Nenhuma viagem neste ano.</p>'}</section>
+        <section class="rtsec panel"><h3>Fotos por mês</h3><div class="cols">${d.months.map((c, m) => `<div class="${m === topM && c ? "hi" : ""}" style="height:${c / maxM * 100}%" title="${cap(fMonthOnly.format(new Date(y, m, 1)))}: ${c}"></div>`).join("")}</div>
+          <div class="colx">${MES.map(m => `<span>${m[0].toUpperCase()}</span>`).join("")}</div>
+          ${d.months[topM] ? `<p class="fact muted" style="margin:10px 0 0">Mês com mais fotos: <b>${esc(fMonthOnly.format(new Date(y, topM, 1)))}</b> (${fNum.format(d.months[topM])}).</p>` : ""}</section>
+      </div>
+      <p class="note rtfoot">${ic("shield-check")}Feita no seu computador com as suas fotos. Nada foi enviado.</p>`;
+    balanceGrid($(".rtkpis", el), innerWidth < 600 ? 96 : 140);
+    observeThumbs(el);
+  },
+  /* pôster em PNG (1080 px de largura), desenhado no canvas com as mesmas informações */
+  async png() {
+    const d = this.data; if (!d) return;
+    const btn = $("#rtPng"); btn.disabled = true;
+    try {
+      await document.fonts.ready;
+      const W = 1080, P = 64, F = '"Hanken Grotesk",system-ui,sans-serif';
+      const imgs = await Promise.all(d.best.map(async p => { try { return await createImageBitmap(p.tb || await (await fetch(p.thumb)).blob()); } catch (e) { return null; } }));
+      const nb = imgs.length, cols = 3, cell = (W - 2 * P - (cols - 1) * 12) / cols, gridH = nb ? Math.ceil(nb / cols) * (cell + 12) : 0;
+      const places = d.places.slice(0, 5), trips = d.trips.slice().reverse().slice(0, 4);
+      const H = 470 + 300 + 70 + gridH + 70 + Math.max(places.length * 54, trips.length * 62, 60) + 140;
+      const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d");
+      const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#0d1b33"); bg.addColorStop(.5, "#101521"); bg.addColorStop(1, "#0b0d12");
+      g.fillStyle = bg; g.fillRect(0, 0, W, H);
+      const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+      const cover = (im, x, y, w, h, r) => { g.save(); rr(x, y, w, h, r); g.clip(); const k = Math.max(w / im.width, h / im.height); g.drawImage(im, x + (w - im.width * k) / 2, y + (h - im.height * k) / 2, im.width * k, im.height * k); g.restore(); };
+      /* topo com a melhor foto */
+      const heroIm = d.hero ? imgs[d.best.indexOf(d.hero)] : null;
+      if (heroIm) { cover(heroIm, 0, 0, W, 470, 0); const sh = g.createLinearGradient(0, 120, 0, 470); sh.addColorStop(0, "rgba(13,27,51,0)"); sh.addColorStop(1, "rgba(13,27,51,1)"); g.fillStyle = sh; g.fillRect(0, 0, W, 470); }
+      g.fillStyle = "#ff9a5c"; g.font = `600 26px ${F}`; g.fillText("RETROSPECTIVA", P, 300);
+      g.fillStyle = "#fff"; g.font = `700 120px ${F}`; g.fillText(String(d.y), P - 4, 410);
+      g.fillStyle = "#c6cedb"; g.font = `500 28px ${F}`;
+      g.fillText(`${plural(d.n, "item", "itens")} em ${plural(d.days, "dia", "dias")}${d.trips.length ? ` · ${plural(d.trips.length, "viagem", "viagens")}` : ""}`, P, 455);
+      /* números */
+      const ks = [[fNum.format(d.nPhotos), "fotos"], [fNum.format(d.nVideos), "vídeos"], [fNum.format(d.days), "dias com fotos"], [fNum.format(d.places.length), "lugares"], [fNum.format(d.countries.length), "países"], [fNum.format(d.km), "km entre as fotos"]];
+      const kw = (W - 2 * P - 2 * 16) / 3; let y = 510;
+      ks.forEach(([v, t], i) => { const x = P + (i % 3) * (kw + 16), yy = y + Math.floor(i / 3) * 132; g.fillStyle = "rgba(255,255,255,.06)"; rr(x, yy, kw, 116, 20); g.fill();
+        g.fillStyle = "#fff"; g.font = `600 46px ${F}`; g.fillText(v, x + 24, yy + 62); g.fillStyle = "#a4acba"; g.font = `500 22px ${F}`; g.fillText(t, x + 24, yy + 96); });
+      y += 300;
+      /* melhores fotos */
+      g.fillStyle = "#fff"; g.font = `600 32px ${F}`; g.fillText("Melhores fotos", P, y + 30); y += 60;
+      imgs.forEach((im, i) => { const x = P + (i % cols) * (cell + 12), yy = y + Math.floor(i / cols) * (cell + 12); if (im) cover(im, x, yy, cell, cell, 16); else { g.fillStyle = "#1c2129"; rr(x, yy, cell, cell, 16); g.fill(); } });
+      y += gridH + 30;
+      /* lugares e viagens lado a lado */
+      const cw = (W - 2 * P - 32) / 2;
+      g.fillStyle = "#fff"; g.font = `600 32px ${F}`; g.fillText("Lugares", P, y + 30); g.fillText("Viagens", P + cw + 32, y + 30);
+      let yl = y + 70;
+      places.forEach(([n, c]) => { g.fillStyle = "#e8ebf1"; g.font = `500 24px ${F}`; g.fillText(n.length > 24 ? n.slice(0, 23) + "…" : n, P, yl); g.fillStyle = "#a4acba"; g.textAlign = "right"; g.fillText(fNum.format(c), P + cw, yl); g.textAlign = "left";
+        g.fillStyle = "rgba(255,255,255,.1)"; rr(P, yl + 12, cw, 8, 4); g.fill(); g.fillStyle = "#6aa5ff"; rr(P, yl + 12, Math.max(8, cw * c / places[0][1]), 8, 4); g.fill(); yl += 54; });
+      if (!places.length) { g.fillStyle = "#a4acba"; g.font = `500 24px ${F}`; g.fillText("Nenhuma foto com local", P, yl); }
+      let yt = y + 70; const xt = P + cw + 32;
+      trips.forEach(t => { g.fillStyle = "#ff9a5c"; g.beginPath(); g.arc(xt + 8, yt - 8, 7, 0, 7); g.fill(); g.fillStyle = "#e8ebf1"; g.font = `600 24px ${F}`; g.fillText(t.name.length > 22 ? t.name.slice(0, 21) + "…" : t.name, xt + 26, yt);
+        g.fillStyle = "#a4acba"; g.font = `500 20px ${F}`; g.fillText(`${t.when} · ${plural(t.ps.length, "item", "itens")}`, xt + 26, yt + 28); yt += 62; });
+      if (!trips.length) { g.fillStyle = "#a4acba"; g.font = `500 24px ${F}`; g.fillText("Nenhuma viagem", xt, yt); }
+      /* rodapé */
+      g.fillStyle = "#78808f"; g.font = `500 22px ${F}`; g.fillText("Feita com o PhotoView, no meu computador", P, H - 56);
+      imgs.forEach(im => im && im.close && im.close());
+      const blob = await new Promise(r => cv.toBlob(r, "image/png"));
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `photoview-retrospectiva-${d.y}.png`;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      toast(`Imagem da retrospectiva de ${d.y} salva na pasta de downloads.`);
+    } catch (e) { console.warn(e); toast("Não foi possível criar a imagem."); }
+    finally { btn.disabled = false; }
+  }
+};
+
 /* ===== src/js/70-visualizador.js ===== */
 /* PhotoView · Visualizador de fotos */
 /* ---------- visualizador ---------- */
@@ -4544,7 +4807,8 @@ $("#adjReset").onclick = () => {
   afterEdit("Datas originais restauradas.");
 };
 document.addEventListener("click", e => {
-  const tr = e.target.closest("[data-trip]"); if (tr) { Trip.playTrip(+tr.dataset.trip); return; }
+  const tr = e.target.closest("[data-trip]"); if (tr) { Retro.close(); Trip.playTrip(+tr.dataset.trip); return; }
+  const ry = e.target.closest("[data-retro]"); if (ry) { Retro.open(+ry.dataset.retro); return; }
   const gy = e.target.closest("[data-goto-year]"); if (gy) { setGroup("mes"); scrollToEl("y" + gy.dataset.gotoYear); return; }
   const gm = e.target.closest("[data-goto]"); if (gm) { const [y, m] = gm.dataset.goto.split("-"); setGroup("dia"); scrollToEl(`m${y}-${m}`); return; }
   const sg = e.target.closest("[data-selgroup]");
@@ -4572,6 +4836,7 @@ document.addEventListener("keydown", e => {
   if (Menu.key(e)) return;
   if (!$("#show").hidden) { if (e.key === "Escape") Show.exit(); else if (e.key === "ArrowLeft") Show.go(-1); else if (e.key === "ArrowRight") Show.go(1); else if (e.key === " ") { e.preventDefault(); Show.toggle(); } Show.ui(false); return; }
   if (!$("#albMenu").hidden && e.key === "Escape") { AlbMenu.close(); return; }
+  if (!$("#retro").hidden && $("#lb").hidden) { if (e.key === "Escape") Retro.close(); return; }
   if (!$("#lb").hidden) { if (e.key === "Escape") LB.close(); else if (e.key === "ArrowLeft") LB.step(-1); else if (e.key === "ArrowRight") LB.step(1); else if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey) LB.toggleFav(); else if ((e.key === "l" || e.key === "L") && !e.ctrlKey && !e.metaKey) LB.playLive();
     else if ((e.key === "i" || e.key === "I") && !e.ctrlKey && !e.metaKey) LB.panel();
     else if (e.key === "+" || e.key === "=") Zoom.by(1.6); else if (e.key === "-" || e.key === "_") Zoom.by(1 / 1.6); else if (e.key === "0") Zoom.reset(true);
@@ -4612,6 +4877,11 @@ $("#lbShow").onclick = () => { const p = LB.list[LB.i], list = LB.list; Show.sta
 $("#btnShow").onclick = () => Show.start(state.V);
 $("#btnCsv").onclick = () => exportCSV();
 $("#rvCsv").onclick = () => Review.csv();
+$("#btnRetro").onclick = () => Retro.open();
+$("#rtClose").onclick = () => Retro.close();
+$("#rtPng").onclick = () => Retro.png();
+$("#rtYear").onchange = e => { Retro.year = +e.target.value; Retro.render(); };
+$("#pRec").onclick = () => TripVideo.toggle();
 $("#rvBody").addEventListener("click", e => {
   const m = e.target.closest("[data-rv-more]"); if (m) { Review.more[m.dataset.rvMore] = true; Review.render(); return; }
   const f = e.target.closest("[data-rv-fav]"); if (f) Review.favBest(+f.dataset.rvFav);
@@ -4704,6 +4974,7 @@ new MutationObserver(recolor).observe(document.documentElement, { attributes: tr
 /* ---------- início ---------- */
 Theme.init();
 $("#pPlay").innerHTML = ic("play") + "Reproduzir";
+TripVideo.btn();
 $("#shPlay").innerHTML = ic("pause") + "Pausar";
 Show.muteBtn();
 updSel();

@@ -2,6 +2,7 @@
 /* ---------- início ---------- */
 Theme.init();
 $("#pPlay").innerHTML = ic("play") + "Reproduzir";
+TripVideo.btn();
 $("#shPlay").innerHTML = ic("pause") + "Pausar";
 Show.muteBtn();
 updSel();

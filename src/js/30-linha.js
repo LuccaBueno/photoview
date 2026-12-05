@@ -174,6 +174,7 @@ function renderYears(years) {
     return `<article class="ycard" id="y${y}" data-mark="${y}-0" data-label="${y}">
       <button class="open" type="button" data-goto-year="${y}">${collage(ps, 5)}
         <span class="cmeta"><h3>${y}</h3><span>${plural(ps.length, "item", "itens")} · ${plural(nm, "mês", "meses")}${pl.length ? " · " + esc(pl.join(", ")) : ""}</span></span></button>
+      <div class="trips"><button class="trip-chip" type="button" data-retro="${y}" title="Números, lugares, viagens e as melhores fotos do ano">${ic("sparkles")}Retrospectiva de ${y}</button></div>
       ${trips.length ? `<div class="trips"><span class="eyebrow">Viagens</span>${trips.map(t => `<button class="trip-chip" type="button" data-trip="${t.i}" title="Reproduzir na viagem no tempo">${ic("route")}${esc(t.name)} · ${esc(t.when.replace(" " + y, ""))}</button>`).join("")}</div>` : ""}
     </article>`;
   }).join("")}</div>`;
