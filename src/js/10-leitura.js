@@ -13,6 +13,48 @@ function dateFromName(n) {
   const d = new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 12), +(m[5] || 0), +(m[6] || 0));
   return isNaN(d) ? null : d;
 }
+/* ---------- Google Takeout: cada foto pode vir com um .json ao lado (photoTakenTime e geoData) ----------
+   Nomes que o Takeout usa: IMG_1.jpg.json, IMG_1.jpg.supplemental-metadata.json (às vezes cortado,
+   como .supplemental-met.json), IMG_1.json, IMG_1.jpg(1).json para IMG_1(1).jpg, e nomes longos cortados.
+   A foto editada (IMG_1-editado.jpg) usa o .json da original. */
+const JSON_EXT = /\.json$/i;
+const Takeout = {
+  byDir: new Map(),
+  /* list: arquivos ou handles .json, com o caminho em pathOf (pasta lembrada) ou webkitRelativePath */
+  add(list) {
+    for (const f of list) {
+      const path = fpath(f), i = path.lastIndexOf("/"), dir = path.slice(0, i + 1);
+      let core = path.slice(i + 1).replace(JSON_EXT, ""), num = "";
+      const m = core.match(/^(.*?)(\(\d+\))$/); if (m) { core = m[1]; num = m[2]; }
+      core = core.replace(/\.supp?l?e?m?e?n?t?a?l?(-[a-z]*)?$/i, "").toLowerCase();
+      if (!core || /^(metadados|metadata|print-subscriptions|shared_album_comments|user-generated-memory-titles)$/i.test(core)) continue;
+      let a = this.byDir.get(dir); if (!a) this.byDir.set(dir, a = []);
+      if (!a.some(x => x.f === f || (x.core === core && x.num === num))) a.push({ f, core, num });
+    }
+  },
+  find(p) {
+    const i = p.path.lastIndexOf("/"), a = this.byDir.get(p.path.slice(0, i + 1)); if (!a) return null;
+    let name = p.path.slice(i + 1).toLowerCase(), num = "";
+    const m = name.match(/^(.*?)(\(\d+\))(\.[^.]+)$/); if (m) { name = m[1] + m[3]; num = m[2]; }
+    const names = [name, name.replace(/-(edited|editado|editada|bearbeitet|modifié)(\.[^.]+)$/, "$2")];
+    let best = null, bs = 0;
+    for (const e of a) {
+      if (e.num !== num) continue;
+      for (const n of names) {
+        const s = e.core === n ? 3 : e.core === n.replace(/\.[^.]+$/, "") ? 2 : e.core.length >= 30 && n.startsWith(e.core) ? 1 : 0;
+        if (s > bs) { bs = s; best = e; }
+      }
+    }
+    return best;
+  },
+  async read(p) {
+    const e = this.find(p); if (!e) return null;
+    if (e.data === undefined) {
+      try { const f = e.f.getFile ? await e.f.getFile() : e.f; e.data = JSON.parse(await f.text()); } catch (err) { e.data = null; }
+    }
+    return e.data;
+  }
+};
 async function readMp4(file) {
   let off = 0, guard = 0;
   while (off + 8 <= file.size && guard++ < 64) {
@@ -106,6 +148,15 @@ async function readMedia(file) {
     } catch (e) {}
     if (!p.thumb) p.needThumb = true;
   }
+  if (!date || p.lat == null) {
+    const t = await Takeout.read(p);
+    if (t) {
+      const ts = +(t.photoTakenTime && t.photoTakenTime.timestamp);
+      if (!date && ts > 0) { date = new Date(ts * 1000); src = "Google Takeout"; }
+      const g = [t.geoData, t.geoDataExif].find(g => g && Number.isFinite(g.latitude) && Number.isFinite(g.longitude) && !(g.latitude === 0 && g.longitude === 0) && Math.abs(g.latitude) <= 90);
+      if (p.lat == null && g) { p.lat = g.latitude; p.lon = g.longitude; if (g.altitude) p.alt = g.altitude; p.gpsSrc = "Google Takeout"; }
+    }
+  }
   if (!date) { date = dateFromName(file.name); if (date) src = "nome do arquivo"; }
   if (!date) { date = new Date(file.lastModified); src = "data de modificação do arquivo"; }
   p.date = date; p.origDate = date; p.dateSource = src; p.exifDate = src === "EXIF da câmera" || src === "metadados do vídeo";
@@ -187,7 +238,7 @@ function clearAll() {
   ThumbQ.stack = []; FS.gen++;
   const seen = new Set();
   for (const p of state.photos) if (p.thumb && !seen.has(p.thumb)) { seen.add(p.thumb); URL.revokeObjectURL(p.thumb); }
-  state.photos = []; state.byId.clear(); placeCache.clear(); state.sel.clear();
+  state.photos = []; state.byId.clear(); placeCache.clear(); state.sel.clear(); Takeout.byDir.clear();
 }
 function leaveSamples() {
   if (!state.sample) return;
@@ -204,9 +255,10 @@ const fileKey = p => p.path + "|" + p.size + "|" + p.mod;
 function addPhoto(p) { state.photos.push(p); state.byId.set(p.id, p); }
 /* files: File[] ou handles de arquivo (pasta lembrada) com o caminho em pathOf e a pasta em dirOf */
 async function importFiles(files, opts = {}) {
+  const side = [...(opts.sidecars || []), ...files.filter(f => JSON_EXT.test(f.name || ""))];
   files = files.filter(isMedia);
   if (!files.length) { if (!opts.quiet) toast("Nenhuma foto ou vídeo encontrado nos arquivos escolhidos."); return 0; }
-  leaveSamples();
+  leaveSamples(); Takeout.add(side);
   /* só pula o que é exatamente o mesmo arquivo já lido (mesmo caminho, tamanho e data de modificação).
      Arquivos iguais vindos de outro lugar entram e viram cópias detectadas em derive() */
   const seen = new Set(state.photos.map(fileKey)), gen = FS.gen, added = [];

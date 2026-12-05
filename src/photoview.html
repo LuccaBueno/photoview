@@ -706,10 +706,10 @@ body.selecting .toasts{bottom:calc(150px + var(--nav) + env(safe-area-inset-bott
     <span>PhotoView</span>
   </a>
   <div class="actions">
-    <input type="file" id="fileInput" accept="image/*,video/*,.heic,.heif,.mov,.mp4" multiple hidden>
+    <input type="file" id="fileInput" accept="image/*,video/*,.heic,.heif,.mov,.mp4,.json" multiple hidden>
     <input type="file" id="dirInput" webkitdirectory multiple hidden>
     <button class="btn primary" id="btnDir" type="button" title="Escolha a pasta das suas fotos; as subpastas entram junto"><i data-ic="folder-open"></i><span class="lbl">Abrir pasta</span></button>
-    <button class="btn" id="btnFiles" type="button" aria-label="Adicionar fotos" title="Escolha algumas fotos ou vídeos"><i data-ic="image-plus"></i><span class="lbl">Adicionar fotos</span></button>
+    <button class="btn" id="btnFiles" type="button" aria-label="Adicionar fotos" title="Escolha algumas fotos ou vídeos (do Google Takeout, escolha junto os arquivos .json)"><i data-ic="image-plus"></i><span class="lbl">Adicionar fotos</span></button>
     <button class="btn" id="btnInstall" type="button" aria-label="Instalar app" title="Instala o PhotoView como um aplicativo, com janela própria" hidden><i data-ic="monitor-down"></i><span class="lbl">Instalar app</span></button>
     <a class="btn" id="btnDownload" href="https://github.com/LuccaBueno/photoview/releases/latest/download/PhotoView.html" aria-label="Baixar app" title="Baixa um arquivo que funciona sem abrir este site" hidden><i data-ic="download"></i><span class="lbl">Baixar app</span></a>
     <div class="menuwrap">

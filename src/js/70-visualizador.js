@@ -26,7 +26,7 @@ const LB = {
     const rows = [
       ["Hora", esc(fTime.format(p.date))],
       ["Data vinda de", p.edited ? `<span class="tag">ajustada por você</span><br><span class="sub">original: ${fFull.format(p.origDate)} (${esc(p.dateSource)})</span>` : esc(p.dateSource)],
-      ["Local", locTxt],
+      ["Local", locTxt + (l && !l.est && p.gpsSrc ? `<br><span class="sub">vindo do ${esc(p.gpsSrc)}</span>` : "")],
       l ? ["Coordenadas", `${l.lat.toFixed(5)}, ${l.lon.toFixed(5)}${p.alt ? " · " + Math.round(p.alt) + " m" : ""}`] : null,
       trip ? ["Viagem", `${esc(trip.name)} · ${esc(trip.when)}`] : null,
       p.video ? ["Vídeo", fmtDur(p.dur) || "duração desconhecida"] : null,

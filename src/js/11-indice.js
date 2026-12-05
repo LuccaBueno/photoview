@@ -22,14 +22,14 @@ const Idx = {
   pending: new Map(), noThumbs: false, timer: null,
   rec(p) {
     return { dir: p.dirKey, path: p.path, name: p.name, size: p.size, mod: p.mod, date: +p.origDate, src: p.dateSource, exifDate: p.exifDate, make: p.make, model: p.model, lens: p.lens,
-      exp: p.exp, w: p.w, h: p.h, rot: p.rot, lat: p.lat, lon: p.lon, alt: p.alt, video: !!p.video, dur: p.dur, viewable: p.viewable, noThumb: !p.thumb && !p.needThumb, tb: this.noThumbs ? null : (p.tb || null) };
+      exp: p.exp, w: p.w, h: p.h, rot: p.rot, lat: p.lat, lon: p.lon, alt: p.alt, gs: p.gpsSrc, video: !!p.video, dur: p.dur, viewable: p.viewable, noThumb: !p.thumb && !p.needThumb, tb: this.noThumbs ? null : (p.tb || null) };
   },
   fromRec(r) {
     const p = { id: state.nextId++, name: r.name, path: r.path, size: r.size, mod: r.mod, exp: r.exp || {}, make: r.make, model: r.model, lens: r.lens, w: r.w, h: r.h, rot: r.rot,
       alt: r.alt, dur: r.dur, viewable: r.viewable, dirKey: r.dir, cached: true };
     if (r.video) p.video = true;
     if (r.lat != null) { p.lat = r.lat; p.lon = r.lon; p.place = placeOf(p.lat, p.lon); }
-    p.date = p.origDate = new Date(r.date); p.dateSource = r.src; p.exifDate = r.exifDate;
+    p.date = p.origDate = new Date(r.date); p.dateSource = r.src; p.exifDate = r.exifDate; if (r.gs) p.gpsSrc = r.gs;
     if (r.tb) { p.tb = r.tb; p.thumb = URL.createObjectURL(r.tb); } else if (!r.noThumb) p.needThumb = true;
     const a = adj[adjKey(p)]; if (a != null) { p.date = new Date(a); p.edited = true; }
     return p;
@@ -92,25 +92,27 @@ const FS = {
     try { const db = await openDB(), t = db.transaction("dirs", "readwrite"); t.objectStore("dirs").delete(key); await idbDone(t); } catch (e) {}
     await Idx.clearDir(key);
   },
-  async walk(dir, prefix, out, key) {
+  async walk(dir, prefix, out, key, side = []) {
     for await (const [name, e] of dir.entries()) {
       if (e.kind === "file") {
-        if (IMG_EXT.test(name) || VID_EXT.test(name)) { pathOf.set(e, prefix + name); dirOf.set(e, key); out.push(e);
+        if (JSON_EXT.test(name)) { pathOf.set(e, prefix + name); side.push(e); }
+        else if (IMG_EXT.test(name) || VID_EXT.test(name)) { pathOf.set(e, prefix + name); dirOf.set(e, key); out.push(e);
           if (out.length % 500 === 0) $("#progressText").textContent = `Procurando arquivos em ${dir.name}… ${fNum.format(out.length)} encontrados`; }
-      } else if (!name.startsWith(".")) await this.walk(e, prefix + name + "/", out, key);
+      } else if (!name.startsWith(".")) await this.walk(e, prefix + name + "/", out, key, side);
     }
   },
   /* list: [{key, h}] — abre do índice salvo, lê só o que é novo e confere o resto em segundo plano */
   async openHandles(list, auto) {
-    const cached = [], fresh = [], names = [];
+    const cached = [], fresh = [], names = [], sides = [];
     for (const { key, h } of list) {
       try {
         let perm = await h.queryPermission({ mode: "read" });
         if (perm !== "granted" && !auto) perm = await h.requestPermission({ mode: "read" });
         if (perm !== "granted") { if (!auto) toast(`Sem permissão para ler “${h.name}”.`); continue; }
         $("#progress").hidden = false; $("#progressText").textContent = `Procurando arquivos em ${h.name}…`;
-        const found = [], recs = await Idx.load(key);
-        await this.walk(h, h.name + "/", found, key);
+        const found = [], side = [], recs = await Idx.load(key);
+        await this.walk(h, h.name + "/", found, key, side);
+        sides.push(...side);
         const byPath = new Map(recs.map(r => [r.path, r])), here = new Set();
         for (const fh of found) { const path = pathOf.get(fh), r = byPath.get(path); here.add(path); if (r) cached.push([r, fh]); else fresh.push(fh); }
         const gone = recs.filter(r => !here.has(r.path)).map(r => r.path);
@@ -125,7 +127,7 @@ const FS = {
     for (const [r, fh] of cached) { if (have.has(r.path + "|" + r.size)) continue; const p = Idx.fromRec(r); p.fh = fh; addPhoto(p); mine.push(p); }
     const where = names.length === 1 ? `“${names[0]}”` : plural(names.length, "pasta", "pastas");
     if (mine.length) { derive(); renderAll(); }
-    if (fresh.length) await importFiles(fresh, { prefix: mine.length ? `${where}: ${plural(mine.length, "item aberto", "itens abertos")} do índice salvo e ` : "", shown: mine.length > 0, what: mine.length ? "Lendo arquivos novos:" : "Lendo" });
+    if (fresh.length) await importFiles(fresh, { sidecars: sides, prefix: mine.length ? `${where}: ${plural(mine.length, "item aberto", "itens abertos")} do índice salvo e ` : "", shown: mine.length > 0, what: mine.length ? "Lendo arquivos novos:" : "Lendo" });
     else if (mine.length) toast(`${cap(where)} aberta${names.length > 1 ? "s" : ""}: ${plural(mine.length, "item", "itens")} do índice salvo. Nenhum arquivo novo.`);
     if (mine.length) this.verify(mine);
   },

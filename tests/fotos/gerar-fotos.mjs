@@ -62,6 +62,9 @@ export function mov(quando, dur = 2.5) {
 }
 
 /* ---------- conjunto de fotos ---------- */
+/* .json do Google Takeout (só os campos que importam) */
+const tk = (title, quando, [lat, lon, alt]) => ({ title, photoTakenTime: { timestamp: String(Date.parse(quando) / 1000), formatted: quando },
+  geoData: { latitude: lat, longitude: lon, altitude: alt, latitudeSpan: 0, longitudeSpan: 0 }, geoDataExif: { latitude: 0, longitude: 0, altitude: 0 } });
 const CASA = [-22.9246, -45.4613], ROMA = [41.8902, 12.4922], GIUDECCA = [45.4245, 12.3205], LIDO = [45.4185, 12.37];
 export const FOTOS = [
   // em casa (Pindamonhangaba), 2024
@@ -75,6 +78,16 @@ export const FOTOS = [
   { arq: "Viagem/roma/IMG_20250313_lido.jpg", seed: 18, data: "2025-03-13T15:10:00", gps: LIDO },
   // print sem EXIF: a data sai do nome
   { arq: "Viagem/prints/Screenshot_20230105_101500.jpg", seed: 21 },
+  // Google Takeout: fotos sem data ou sem GPS no EXIF, com o .json ao lado
+  { arq: "Takeout/Google Fotos/Paris/IMG_TK1.jpg", seed: 31 },
+  { arq: "Takeout/Google Fotos/Paris/IMG_TK1.jpg.supplemental-metadata.json", json: tk("IMG_TK1.jpg", "2019-06-15T14:20:00Z", [48.8584, 2.2945, 35]) },
+  { arq: "Takeout/Google Fotos/Paris/IMG_TK2.jpg", seed: 32, data: "2019-06-16T09:00:00" },
+  { arq: "Takeout/Google Fotos/Paris/IMG_TK2.jpg.json", json: tk("IMG_TK2.jpg", "2001-01-01T00:00:00Z", [51.5007, -0.1246, 0]) },
+  { arq: "Takeout/Google Fotos/Paris/IMG_TK3(1).jpg", seed: 33 },
+  { arq: "Takeout/Google Fotos/Paris/IMG_TK3.jpg(1).json", json: tk("IMG_TK3.jpg", "2019-06-17T18:45:00Z", [0, 0, 0]) },
+  { arq: "Takeout/Google Fotos/Paris/Foto_do_grupo_de_amigos_na_praia_de_domingo_a_tarde.jpg", seed: 34 },
+  { arq: "Takeout/Google Fotos/Paris/Foto_do_grupo_de_amigos_na_praia_de_domingo_a_t.json", json: tk("Foto_do_grupo_de_amigos_na_praia_de_domingo_a_tarde.jpg", "2019-06-18T12:00:00Z", [43.2965, 5.3698, 0]) },
+  { arq: "Takeout/Google Fotos/Paris/metadados.json", json: { title: "Paris", description: "" } },
   // cópia idêntica de uma foto, em outra pasta e com outra data de modificação
   { arq: "Copias/IMG_20250310_11.jpg", copia: "Viagem/roma/IMG_20250310_11.jpg", mtime: "2020-01-01T12:00:00" },
 ];
