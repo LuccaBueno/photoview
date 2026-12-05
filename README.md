@@ -105,11 +105,11 @@ Dá para abrir, mas escolher pastas inteiras funciona melhor no computador.
 
 ## Para desenvolvedores
 
-O código fica em `src/` e é montado num único arquivo HTML.
+O código fica em `src/` e é montado num único arquivo HTML: o `scripts/build.py` junta os arquivos de `src/js/` em ordem de nome.
 
 ```
 src/photoview.html        estrutura e estilos da página (tema claro e escuro)
-src/app.js                toda a lógica
+src/js/                   a lógica, um arquivo por assunto (leitura, linha do tempo, mapa, viagem...)
 src/sw.js                 service worker do site (app instalável e offline)
 src/manifest.webmanifest  nome, cores e ícones do app instalado
 src/pwa-head.html         linhas que só o site recebe (o arquivo baixado não)

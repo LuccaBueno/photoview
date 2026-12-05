@@ -7,6 +7,9 @@ Gera:
   sw.js                 -> service worker do site (guarda o app para funcionar offline)
   manifest.webmanifest  -> nome, ícones e cores do app instalado
   dist/PhotoView.html   -> arquivo para baixar e abrir offline (sem service worker)
+
+O JavaScript fica dividido por assunto em src/js/*.js e é juntado aqui, em ordem de nome
+(00-base.js primeiro, 99-inicio.js por último), num único script dentro da página.
 """
 import hashlib
 import json
@@ -25,6 +28,12 @@ def write(path, text):
     (ROOT / path).write_text(text, encoding="utf-8")
 
 
+def app_js():
+    files = sorted((ROOT / "src" / "js").glob("*.js"))
+    assert files, "nenhum arquivo em src/js/"
+    return "\n".join(f"/* ===== src/js/{f.name} ===== */\n" + f.read_text(encoding="utf-8").rstrip("\n") + "\n" for f in files)
+
+
 def compact_json(path):
     data = json.loads(read(path))
     return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
@@ -37,7 +46,7 @@ def build():
         "__MUNDO__": compact_json("data/mundo-50m.json"),
         "__CIDADES__": compact_json("data/cidades.json"),
         "__PAISES__": compact_json("data/paises-num.json"),
-        "/*__APP__*/": read("src/app.js"),
+        "/*__APP__*/": app_js(),
     }
     for key, value in parts.items():
         assert html.count(key) == 1, f"marcador {key} não encontrado"
