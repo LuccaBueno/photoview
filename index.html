@@ -2647,7 +2647,7 @@ function collage(ps, k) {
 /* ---------- linha do tempo ---------- */
 const ord = a => state.order === "desc" ? a.slice().reverse() : a;
 const selBtn = key => state.selecting ? `<button class="btn mini" type="button" data-selgroup="${key}">Selecionar</button>` : "";
-/* listas de fotos por grupo (dia, momento, lista do mapa): o visualizador navega dentro do grupo */
+/* listas de fotos por grupo (dia, momento, lista do mapa): usadas para selecionar um grupo e na lista ao lado do mapa */
 const GL = new Map();
 function renderTimeline() {
   const list = state.V, host = $("#timeline"), g = state.group;
@@ -3495,12 +3495,13 @@ function renderOnDay() {
   if (!hits.length) { $("#odList").innerHTML = !state.photos.length ? emptyHTML("calendar-heart", "Nenhuma foto ainda", "Quando você abrir suas fotos, aqui aparece o que você fotografou nesta data em anos anteriores.", openDirBtn())
       : !L0.length ? emptyHTML("search-x", "Nada com esses filtros", "Tente outra busca ou tire alguns filtros.", clearFiltersBtn())
       : emptyHTML("calendar-x", "Nada perto dessa data", "Escolha outro dia no calendário acima."); return; }
-  $("#odList").innerHTML = note + d3.groups(hits, p => p.date.getFullYear()).sort((a, b) => b[0] - a[0]).map(([y, v]) => {
+  const years = d3.groups(hits, p => p.date.getFullYear()).sort((a, b) => b[0] - a[0]);
+  $("#odList").innerHTML = note + `<div data-list="${years.flatMap(([, v]) => v.map(p => p.id)).join(",")}">` + years.map(([y, v]) => {
     const diff = Y - y, pl = topPlaces(v, 2), shown = v.slice(0, 40);
     const rel = diff > 0 ? `há ${plural(diff, "ano", "anos")}` : diff === 0 ? "neste ano" : `daqui a ${plural(-diff, "ano", "anos")}`;
     return `<div class="ago"><div><div class="yr">${y}</div><div class="rel">${rel}</div><div class="pl">${esc(dRange(v[0].date, v[v.length - 1].date))}${pl.length ? "<br>" + esc(pl.join(", ")) : ""}${v.length > 40 ? `<br>${v.length} itens` : ""}</div></div>
-      <div class="grid" data-list="${v.map(p => p.id).join(",")}">${shown.map(p => tileHTML(p)).join("")}</div></div>`;
-  }).join("");
+      <div class="grid">${shown.map(p => tileHTML(p)).join("")}</div></div>`;
+  }).join("") + "</div>";
 }
 
 /* ---------- números ---------- */
@@ -4009,6 +4010,8 @@ document.addEventListener("click", e => {
   const t = e.target.closest("[data-open]"); if (!t) return;
   const id = +t.dataset.open;
   if (state.selecting && t.closest("#timeline")) { state.sel.has(id) ? state.sel.delete(id) : state.sel.add(id); t.classList.toggle("sel", state.sel.has(id)); updSel(); return; }
+  /* na linha do tempo, as setas percorrem tudo o que está sendo mostrado (com os filtros), na ordem da tela */
+  if (t.closest("#timeline")) { LB.open(id, ord(state.V)); return; }
   const gl = t.closest("[data-gl]"), holder = t.closest("[data-list]");
   LB.open(id, gl ? GL.get(gl.dataset.gl) : holder ? holder.dataset.list.split(",").map(Number).map(i => state.byId.get(i)).filter(Boolean) : null);
 });

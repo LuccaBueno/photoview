@@ -18,12 +18,13 @@ function renderOnDay() {
   if (!hits.length) { $("#odList").innerHTML = !state.photos.length ? emptyHTML("calendar-heart", "Nenhuma foto ainda", "Quando você abrir suas fotos, aqui aparece o que você fotografou nesta data em anos anteriores.", openDirBtn())
       : !L0.length ? emptyHTML("search-x", "Nada com esses filtros", "Tente outra busca ou tire alguns filtros.", clearFiltersBtn())
       : emptyHTML("calendar-x", "Nada perto dessa data", "Escolha outro dia no calendário acima."); return; }
-  $("#odList").innerHTML = note + d3.groups(hits, p => p.date.getFullYear()).sort((a, b) => b[0] - a[0]).map(([y, v]) => {
+  const years = d3.groups(hits, p => p.date.getFullYear()).sort((a, b) => b[0] - a[0]);
+  $("#odList").innerHTML = note + `<div data-list="${years.flatMap(([, v]) => v.map(p => p.id)).join(",")}">` + years.map(([y, v]) => {
     const diff = Y - y, pl = topPlaces(v, 2), shown = v.slice(0, 40);
     const rel = diff > 0 ? `há ${plural(diff, "ano", "anos")}` : diff === 0 ? "neste ano" : `daqui a ${plural(-diff, "ano", "anos")}`;
     return `<div class="ago"><div><div class="yr">${y}</div><div class="rel">${rel}</div><div class="pl">${esc(dRange(v[0].date, v[v.length - 1].date))}${pl.length ? "<br>" + esc(pl.join(", ")) : ""}${v.length > 40 ? `<br>${v.length} itens` : ""}</div></div>
-      <div class="grid" data-list="${v.map(p => p.id).join(",")}">${shown.map(p => tileHTML(p)).join("")}</div></div>`;
-  }).join("");
+      <div class="grid">${shown.map(p => tileHTML(p)).join("")}</div></div>`;
+  }).join("") + "</div>";
 }
 
 /* ---------- números ---------- */

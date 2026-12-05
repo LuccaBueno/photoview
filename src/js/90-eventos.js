@@ -114,6 +114,8 @@ document.addEventListener("click", e => {
   const t = e.target.closest("[data-open]"); if (!t) return;
   const id = +t.dataset.open;
   if (state.selecting && t.closest("#timeline")) { state.sel.has(id) ? state.sel.delete(id) : state.sel.add(id); t.classList.toggle("sel", state.sel.has(id)); updSel(); return; }
+  /* na linha do tempo, as setas percorrem tudo o que está sendo mostrado (com os filtros), na ordem da tela */
+  if (t.closest("#timeline")) { LB.open(id, ord(state.V)); return; }
   const gl = t.closest("[data-gl]"), holder = t.closest("[data-list]");
   LB.open(id, gl ? GL.get(gl.dataset.gl) : holder ? holder.dataset.list.split(",").map(Number).map(i => state.byId.get(i)).filter(Boolean) : null);
 });

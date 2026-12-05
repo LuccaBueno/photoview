@@ -29,7 +29,7 @@ function collage(ps, k) {
 /* ---------- linha do tempo ---------- */
 const ord = a => state.order === "desc" ? a.slice().reverse() : a;
 const selBtn = key => state.selecting ? `<button class="btn mini" type="button" data-selgroup="${key}">Selecionar</button>` : "";
-/* listas de fotos por grupo (dia, momento, lista do mapa): o visualizador navega dentro do grupo */
+/* listas de fotos por grupo (dia, momento, lista do mapa): usadas para selecionar um grupo e na lista ao lado do mapa */
 const GL = new Map();
 function renderTimeline() {
   const list = state.V, host = $("#timeline"), g = state.group;
