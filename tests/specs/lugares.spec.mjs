@@ -8,6 +8,9 @@ test("bairros viram a cidade principal; cidades vizinhas grandes mantêm o nome"
     ["giudecca", 45.4245, 12.3205], ["lido", 45.4185, 12.37], ["veneza", 45.437, 12.333], ["niteroi", -22.883, -43.104],
     ["guarulhos", -23.454, -46.534], ["rio", -22.97, -43.19], ["sp", -23.55, -46.63], ["pinda", -22.92, -45.46], ["almada", 38.68, -9.157]
   ].map(([k, la, lo]) => [k, placeOf(la, lo).city])));
+  // fotos de exemplo de Foz do Iguaçu ficam no Brasil, não em Ciudad del Este (do outro lado da ponte)
+  const foz = await page.evaluate(() => [...new Set(state.photos.filter(p => p.date.getFullYear() === 2022 && p.date.getMonth() === 6 && p.date.getDate() === 9 && p.place).map(p => p.place.label))]);
+  expect(foz).toEqual(["Foz do Iguaçu, PR"]);
   expect(nomes).toMatchObject({ giudecca: "Veneza", lido: "Veneza", veneza: "Veneza", niteroi: "Niterói", guarulhos: "Guarulhos", rio: "Rio de Janeiro", sp: "São Paulo", pinda: "Pindamonhangaba" });
   semErros(erros);
 });
