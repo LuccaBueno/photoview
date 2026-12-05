@@ -19,6 +19,9 @@ export default defineConfig({
     viewport: { width: 1400, height: 900 },
     serviceWorkers: "block",
     trace: "retain-on-failure",
+    /* várias janelas sem tela ao mesmo tempo: sem isso o Chrome considera a janela "escondida", desacelera o
+       desenho e a gravação de vídeo (canvas) fica sem quadros */
+    launchOptions: { args: ["--disable-features=CalculateNativeWinOcclusion", "--disable-renderer-backgrounding", "--disable-background-timer-throttling", "--disable-backgrounding-occluded-windows"] },
   },
   webServer: { command: `node serve.mjs ${PORTA}`, url: `http://127.0.0.1:${PORTA}/index.html`, reuseExistingServer: !CI },
 });

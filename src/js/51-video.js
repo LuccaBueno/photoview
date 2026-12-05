@@ -3,10 +3,10 @@
    MediaRecorder do navegador. A gravação acontece em tempo real; nada é enviado. */
 const TripVideo = {
   on: false, stopReq: false, W: 1280, H: 720,
-  mime() { return ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)); },
+  mime() { return ["video/webm;codecs=vp8", "video/webm", "video/webm;codecs=vp9"].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)); },
   btn() {
     const b = $("#pRec"); if (!b) return;
-    b.innerHTML = ic(this.on ? "square" : "video") + (this.on ? `Parar gravação${this.n ? ` (${this.k} de ${this.n})` : ""}` : "Gravar vídeo");
+    b.innerHTML = ic(this.on ? "square" : "video") + (this.on ? T("Parar gravação") + (this.n ? " " + tx`(${this.k} de ${this.n})` : "") : T("Gravar vídeo"));
     b.classList.toggle("rec", this.on); b.setAttribute("aria-pressed", this.on);
   },
   async toggle() {
@@ -16,7 +16,7 @@ const TripVideo = {
     const mime = this.mime();
     if (!mime || !HTMLCanvasElement.prototype.captureStream) { toast("Este navegador não grava vídeo. Use o Chrome ou o Edge."); return; }
     const per = Math.max(700, Trip.delay()), secs = Math.round(L0.length * per / 1000);
-    if (secs > 300 && !await ask("Gravar um vídeo longo?", { text: `Com ${plural(L0.length, "foto", "fotos")} o vídeo terá cerca de ${fmtETA(secs * 1000)} e a gravação leva esse mesmo tempo. Para um vídeo mais curto, escolha "Resumo" ou a velocidade "Rápido".`, ok: "Gravar", input: false })) return;
+    if (secs > 300 && !await ask("Gravar um vídeo longo?", { text: tx`Com ${plural(L0.length, "foto", "fotos")} o vídeo terá cerca de ${fmtETA(secs * 1000)} e a gravação leva esse mesmo tempo. Para um vídeo mais curto, escolha "Resumo" ou a velocidade "Rápido".`, ok: "Gravar", input: false })) return;
     Trip.stop();
     this.run(L0, per, mime);
   },
@@ -47,13 +47,17 @@ const TripVideo = {
   },
   async run(L0, per, mime) {
     const W = this.W, H = this.H, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    /* o canvas fica na página (fora da tela): o Chrome entrega os quadros com mais regularidade */
+    cv.setAttribute("aria-hidden", "true"); cv.style.cssText = "position:fixed;left:-20000px;top:0;width:320px;height:180px;pointer-events:none";
+    document.body.appendChild(cv);
     const g = cv.getContext("2d"), F = '"Hanken Grotesk",system-ui,sans-serif', M = '"IBM Plex Mono",ui-monospace,monospace';
     const MW = 300, MH = 200, map = this.mapLayer(L0, MW, MH), route = map ? L0.map(p => { const l = loc(p); return l ? map.proj([l.lon, l.lat]) : null; }) : [];
-    const stream = cv.captureStream(30), rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6e6 }), parts = [];
+    /* captureStream(0) + requestFrame(): cada quadro desenhado entra no vídeo, mesmo com o computador ocupado */
+    const stream = cv.captureStream(0), track = stream.getVideoTracks()[0], push = () => { if (track.requestFrame) track.requestFrame(); }, rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6e6 }), parts = [];
     rec.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
     const done = new Promise(r => rec.onstop = r);
     this.on = true; this.stopReq = false; this.n = L0.length; this.k = 0; this.btn();
-    toast("Gravando o vídeo… Deixe esta aba aberta até terminar.");
+    toast(T("Gravando o vídeo… Deixe esta aba aberta até terminar."));
     await document.fonts.ready;
     const fit = (im, a, zoom) => { if (!im) return; const k = Math.min(W / im.width, H / im.height) * zoom, w = im.width * k, h = im.height * k; g.globalAlpha = a; g.drawImage(im, (W - w) / 2, (H - h) / 2, w, h); g.globalAlpha = 1; };
     const frame = (prev, cur, i, t) => {
@@ -63,7 +67,7 @@ const TripVideo = {
       fit(cur, fade, 1 + .04 * Math.min(1, t / per));
       const sh = g.createLinearGradient(0, H - 200, 0, H); sh.addColorStop(0, "rgba(0,0,0,0)"); sh.addColorStop(1, "rgba(0,0,0,.75)"); g.fillStyle = sh; g.fillRect(0, H - 200, W, 200);
       g.fillStyle = "#fff"; g.font = `600 34px ${F}`; g.fillText(cap(fLong.format(p.date)), 40, H - 78);
-      g.fillStyle = "#d6dbe4"; g.font = `500 24px ${F}`; g.fillText((l ? l.place.label + (l.est ? " (estimado)" : "") : "sem localização") + " · " + fTime.format(p.date), 40, H - 40);
+      g.fillStyle = "#d6dbe4"; g.font = `500 24px ${F}`; g.fillText((l ? l.place.label + (l.est ? T(" (estimado)") : "") : T("sem localização")) + " · " + fTime.format(p.date), 40, H - 40);
       g.save(); g.font = `500 34px ${M}`; g.textAlign = "right"; g.fillStyle = "#ff9a5c"; g.shadowColor = "rgba(255,90,20,.85)"; g.shadowBlur = 12; g.fillText(stamp(p.date), W - 40, H - 40); g.restore();
       if (map) {
         const x = W - MW - 28, y = 28; g.save(); g.beginPath(); g.roundRect(x, y, MW, MH, 14); g.clip(); g.drawImage(map.c, x, y);
@@ -74,26 +78,32 @@ const TripVideo = {
       }
       g.fillStyle = "rgba(255,255,255,.55)"; g.font = `500 16px ${F}`; g.fillText(`PhotoView · ${i + 1}/${L0.length}`, 40, 44);
     };
-    rec.start(500);
+    /* espera o gravador começar de verdade e aquece com alguns quadros (num computador ocupado ele demora) */
+    await new Promise(r => { rec.onstart = r; rec.start(250); setTimeout(r, 3000); });
     let prev = null, next = this.img(L0[0]);
+    { const first = await next; next = Promise.resolve(first); for (let k = 0; k < 8; k++) { frame(null, first, 0, 0); push(); await new Promise(r => setTimeout(r, 40)); } }
     for (let i = 0; i < L0.length && !this.stopReq; i++) {
       const cur = await next; next = i + 1 < L0.length ? this.img(L0[i + 1]) : null;
       this.k = i + 1; this.btn();
       const t0 = performance.now();
       while (!this.stopReq) {
-        const t = performance.now() - t0; frame(prev, cur, i, Math.min(t, per));
+        const t = performance.now() - t0; frame(prev, cur, i, Math.min(t, per)); push();
         if (t >= per) break;
         await new Promise(r => setTimeout(r, 33));
       }
       if (prev && prev.close) prev.close(); prev = cur;
     }
+    /* fecha no último quadro; se o gravador ainda não entregou nada, continua mandando quadros até entregar (no máximo 5 s) */
+    const last = () => { if (this.k) { try { frame(prev, prev, this.k - 1, per); push(); } catch (e) {} } };
+    last(); await new Promise(r => setTimeout(r, 150));
+    for (let w = 0; !parts.length && w < 50 && rec.state === "recording"; w++) { last(); rec.requestData(); await new Promise(r => setTimeout(r, 100)); }
     if (prev && prev.close) prev.close();
-    rec.stop(); await done; stream.getTracks().forEach(t => t.stop());
+    rec.stop(); await done; stream.getTracks().forEach(t => t.stop()); cv.remove();
     const stopped = this.stopReq; this.on = false; this.n = 0; this.btn();
     if (!parts.length) { toast("A gravação não gerou vídeo."); return; }
-    const blob = new Blob(parts, { type: "video/webm" }), a = document.createElement("a"), t = new Date(), p2 = n => String(n).padStart(2, "0");
-    a.href = URL.createObjectURL(blob); a.download = `photoview-viagem-${t.getFullYear()}-${p2(t.getMonth() + 1)}-${p2(t.getDate())}.webm`;
+    const blob = new Blob(parts, { type: "video/webm" }), a = document.createElement("a"), now = new Date(), p2 = n => String(n).padStart(2, "0");
+    a.href = URL.createObjectURL(blob); a.download = `photoview-viagem-${now.getFullYear()}-${p2(now.getMonth() + 1)}-${p2(now.getDate())}.webm`;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000);
-    toast(`${stopped ? "Gravação parada. " : ""}Vídeo salvo na pasta de downloads (${fmtSize(blob.size)}). Ele abre no Chrome, no Edge ou no VLC.`);
+    toast((stopped ? T("Gravação parada.") + " " : "") + tx`Vídeo salvo na pasta de downloads (${fmtSize(blob.size)}). Ele abre no Chrome, no Edge ou no VLC.`);
   }
 };

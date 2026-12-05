@@ -34,7 +34,7 @@ function buildAlbumOpts() {
   const el = $("#fAlbum"), f = state.filter;
   if (f.album && !Lib.get(f.album)) f.album = "";
   el.hidden = !Lib.albums.length;
-  el.innerHTML = `<option value="">Todos os álbuns</option>` + Lib.albums.map(a => `<option value="${esc(a.id)}">Álbum: ${esc(a.name)}</option>`).join("");
+  el.innerHTML = `<option value="">Todos os álbuns</option>` + Lib.albums.map(a => `<option value="${esc(a.id)}">${tx`Álbum: ${esc(a.name)}`}</option>`).join("");
   el.value = f.album;
 }
 /* caixa de diálogo simples para nomes e confirmações */
@@ -55,7 +55,7 @@ const AlbMenu = {
     if (!ps.length) { toast("Escolha pelo menos uma foto."); return; }
     const row = a => { const n = ps.filter(p => Lib.has(a, p)).length;
       return `<label><input type="checkbox" data-alb="${esc(a.id)}"${n === ps.length ? " checked" : ""}>${esc(a.name)}<span>${fNum.format(a.keys.length)}</span></label>`; };
-    el.innerHTML = `<b>${ps.length > 1 ? `Pôr ${plural(ps.length, "foto", "fotos")} em:` : "Pôr esta foto em:"}</b>` +
+    el.innerHTML = `<b>${ps.length > 1 ? tx`Pôr ${plural(ps.length, "foto", "fotos")} em:` : T("Pôr esta foto em:")}</b>` +
       (Lib.albums.length ? Lib.albums.map(row).join("") : `<p class="note">Você ainda não tem álbuns. Crie o primeiro abaixo.</p>`) +
       `<div class="new"><input type="text" id="albNewName" placeholder="Nome do novo álbum" maxlength="80" aria-label="Nome do novo álbum"><button class="btn mini primary" type="button" id="albNewGo">Criar</button></div>
        <button class="btn mini ghost" type="button" id="albClose">Pronto</button>`;
@@ -64,9 +64,9 @@ const AlbMenu = {
     el.style.left = Math.max(10, Math.min(innerWidth - w - 10, r.left)) + "px";
     el.style.top = (r.bottom + h + 8 < innerHeight ? r.bottom + 6 : Math.max(10, r.top - h - 6)) + "px";
     el.querySelectorAll("[data-alb]").forEach(c => c.onchange = () => { const a = Lib.get(c.dataset.alb); if (!a) return;
-      if (c.checked) { Lib.add(a, this.ps); toast(`${plural(this.ps.length, "foto posta", "fotos postas")} no álbum “${a.name}”.`); } else { Lib.remove(a, this.ps); toast(`Tirada${this.ps.length > 1 ? "s" : ""} do álbum “${a.name}”. A foto continua no lugar.`); }
+      if (c.checked) { Lib.add(a, this.ps); toast(tx`${plural(this.ps.length, "foto posta", "fotos postas")} no álbum “${a.name}”.`); } else { Lib.remove(a, this.ps); toast(this.ps.length > 1 ? tx`Tiradas do álbum “${a.name}”. As fotos continuam no lugar.` : tx`Tirada do álbum “${a.name}”. A foto continua no lugar.`); }
       this.open(btn, this.ps); });
-    const go = () => { const n = $("#albNewName").value.trim(); if (!n) { $("#albNewName").focus(); return; } const a = Lib.create(n); Lib.add(a, this.ps); toast(`Álbum “${a.name}” criado com ${plural(this.ps.length, "foto", "fotos")}.`); this.open(btn, this.ps); };
+    const go = () => { const n = $("#albNewName").value.trim(); if (!n) { $("#albNewName").focus(); return; } const a = Lib.create(n); Lib.add(a, this.ps); toast(tx`Álbum “${a.name}” criado com ${plural(this.ps.length, "foto", "fotos")}.`); this.open(btn, this.ps); };
     $("#albNewGo").onclick = go;
     $("#albNewName").onkeydown = e => { if (e.key === "Enter") go(); };
     $("#albClose").onclick = () => this.close();
@@ -80,7 +80,7 @@ function renderAlbums() {
     const miss = total - ps.length;
     return `<article class="acard">
       <button class="open" type="button" data-alb-open="${esc(id)}">${ps.length ? collage(ps, 3) : `<div class="collage k1 none">${ic(isFav ? "star" : "images")}</div>`}
-        <span class="cmeta"><b>${esc(name)}</b><span>${ps.length ? plural(ps.length, "foto", "fotos") + " · " + esc(dRange(ps[0].date, ps[ps.length - 1].date)) : isFav ? "Nenhum favorito ainda" : "Álbum vazio"}${miss > 0 ? ` · ${plural(miss, "foto não está aberta agora", "fotos não estão abertas agora")}` : ""}</span></span></button>
+        <span class="cmeta"><b>${esc(name)}</b><span>${ps.length ? plural(ps.length, "foto", "fotos") + " · " + esc(dRange(ps[0].date, ps[ps.length - 1].date)) : T(isFav ? "Nenhum favorito ainda" : "Álbum vazio")}${miss > 0 ? ` · ${plural(miss, "foto não está aberta agora", "fotos não estão abertas agora")}` : ""}</span></span></button>
       <div class="acts">
         <button class="btn mini" type="button" data-alb-show="${esc(id)}"${ps.length ? "" : " disabled"}>${ic("play")}Apresentação</button>
         ${isFav ? "" : `<button class="btn mini ghost" type="button" data-alb-ren="${esc(id)}">${ic("pencil")}Renomear</button><button class="btn mini ghost" type="button" data-alb-del="${esc(id)}">${ic("trash-2")}Apagar álbum</button>`}

@@ -60,10 +60,10 @@ function computeMoments(list) {
   }
   for (const m of out) {
     const a = m.ps[0].date, b = m.ps[m.ps.length - 1].date, pl = topPlaces(m.ps, 1)[0];
-    m.place = pl || "Sem local"; m.allEst = m.ps.every(p => p.lat == null) && !!pl;
+    m.place = pl || T("Sem local"); m.allEst = m.ps.every(p => p.lat == null) && !!pl;
     const same = a.toDateString() === b.toDateString();
-    m.when = same ? `${PER(a.getHours())} de ${dShort(a)}` : dRange(a, b);
-    m.range = same ? (m.ps.length > 1 ? `${fTime.format(a)}–${fTime.format(b)}` : fTime.format(a)) : `${dayNum(b) - dayNum(a) + 1} dias`;
+    m.when = same ? (LANG === "en" ? `${T(PER(a.getHours()))}, ${dShort(a)}` : `${PER(a.getHours())} de ${dShort(a)}`) : dRange(a, b);
+    m.range = same ? (m.ps.length > 1 ? `${fTime.format(a)}–${fTime.format(b)}` : fTime.format(a)) : plural(dayNum(b) - dayNum(a) + 1, "dia", "dias");
     m.title = `${m.place} · ${m.when}`;
   }
   return out;
@@ -105,6 +105,6 @@ function detectTrips(list) {
     const foreign = ccs.filter(x => x[0] !== H.place.country);
     const name = foreign.length ? joinPt(foreign.slice(0, 3).map(x => x[0])) + (foreign.length > 3 ? " e mais" : "") : joinPt(topPlaces(t.ps, 2));
     const a = t.ps[0].date, b = t.ps[t.ps.length - 1].date;
-    return { i, key: String(+a), name: name || "Viagem", ps: t.ps, a, b, when: dRange(a, b), ids: new Set(t.ps.map(p => p.id)) };
+    return { i, key: String(+a), name: name || T("Viagem"), ps: t.ps, a, b, when: dRange(a, b), ids: new Set(t.ps.map(p => p.id)) };
   });
 }

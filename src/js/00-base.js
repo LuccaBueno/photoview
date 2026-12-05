@@ -17,9 +17,9 @@ function ic(name, cls = "") {
   ICN.set(k, s); return s;
 }
 function fillIcons(root = document) { root.querySelectorAll("i[data-ic]").forEach(el => { el.outerHTML = ic(el.dataset.ic, el.className); }); }
-const emptyHTML = (icon, title, text = "", act = "", cls = "") => `<div class="empty ${cls}"><span class="ei">${ic(icon)}</span><b>${title}</b>${text ? `<p>${text}</p>` : ""}${act}</div>`;
-const openDirBtn = (cls = "primary") => `<button class="btn ${cls}" type="button" data-open-dir>${ic("folder-open")}Abrir pasta</button>`;
-const clearFiltersBtn = () => `<button class="btn" type="button" data-clear-filters>${ic("x")}Limpar filtros</button>`;
+const emptyHTML = (icon, title, text = "", act = "", cls = "") => `<div class="empty ${cls}"><span class="ei">${ic(icon)}</span><b>${T(title)}</b>${text ? `<p>${T(text)}</p>` : ""}${act}</div>`;
+const openDirBtn = (cls = "primary") => `<button class="btn ${cls}" type="button" data-open-dir>${ic("folder-open")}${T("Abrir pasta")}</button>`;
+const clearFiltersBtn = () => `<button class="btn" type="button" data-clear-filters>${ic("x")}${T("Limpar filtros")}</button>`;
 
 /* tema: Automático (segue o sistema), Claro ou Escuro, salvo em pv-tema */
 const Theme = {
@@ -34,14 +34,14 @@ const Theme = {
   },
   dark() { return this.pref === "escuro" || (this.pref === "auto" && this.mq.matches); },
   set(p) { this.pref = p; LS.set("pv-tema", p); this.apply(); },
-  cycle() { const o = ["auto", "claro", "escuro"]; this.set(o[(o.indexOf(this.pref) + 1) % 3]); toast("Tema: " + this.NAMES[this.pref] + "."); },
+  cycle() { const o = ["auto", "claro", "escuro"]; this.set(o[(o.indexOf(this.pref) + 1) % 3]); toast(tx`Tema: ${T(this.NAMES[this.pref])}.`); },
   apply() {
     const d = this.dark(), r = document.documentElement, t = d ? "dark" : "light";
     if (r.getAttribute("data-theme") !== t) r.setAttribute("data-theme", t);
     document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.content = d ? "#0e1116" : "#ffffff");
     document.querySelectorAll("[data-theme-set]").forEach(b => b.setAttribute("aria-checked", b.dataset.themeSet === this.pref));
     const b = document.getElementById("btnTheme");
-    if (b) { b.innerHTML = ic(this.pref === "auto" ? "sun-moon" : this.pref === "escuro" ? "moon" : "sun"); b.title = `Tema: ${this.NAMES[this.pref]} (tecla T)`; }
+    if (b) { b.innerHTML = ic(this.pref === "auto" ? "sun-moon" : this.pref === "escuro" ? "moon" : "sun"); b.title = tx`Tema: ${T(this.NAMES[this.pref])} (tecla T)`; }
   }
 };
 

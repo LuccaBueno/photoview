@@ -6,8 +6,8 @@ const Trip = {
   buildScope() {
     const V = state.V, sel = $("#scSel");
     const years = d3.groups(V, p => p.date.getFullYear()).reverse(), months = d3.groups(V, p => p.date.getFullYear() * 12 + p.date.getMonth()).reverse();
-    const valid = new Set(["all", "custom"]); let html = `<option value="all">Tudo (${fNum.format(V.length)} itens)</option>`;
-    if (this.customIds) { html += `<option value="pick">Lugar escolhido no mapa (${this.customIds.size})</option>`; valid.add("pick"); }
+    const valid = new Set(["all", "custom"]); let html = `<option value="all">${tx`Tudo (${fNum.format(V.length)} itens)`}</option>`;
+    if (this.customIds) { html += `<option value="pick">${tx`Lugar escolhido no mapa (${this.customIds.size})`}</option>`; valid.add("pick"); }
     if (state.trips.length) html += `<optgroup label="Viagens">${state.trips.slice().reverse().map(t => { valid.add("trip:" + t.i); return `<option value="trip:${t.i}">${esc(t.name)} · ${esc(t.when)} (${t.ps.length})</option>`; }).join("")}</optgroup>`;
     html += `<optgroup label="Anos">${years.map(([y, ps]) => { valid.add("year:" + y); return `<option value="year:${y}">${y} (${ps.length})</option>`; }).join("")}</optgroup>`;
     html += `<optgroup label="Meses">${months.map(([k, ps]) => { valid.add("month:" + k); return `<option value="month:${k}">${esc(cap(fMonth.format(new Date(Math.floor(k / 12), k % 12, 1))))} (${ps.length})</option>`; }).join("")}</optgroup>`;
@@ -36,7 +36,7 @@ const Trip = {
       out.sort((a, b) => a.date - b.date);
     } else if (pace === "d10") { out = []; for (const [, ps] of d3.groups(base, p => dayKey(p.date))) out.push(...pickEven(ps, 10)); }
     this.L = out;
-    $("#scEst").innerHTML = out.length ? `<b>${plural(out.length, "foto", "fotos")}</b>${out.length < base.length ? ` de ${fNum.format(base.length)}` : ""}<br>${out.length * this.delay() < 60000 ? "menos de 1 min" : "cerca de " + fmtETA(out.length * this.delay())}` : "Nada neste período";
+    $("#scEst").innerHTML = out.length ? `<b>${plural(out.length, "foto", "fotos")}</b>${out.length < base.length ? tx` de ${fNum.format(base.length)}` : ""}<br>${out.length * this.delay() < 60000 ? T("menos de 1 min") : tx`cerca de ${fmtETA(out.length * this.delay())}`}` : T("Nada neste período");
   },
   render() {
     this.buildScope(); this.compute();
@@ -77,8 +77,8 @@ const Trip = {
     $("#stStamp").textContent = stamp(p.date);
     $("#tMom").textContent = p.mom ? p.mom.title : "";
     $("#tWhen").textContent = cap(fLong.format(p.date)) + " · " + fTime.format(p.date);
-    $("#tWhere").textContent = (l ? l.place.label + (l.est ? " (estimado)" : "") : "sem localização") + (p.model ? " · " + p.model : "");
-    $("#stCap").textContent = (p.video ? "▶ vídeo " + fmtDur(p.dur) + " · " : "") + p.name;
+    $("#tWhere").textContent = (l ? l.place.label + (l.est ? T(" (estimado)") : "") : T("sem localização")) + (p.model ? " · " + p.model : "");
+    $("#stCap").textContent = (p.video ? tx`▶ vídeo ${fmtDur(p.dur)}` + " · " : "") + p.name;
     if (!p.thumb && p.needThumb) ThumbQ.push(p.id);
     if (!p.file && p.fh && !p.video) { await getFile(p); if (this.L !== L0 || L0[this.i] !== p) return; }
     const src = p.video ? p.thumb : await displaySrc(p);

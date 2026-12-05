@@ -2,18 +2,18 @@
 /* ---------- miniaturas ---------- */
 function thumbEl(p) {
   return p.thumb ? `<img src="${p.thumb}" data-id="${p.id}" alt="" loading="lazy" decoding="async">`
-    : `<span class="ph${p.needThumb || p.sample ? "" : " fail"}" data-ph="${p.id}">${p.needThumb || p.sample ? "" : (p.video ? "vídeo" : "sem prévia")}</span>`;
+    : `<span class="ph${p.needThumb || p.sample ? "" : " fail"}" data-ph="${p.id}">${p.needThumb || p.sample ? "" : T(p.video ? "vídeo" : "sem prévia")}</span>`;
 }
 /* miniatura: ao passar o mouse aparece um degradê com data, hora e local; na linha do tempo, também o círculo de seleção */
-const favIco = () => `<span class="fv" title="Favorita">${ic("star")}</span>`;
+const favIco = () => `<span class="fv" title="${T("Favorita")}">${ic("star")}</span>`;
 function tileHTML(p, small, selectable) {
   const l = loc(p), fav = Lib.isFav(p), d = p.date;
   const pl = l ? `<span class="pl"><span class="pin${l.est ? " est" : ""}">${ic("map-pin")}</span>${esc(placeName(l))}</span>` : "";
-  const bd = (p.live ? `<span class="live" title="Live Photo: foto com movimento">${ic("circle-dot")}Live</span>` : "") + (p.video ? `<span>${ic("play")}${fmtDur(p.dur)}</span>` : "") + (p.copies && p.copies.length ? `<span title="${p.copies.length + 1} arquivos iguais">×${p.copies.length + 1}</span>` : "");
-  const lbl = `${cap(fLong.format(d))}, ${fTime.format(d)}${l ? ", " + l.place.label + (l.est ? " (local estimado)" : "") : ""}${p.video ? ", vídeo" : ""}${p.live ? ", Live Photo" : ""}${fav ? ", favorita" : ""}`;
+  const bd = (p.live ? `<span class="live" title="${T("Live Photo: foto com movimento")}">${ic("circle-dot")}Live</span>` : "") + (p.video ? `<span>${ic("play")}${fmtDur(p.dur)}</span>` : "") + (p.copies && p.copies.length ? `<span title="${tx`${p.copies.length + 1} arquivos iguais`}">×${p.copies.length + 1}</span>` : "");
+  const lbl = `${cap(fLong.format(d))}, ${fTime.format(d)}${l ? ", " + l.place.label + (l.est ? T(" (local estimado)") : "") : ""}${p.video ? T(", vídeo") : ""}${p.live ? ", Live Photo" : ""}${fav ? T(", favorita") : ""}`;
   return `<button class="tile${small ? " sm" : ""}${state.sel.has(p.id) ? " sel" : ""}${fav ? " isfav" : ""}" type="button" data-open="${p.id}" aria-label="${esc(lbl)}">${thumbEl(p)}` +
     `<span class="ov" aria-hidden="true"><b>${dShort(d)}</b><span>${fTime.format(d)}</span>${small ? "" : pl}</span>` +
-    (p.edited ? `<span class="d" title="Data ajustada por você">${d.getDate()}</span>` : "") + (bd ? `<span class="bdg">${bd}</span>` : "") + (fav ? favIco() : "") +
+    (p.edited ? `<span class="d" title="${T("Data ajustada por você")}">${d.getDate()}</span>` : "") + (bd ? `<span class="bdg">${bd}</span>` : "") + (fav ? favIco() : "") +
     (selectable ? `<span class="ck" data-check="${p.id}" aria-hidden="true">${ic("check")}</span>` : "") + `</button>`;
 }
 function updateThumb(p) {
@@ -28,7 +28,7 @@ function collage(ps, k) {
 
 /* ---------- linha do tempo ---------- */
 const ord = a => state.order === "desc" ? a.slice().reverse() : a;
-const selBtn = key => state.selecting ? `<button class="btn mini" type="button" data-selgroup="${key}">Selecionar</button>` : "";
+const selBtn = key => state.selecting ? `<button class="btn mini" type="button" data-selgroup="${key}">${T("Selecionar")}</button>` : "";
 /* listas de fotos por grupo (dia, momento, lista do mapa): usadas para selecionar um grupo e na lista ao lado do mapa */
 const GL = new Map();
 function renderTimeline() {
@@ -126,7 +126,7 @@ const VT = {
     this.H = y; host.style.height = y + "px"; this.on = true;
   },
   head(gr) {
-    if (gr.mo) { const mo = gr.mo; return `<div class="dayhead"><b>${esc(mo.place)}</b><span>${esc(mo.when)} · ${mo.range} · ${gr.ps.length}</span>${mo.allEst ? '<span class="est">local estimado</span>' : ""}${selBtn(gr.key)}</div>`; }
+    if (gr.mo) { const mo = gr.mo; return `<div class="dayhead"><b>${esc(mo.place)}</b><span>${esc(mo.when)} · ${mo.range} · ${gr.ps.length}</span>${mo.allEst ? `<span class="est">${T("local estimado")}</span>` : ""}${selBtn(gr.key)}</div>`; }
     const top = topPlaces(gr.ps, 2), d = gr.ps[0].date;
     return `<div class="dayhead" title="${esc(cap(fLong.format(d)))}${top.length ? " · " + esc(top.join(", ")) : ""}"><b>${esc(cap(fDayHead.format(d)))}</b><span>${top.length ? esc(top.join(", ")) + " · " : ""}${gr.ps.length}</span>${selBtn(gr.key)}</div>`;
   },
@@ -174,8 +174,8 @@ function renderYears(years) {
     return `<article class="ycard" id="y${y}" data-mark="${y}-0" data-label="${y}">
       <button class="open" type="button" data-goto-year="${y}">${collage(ps, 5)}
         <span class="cmeta"><h3>${y}</h3><span>${plural(ps.length, "item", "itens")} · ${plural(nm, "mês", "meses")}${pl.length ? " · " + esc(pl.join(", ")) : ""}</span></span></button>
-      <div class="trips"><button class="trip-chip" type="button" data-retro="${y}" title="Números, lugares, viagens e as melhores fotos do ano">${ic("sparkles")}Retrospectiva de ${y}</button></div>
-      ${trips.length ? `<div class="trips"><span class="eyebrow">Viagens</span>${trips.map(t => `<button class="trip-chip" type="button" data-trip="${t.i}" title="Reproduzir na viagem no tempo">${ic("route")}${esc(t.name)} · ${esc(t.when.replace(" " + y, ""))}</button>`).join("")}</div>` : ""}
+      <div class="trips"><button class="trip-chip" type="button" data-retro="${y}" title="${T("Números, lugares, viagens e as melhores fotos do ano")}">${ic("sparkles")}${tx`Retrospectiva de ${y}`}</button></div>
+      ${trips.length ? `<div class="trips"><span class="eyebrow">${T("Viagens")}</span>${trips.map(t => `<button class="trip-chip" type="button" data-trip="${t.i}" title="${T("Reproduzir na viagem no tempo")}">${ic("route")}${esc(t.name)} · ${esc(t.when.replace(" " + y, ""))}</button>`).join("")}</div>` : ""}
     </article>`;
   }).join("")}</div>`;
 }
@@ -193,12 +193,12 @@ function renderHist() {
   svg.append("g").attr("class", "bars").selectAll("rect").data(months.filter(m => counts.has(+m))).join("rect")
     .attr("x", m => x(+m)).attr("width", Math.max(2, x.bandwidth())).attr("y", m => y(counts.get(+m))).attr("height", m => H - pad.b - y(counts.get(+m)))
     .on("click", (e, m) => goMonth(m.getFullYear(), m.getMonth()))
-    .append("title").text(m => `${fMonth.format(m)}: ${counts.get(+m)} itens`);
+    .append("title").text(m => `${fMonth.format(m)}: ${plural(counts.get(+m), "item", "itens")}`);
   const yrs = d3.timeYear.range(d3.timeYear.ceil(first), last), step = Math.ceil(yrs.length / Math.max(1, Math.floor(W / 56))), g = svg.append("g");
   yrs.forEach((yd, i) => { if (i % step) return; const xx = x(+yd); if (xx == null) return;
     g.append("line").attr("x1", xx).attr("x2", xx).attr("y1", H - pad.b).attr("y2", H - pad.b + 5);
     g.append("text").attr("x", xx + 3).attr("y", H - 4).text(yd.getFullYear()); });
-  svg.append("text").attr("x", W).attr("y", 8).attr("text-anchor", "end").text(`máx. ${fNum.format(max)}/mês`);
+  svg.append("text").attr("x", W).attr("y", 8).attr("text-anchor", "end").text(tx`máx. ${fNum.format(max)}/mês`);
 }
 /* gráfico por mês: pode ser recolhido (pv-histograma) */
 const histOn = () => LS.get("pv-histograma", true) !== false;
@@ -239,19 +239,19 @@ const Scrub = {
   },
   measure(force) {
     if (this.el.hidden || !this.els) return;
-    const T = this.total(), H = this.el.clientHeight, off = hdrH() + 12, t0 = $("#timeline").getBoundingClientRect().top + scrollY;
+    const TOT = this.total(), H = this.el.clientHeight, off = hdrH() + 12, t0 = $("#timeline").getBoundingClientRect().top + scrollY;
     this.marks = VT.on ? VT.marks.map(m => ({ top: Math.max(0, t0 + m.top - off), label: m.label, yr: String(m.yr) })) : this.els.map(el => ({ top: Math.max(0, el.getBoundingClientRect().top + scrollY - off), label: el.dataset.label, yr: el.dataset.mark.slice(0, 4) })).sort((a, b) => a.top - b.top);
     let html = "", lastY = -99, lastYear = null;
     for (const m of this.marks) {
       if (m.yr === lastYear) continue; lastYear = m.yr;
-      const y = Math.min(1, m.top / T) * H; if (y - lastY < 16 || y > H - 6) continue; lastY = y;
+      const y = Math.min(1, m.top / TOT) * H; if (y - lastY < 16 || y > H - 6) continue; lastY = y;
       html += `<span class="yl" style="top:${y}px">${m.yr}</span>`;
     }
     if (force || html !== this.last) { this.last = html; this.el.innerHTML = html + '<i class="knob"></i><span class="bub"></span>'; this.knob = $(".knob", this.el); this.bub = $(".bub", this.el); }
     this.onScroll(true);
   },
   labelAt(sy) { let lo = 0, hi = this.marks.length - 1, r = 0; while (lo <= hi) { const m = (lo + hi) >> 1; if (this.marks[m].top <= sy + 2) { r = m; lo = m + 1; } else hi = m - 1; } return this.marks[r] && this.marks[r].label; },
-  move(e) { const r = this.el.getBoundingClientRect(), f = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)), T = this.total(); scrollTo(0, f * T); this.showBub(f * r.height, this.labelAt(f * T)); },
+  move(e) { const r = this.el.getBoundingClientRect(), f = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)), TOT = this.total(); scrollTo(0, f * TOT); this.showBub(f * r.height, this.labelAt(f * TOT)); },
   hover(e) { const r = this.el.getBoundingClientRect(), f = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)); this.showBub(f * r.height, this.labelAt(f * this.total())); },
   onScroll(silent) {
     if (this.el.hidden || !this.knob) return;
@@ -266,7 +266,7 @@ const Scrub = {
 function setSelecting(on) {
   if (on && !(state.group === "dia" || state.group === "momento")) { state.group = "dia"; LS.set("pv-grupo", "dia"); }
   state.selecting = on; document.body.classList.toggle("selecting", on);
-  $("#btnSelect").setAttribute("aria-checked", on); $("#btnSelect span").textContent = on ? "Parar de selecionar" : "Selecionar fotos";
+  $("#btnSelect").setAttribute("aria-checked", on); $("#btnSelect span").textContent = T(on ? "Parar de selecionar" : "Selecionar fotos");
   $("#selbar").hidden = !on; if (!on) state.sel.clear();
   renderTimeline(); observeThumbs(); updSel();
 }
@@ -276,7 +276,7 @@ function updSel() {
   if (first) $("#adjAt").value = toLocalInput(first.date);
   ["adjApply", "adjSet", "adjReset", "selNone", "selFav", "selAlb"].forEach(id => $("#" + id).disabled = !n);
   const ps = [...state.sel].map(id => state.byId.get(id)).filter(Boolean);
-  $("#selFav").innerHTML = ic("star") + (ps.length && ps.every(p => Lib.isFav(p)) ? "Tirar dos favoritos" : "Favoritar");
+  $("#selFav").innerHTML = ic("star") + T(ps.length && ps.every(p => Lib.isFav(p)) ? "Tirar dos favoritos" : "Favoritar");
 }
 function markEdited(p) {
   for (const x of [p, ...(p.copies || [])]) {
@@ -288,6 +288,6 @@ function markEdited(p) {
 function shiftSel(ms) {
   if (!ms) return;
   for (const id of state.sel) { const p = state.byId.get(id); if (p) { p.date = new Date(+p.date + ms); markEdited(p); } }
-  afterEdit(`Datas de ${plural(state.sel.size, "item ajustadas", "itens ajustadas")}.`);
+  afterEdit(tx`Datas de ${plural(state.sel.size, "item ajustadas", "itens ajustadas")}.`);
 }
 function afterEdit(msg) { derive(); renderAll(); updSel(); toast(msg); }

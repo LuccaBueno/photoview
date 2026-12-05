@@ -62,7 +62,7 @@ const Review = {
   prog() {
     const el = $("#rvProg"); if (!el) return;
     el.hidden = !this.busy;
-    $("#rvProgText").textContent = `Analisando ${fNum.format(this.done)} de ${fNum.format(this.todo)} fotos pelas miniaturas…`;
+    $("#rvProgText").textContent = tx`Analisando ${fNum.format(this.done)} de ${fNum.format(this.todo)} fotos pelas miniaturas…`;
     $("#rvProgBar").style.width = (this.todo ? this.done / this.todo * 100 : 0) + "%";
   },
   compute() {
@@ -86,14 +86,14 @@ const Review = {
       : emptyHTML("search-x", "Nada com esses filtros", "Tente outra busca ou tire alguns filtros.", clearFiltersBtn()); return; }
     if (this.busy && !this.res) { el.innerHTML = ""; return; }
     const r = this.compute(), lim = k => this.more[k] ? Infinity : k === "seq" ? 30 : 60;
-    const moreBtn = (k, n) => n > lim(k) ? `<button class="btn mini" type="button" data-rv-more="${k}">Mostrar todas (${fNum.format(n)})</button>` : "";
+    const moreBtn = (k, n) => n > lim(k) ? `<button class="btn mini" type="button" data-rv-more="${k}">${tx`Mostrar todas (${fNum.format(n)})`}</button>` : "";
     const sum = `<div class="rvsum">
-      <a class="rvk" href="#rv-seq"><b>${fNum.format(r.seqs.length)}</b><span>${r.seqs.length === 1 ? "sequência parecida" : "sequências parecidas"} · ${plural(d3.sum(r.seqs, s => s.length), "foto", "fotos")}</span></a>
+      <a class="rvk" href="#rv-seq"><b>${fNum.format(r.seqs.length)}</b><span>${T(r.seqs.length === 1 ? "sequência parecida" : "sequências parecidas")} · ${plural(d3.sum(r.seqs, s => s.length), "foto", "fotos")}</span></a>
       <a class="rvk" href="#rv-blur"><b>${fNum.format(r.blur.length)}</b><span>${r.blur.length === 1 ? "foto borrada" : "fotos borradas"}</span></a>
       <a class="rvk" href="#rv-dark"><b>${fNum.format(r.dark.length)}</b><span>${r.dark.length === 1 ? "foto escura" : "fotos escuras"}</span></a></div>`;
     const seqCard = (s, i) => {
       const pl = topPlaces(s, 1)[0], secs = Math.round((s[s.length - 1].date - s[0].date) / 1000), fav = Lib.isFav(s.best);
-      return `<article class="rvseq"><div class="rvhd"><b>${plural(s.length, "foto", "fotos")} em ${secs < 1 ? "menos de 1 s" : plural(secs, "segundo", "segundos")}</b><span>${esc(dShort(s[0].date))} · ${esc(fTime.format(s[0].date))}${pl ? " · " + esc(pl) : ""}</span>
+      return `<article class="rvseq"><div class="rvhd"><b>${tx`${plural(s.length, "foto", "fotos")} em ${secs < 1 ? T("menos de 1 s") : plural(secs, "segundo", "segundos")}`}</b><span>${esc(dShort(s[0].date))} · ${esc(fTime.format(s[0].date))}${pl ? " · " + esc(pl) : ""}</span>
         <button class="btn mini${fav ? "" : " primary"}" type="button" data-rv-fav="${i}"${fav ? ' aria-pressed="true"' : ""}>${ic("star")}${fav ? "Melhor já é favorita" : "Favoritar a melhor"}</button></div>
         <div class="grid rvgrid" data-list="${s.map(p => p.id).join(",")}">${s.map(p => tileHTML(p, true).replace('class="tile', `class="tile${p === s.best ? " best" : ""}`).replace("</button>", p === s.best ? '<span class="bestb">Melhor</span></button>' : "</button>")).join("")}</div></article>`;
     };
@@ -119,14 +119,15 @@ const Review = {
     if (!r.seqs.length && !r.blur.length && !r.dark.length) { toast("Nada para revisar nas fotos mostradas."); return; }
     const txt = s => { s = String(s ?? ""); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
     const p2 = n => String(n).padStart(2, "0"), when = d => `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
-    const rows = [["Tipo", "Grupo", "Arquivo", "Data", "Caminho", "Nitidez", "Brilho", "Sugestão"].map(txt).join(";")];
-    const row = (tipo, grupo, p, sug) => rows.push([txt(tipo), txt(grupo), txt(p.name), txt(when(p.date)), txt(p.path), String(p.q.s).replace(".", ","), String(p.q.b), txt(sug)].join(";"));
+    const SEP = LANG === "en" ? "," : ";";
+    const rows = [["Tipo", "Grupo", "Arquivo", "Data", "Caminho", "Nitidez", "Brilho", "Sugestão"].map(h => txt(T(h))).join(SEP)];
+    const row = (tipo, grupo, p, sug) => rows.push([txt(T(tipo)), txt(grupo), txt(p.name), txt(when(p.date)), txt(p.path), txt(dec(p.q.s, 1)), String(p.q.b), txt(T(sug))].join(SEP));
     r.seqs.forEach((s, i) => s.forEach(p => row("Sequência parecida", i + 1, p, p === s.best ? "melhor da sequência" : "")));
     r.blur.forEach(p => row("Borrada", "", p, "")); r.dark.forEach(p => row("Escura", "", p, ""));
     const blob = new Blob(["﻿" + rows.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" });
-    const a = document.createElement("a"), t = new Date();
-    a.href = URL.createObjectURL(blob); a.download = `photoview-revisar-${t.getFullYear()}-${p2(t.getMonth() + 1)}-${p2(t.getDate())}.csv`;
+    const a = document.createElement("a"), now = new Date();
+    a.href = URL.createObjectURL(blob); a.download = `photoview-revisar-${now.getFullYear()}-${p2(now.getMonth() + 1)}-${p2(now.getDate())}.csv`;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    toast(`Planilha com ${plural(rows.length - 1, "foto", "fotos")} para revisar baixada. Nada foi apagado.`);
+    toast(tx`Planilha com ${plural(rows.length - 1, "foto", "fotos")} para revisar baixada. Nada foi apagado.`);
   }
 };

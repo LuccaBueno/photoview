@@ -139,9 +139,9 @@ const MapTime = {
     return b.filter(p => this.mode === "acum" ? this.key(p) <= k : this.key(p) === k);
   },
   label() {
-    if (this.pos < 0 || !this.keys[this.pos]) return "Todas as datas";
-    const d = this.keys[this.pos][1], t = this.unit === "dia" ? fDay.format(d) + " de " + d.getFullYear() : fMonth.format(d);
-    return (this.mode === "acum" ? "Até " : "") + (this.mode === "acum" ? t : cap(t));
+    if (this.pos < 0 || !this.keys[this.pos]) return T("Todas as datas");
+    const d = this.keys[this.pos][1], s = this.unit === "dia" ? (LANG === "en" ? `${fDay.format(d)}, ${d.getFullYear()}` : `${fDay.format(d)} de ${d.getFullYear()}`) : fMonth.format(d);
+    return this.mode === "acum" ? tx`Até ${s}` : cap(s);
   },
   upd() {
     const n = MapView.gm ? MapView.items().length : 0;
@@ -324,16 +324,16 @@ const MapView = {
   },
   sideHome(el) {
     const geo = this.items(), real = geo.filter(p => p.lat != null).length, no = state.V.length - geoV().length, vs = [...this.visited.values()].sort((a, b) => a.first - b.first);
-    const tabs = `<div class="seg" role="group" aria-label="Lista"><button type="button" data-tab="lugares" aria-pressed="${this.tab === "lugares"}">Lugares</button><button type="button" data-tab="paises" aria-pressed="${this.tab === "paises"}">Países (${vs.length})</button></div>`;
+    const tabs = `<div class="seg" role="group" aria-label="Lista"><button type="button" data-tab="lugares" aria-pressed="${this.tab === "lugares"}">Lugares</button><button type="button" data-tab="paises" aria-pressed="${this.tab === "paises"}">${tx`Países (${vs.length})`}</button></div>`;
     let body;
     if (this.tab === "paises") {
       body = vs.length ? `<p class="note">Países com fotos, na ordem da primeira visita. Toque para ver as fotos.</p><div class="sidelist">${vs.map(s => `<button class="crow" type="button" data-cc="${esc(s.cc)}"><b>${esc(s.name)}</b><span class="val">${fNum.format(s.n)}</span>
-        <small>${dayKey(s.first) === dayKey(s.last) ? "Visita em " + esc(dShort(s.first)) : `Primeira visita: ${esc(dShort(s.first))}<br>Última visita: ${esc(dShort(s.last))}`}</small></button>`).join("")}</div>` : emptyHTML("globe", "Nenhum país neste período", "", "", "sm");
+        <small>${dayKey(s.first) === dayKey(s.last) ? tx`Visita em ${esc(dShort(s.first))}` : tx`Primeira visita: ${esc(dShort(s.first))}` + "<br>" + tx`Última visita: ${esc(dShort(s.last))}`}</small></button>`).join("")}</div>` : emptyHTML("globe", "Nenhum país neste período", "", "", "sm");
     } else {
       const pl = d3.rollups(geo, v => v.length, p => placeName(loc(p))).sort((a, b) => b[1] - a[1]).slice(0, 12);
-      body = `<p class="note">${fNum.format(real)} com GPS${geo.length - real ? ` e ${fNum.format(geo.length - real)} com local estimado pela foto mais próxima no tempo` : ""}. Clique num círculo ou num lugar abaixo.</p>
+      body = `<p class="note">${tx`${fNum.format(real)} com GPS`}${geo.length - real ? tx` e ${fNum.format(geo.length - real)} com local estimado pela foto mais próxima no tempo` : ""}${T(". Clique num círculo ou num lugar abaixo.")}</p>
         <div class="hbars sidelist">${pl.map(([n, c]) => `<button class="prow" type="button" data-place="${esc(n)}"><span class="lab">${esc(n)}</span><span class="val">${fNum.format(c)}</span><span class="track"><i style="width:${c / pl[0][1] * 100}%"></i></span></button>`).join("")}</div>
-        ${no ? `<p class="note">${plural(no, "item não tem", "itens não têm")} local e aparecem só na linha do tempo.</p>` : ""}`;
+        ${no ? `<p class="note">${tx`${plural(no, "item não tem", "itens não têm")} local e aparecem só na linha do tempo.`}</p>` : ""}`;
     }
     el.innerHTML = `<span class="eyebrow">${esc(MapTime.label())}</span><h3>${plural(geo.length, "item no mapa", "itens no mapa")}</h3>${tabs}${body}`;
     el.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { this.tab = b.dataset.tab; this.side(null); });
@@ -342,8 +342,8 @@ const MapView = {
   },
   sideTrip(el, t) {
     const stops = tripStops(t);
-    el.innerHTML = `<span class="eyebrow">Rota da viagem · ${esc(t.when)}</span><h3>${esc(t.name)}</h3>
-      <p class="note">${plural(stops.length, "parada", "paradas")} em ordem de data, ligadas pela linha laranja. Toque numa parada para ver as fotos.</p>
+    el.innerHTML = `<span class="eyebrow">${tx`Rota da viagem · ${esc(t.when)}`}</span><h3>${esc(t.name)}</h3>
+      <p class="note">${tx`${plural(stops.length, "parada", "paradas")} em ordem de data, ligadas pela linha laranja. Toque numa parada para ver as fotos.`}</p>
       <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn mini" type="button" id="rtPlay">${ic("play")}Reproduzir viagem</button><button class="btn mini ghost" type="button" id="rtClose">${ic("x")}Fechar rota</button></div>
       <ol class="stops">${stops.map((s, i) => `<li><button type="button" data-stop="${i}"><span class="num">${i + 1}</span><b>${esc(s.name)}</b><span class="val">${s.ps.length}</span><small>${esc(dRange(s.a, s.b))}${s.ps.length > 1 && dayKey(s.a) === dayKey(s.b) ? ` · ${fTime.format(s.a)}–${fTime.format(s.b)}` : ""}</small></button></li>`).join("")}</ol>`;
     $("#rtPlay").onclick = () => Trip.playTrip(t.i);
@@ -361,9 +361,9 @@ const MapView = {
     const b = this.gm.map.getBounds(), area = { s: b.getSouth(), n: b.getNorth(), w: b.getWest(), e: b.getEast() };
     const inside = this.base().filter(p => { const l = loc(p); return inBox(area, l.lat, l.lon); });
     if (!inside.length) { toast("Não há fotos nesta parte do mapa. Afaste o mapa ou mova para outro lugar."); return; }
-    area.label = joinPt(topPlaces(inside, 2)) || "área do mapa";
+    area.label = joinPt(topPlaces(inside, 2)) || T("área do mapa");
     state.filter.area = area; this.keepView = true; Trip.stop(); Trip.i = 0; renderAll();
-    toast(`Mostrando só ${plural(state.V.length, "item", "itens")} desta área em todo o app. Toque de novo no botão para voltar.`);
+    toast(tx`Mostrando só ${plural(state.V.length, "item", "itens")} desta área em todo o app. Toque de novo no botão para voltar.`);
   },
   focusPlace(name) {
     const ps = this.items().filter(p => placeName(loc(p)) === name);
@@ -418,8 +418,8 @@ const Search = {
     const seen = new Set(mine.map(m => norm(m.name))), others = [];
     for (let i = 0; i < CDB.length && others.length < 7; i++) {
       const s = CDB_N[i]; if (!(s.startsWith(q) || s.includes("|" + q) || (q.length >= 4 && s.includes(q)))) continue;
-      const c = CDB[i]; if (seen.has(norm(c[0]))) continue; seen.add(norm(c[0]));
-      others.push({ name: c[0], sub: c[1] === "BR" ? (UF[c[2]] || "Brasil") : ccName(c[1]), lat: c[4], lon: c[5] });
+      const c = CDB[i]; if (seen.has(norm(cityName(c)))) continue; seen.add(norm(cityName(c)));
+      others.push({ name: cityName(c), sub: c[1] === "BR" ? (UF[c[2]] || ccName("BR")) : ccName(c[1]), lat: c[4], lon: c[5] });
     }
     this.res = [...mine, ...others]; this.act = -1;
     if (!this.res.length) { box.innerHTML = '<div class="h note">Nenhum lugar encontrado.</div>'; box.hidden = false; return; }

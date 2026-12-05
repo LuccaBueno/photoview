@@ -16,25 +16,25 @@ function buildFilterOptions(prim) {
   const pk = new Set(placeOpts.map(x => x[0])); f.places = f.places.filter(x => pk.has(x));
   renderPlaceOpts();
   const cams = d3.rollups(prim, v => v.length, camName).sort((a, b) => b[1] - a[1]);
-  $("#fCam").innerHTML = `<option value="">Todas as câmeras</option>` + cams.map(([n, c]) => `<option value="${esc(n)}">${esc(n)} (${c})</option>`).join("");
+  $("#fCam").innerHTML = `<option value="">${T("Todas as câmeras")}</option>` + cams.map(([n, c]) => `<option value="${esc(n)}">${esc(n)} (${c})</option>`).join("");
   if (!cams.some(x => x[0] === f.cam)) f.cam = "";
   const ts = state.allTrips.slice().reverse();
-  $("#fTrip").innerHTML = `<option value="">Todas as viagens e dias em casa</option>` + ts.map(t => `<option value="${t.key}">${esc(t.name)} · ${esc(t.when)} (${t.ps.length})</option>`).join("");
+  $("#fTrip").innerHTML = `<option value="">${T("Todas as viagens e dias em casa")}</option>` + ts.map(t => `<option value="${t.key}">${esc(t.name)} · ${esc(t.when)} (${t.ps.length})</option>`).join("");
   $("#fTrip").hidden = !ts.length;
   if (!ts.some(t => t.key === f.trip)) f.trip = "";
   buildAlbumOpts();
 }
 function renderPlaceOpts() {
   const q = norm($("#fPlacesQ").value.trim()), sel = new Set(state.filter.places);
-  const list = placeOpts.filter(([n]) => !q || norm(n === NONE ? "sem localização" : n).includes(q)).slice(0, 400);
-  $("#fPlacesOpts").innerHTML = list.length ? list.map(([n, c]) => `<label><input type="checkbox" data-place="${esc(n)}"${sel.has(n) ? " checked" : ""}>${n === NONE ? "<i>Sem localização</i>" : esc(n)}<span>${fNum.format(c)}</span></label>`).join("") : '<p class="note" style="padding:4px 6px">Nenhum lugar com esse nome.</p>';
+  const list = placeOpts.filter(([n]) => !q || norm(n === NONE ? T("sem localização") : n).includes(q)).slice(0, 400);
+  $("#fPlacesOpts").innerHTML = list.length ? list.map(([n, c]) => `<label><input type="checkbox" data-place="${esc(n)}"${sel.has(n) ? " checked" : ""}>${n === NONE ? `<i>${T("Sem localização")}</i>` : esc(n)}<span>${fNum.format(c)}</span></label>`).join("") : `<p class="note" style="padding:4px 6px">${T("Nenhum lugar com esse nome.")}</p>`;
 }
 /* texto onde a busca procura: lugar, país, câmera, nome e pasta do arquivo, mês e ano */
 function hay(p) {
   if (p._h) return p._h;
   const l = loc(p), d = p.date, mm = String(d.getMonth() + 1).padStart(2, "0");
-  return p._h = norm([l ? [l.place.label, l.place.city, l.place.country, l.place.uf].join(" ") : "sem localização", camName(p), p.make || "", p.path,
-    fMonth.format(d), MES[d.getMonth()], `${mm}/${d.getFullYear()}`, `${d.getMonth() + 1}/${d.getFullYear()}`, p.video ? "vídeo video" : "foto"].join(" | "));
+  return p._h = norm([l ? [l.place.label, l.place.city, l.place.country, l.place.uf].join(" ") : T("sem localização"), camName(p), p.make || "", p.path,
+    fMonth.format(d), MES[d.getMonth()], `${mm}/${d.getFullYear()}`, `${d.getMonth() + 1}/${d.getFullYear()}`, p.video ? "vídeo video" : "foto photo"].join(" | "));
 }
 function matchQ(p, toks) {
   for (const t of toks) {
@@ -82,23 +82,23 @@ function inBox(b, lat, lon) {
 const fDate = s => s.split("-").reverse().join("/");
 function activeFilters() {
   const f = state.filter, out = [], add = (label, rm) => out.push({ label, rm });
-  if (f.q.trim()) add(`Busca: “${f.q.trim()}”`, () => { f.q = ""; });
-  if (f.type) add(f.type === "foto" ? "Só fotos" : "Só vídeos", () => { f.type = ""; });
-  for (const n of f.places) add(n === NONE ? "Sem localização" : "Lugar: " + n, () => { f.places = f.places.filter(x => x !== n); });
-  if (f.trip) { const t = state.allTrips.find(t => t.key === f.trip); add("Viagem: " + (t ? t.name + " · " + t.when : "?"), () => { f.trip = ""; }); }
-  if (f.area) add("Área do mapa: " + f.area.label, () => { f.area = null; MapView.keepView = true; });
-  if (f.cam) add("Câmera: " + f.cam, () => { f.cam = ""; });
-  if (f.from || f.to) add(f.from && f.to ? `De ${fDate(f.from)} até ${fDate(f.to)}` : f.from ? `A partir de ${fDate(f.from)}` : `Até ${fDate(f.to)}`, () => { f.from = f.to = ""; });
-  for (const x of f.per) add(cap(x), () => { f.per = f.per.filter(y => y !== x); });
-  for (const x of f.wd) add(cap(WD[+x]), () => { f.wd = f.wd.filter(y => y !== x); });
-  if (f.orient) add(ORIENT[f.orient], () => { f.orient = ""; });
-  if (f.size) add(SIZES[f.size][0], () => { f.size = ""; });
-  if (f.noGps) add("Sem GPS", () => { f.noGps = false; });
-  if (f.est) add("Local estimado", () => { f.est = false; });
-  if (f.noExif) add("Data sem EXIF", () => { f.noExif = false; });
-  if (f.dups) add("Com cópias", () => { f.dups = false; });
-  if (f.fav) add("★ Só favoritos", () => { f.fav = false; });
-  if (f.album) { const a = Lib.get(f.album); add("Álbum: " + (a ? a.name : "?"), () => { f.album = ""; }); }
+  if (f.q.trim()) add(tx`Busca: “${f.q.trim()}”`, () => { f.q = ""; });
+  if (f.type) add(T(f.type === "foto" ? "Só fotos" : "Só vídeos"), () => { f.type = ""; });
+  for (const n of f.places) add(n === NONE ? T("Sem localização") : tx`Lugar: ${n}`, () => { f.places = f.places.filter(x => x !== n); });
+  if (f.trip) { const tr = state.allTrips.find(x => x.key === f.trip); add(tx`Viagem: ${tr ? tr.name + " · " + tr.when : "?"}`, () => { f.trip = ""; }); }
+  if (f.area) add(tx`Área do mapa: ${f.area.label}`, () => { f.area = null; MapView.keepView = true; });
+  if (f.cam) add(tx`Câmera: ${f.cam}`, () => { f.cam = ""; });
+  if (f.from || f.to) add(f.from && f.to ? tx`De ${fDate(f.from)} até ${fDate(f.to)}` : f.from ? tx`A partir de ${fDate(f.from)}` : tx`Até ${fDate(f.to)}`, () => { f.from = f.to = ""; });
+  for (const x of f.per) add(T(cap(x)), () => { f.per = f.per.filter(y => y !== x); });
+  for (const x of f.wd) add(T(cap(WD[+x])), () => { f.wd = f.wd.filter(y => y !== x); });
+  if (f.orient) add(T(ORIENT[f.orient]), () => { f.orient = ""; });
+  if (f.size) add(T(SIZES[f.size][0]), () => { f.size = ""; });
+  if (f.noGps) add(T("Sem GPS"), () => { f.noGps = false; });
+  if (f.est) add(T("Local estimado"), () => { f.est = false; });
+  if (f.noExif) add(T("Data sem EXIF"), () => { f.noExif = false; });
+  if (f.dups) add(T("Com cópias"), () => { f.dups = false; });
+  if (f.fav) add(T("★ Só favoritos"), () => { f.fav = false; });
+  if (f.album) { const a = Lib.get(f.album); add(tx`Álbum: ${a ? a.name : "?"}`, () => { f.album = ""; }); }
   return out;
 }
 const filterCount = () => activeFilters().length;
@@ -106,8 +106,8 @@ let chipFns = [];
 function renderChips() {
   const a = activeFilters(), el = $("#fChips"); chipFns = a.map(x => x.rm);
   el.hidden = !a.length;
-  el.innerHTML = `<span class="lbl">Filtrando por:</span>` + a.map((x, i) => `<span class="fchip">${esc(x.label)}<button type="button" data-rmf="${i}" aria-label="Tirar o filtro ${esc(x.label)}" title="Tirar este filtro">×</button></span>`).join("") +
-    (a.length > 1 ? `<button class="btn mini ghost" type="button" data-rmf="all">Limpar todos</button>` : "");
+  el.innerHTML = `<span class="lbl">${T("Filtrando por:")}</span>` + a.map((x, i) => `<span class="fchip">${esc(x.label)}<button type="button" data-rmf="${i}" aria-label="${esc(tx`Tirar o filtro ${x.label}`)}" title="${T("Tirar este filtro")}">×</button></span>`).join("") +
+    (a.length > 1 ? `<button class="btn mini ghost" type="button" data-rmf="all">${T("Limpar todos")}</button>` : "");
 }
 function syncFilterUI() {
   const f = state.filter;
@@ -117,7 +117,7 @@ function syncFilterUI() {
   document.querySelectorAll("#filters [data-wd]").forEach(c => c.checked = f.wd.includes(c.dataset.wd));
   document.querySelectorAll("#fPlacesOpts [data-place]").forEach(c => c.checked = f.places.includes(c.dataset.place));
   const n = f.places.length;
-  $("#fPlacesSum").textContent = !n ? "Todos os lugares" : n === 1 ? (f.places[0] === NONE ? "Sem localização" : f.places[0]) : `${n} lugares`;
+  $("#fPlacesSum").textContent = !n ? T("Todos os lugares") : n === 1 ? (f.places[0] === NONE ? T("Sem localização") : f.places[0]) : plural(n, "lugar", "lugares");
 }
 function applyFilters() { Trip.stop(); Trip.i = 0; renderAll(); }
 const geoV = () => state.V.filter(p => loc(p));

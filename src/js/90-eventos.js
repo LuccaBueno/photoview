@@ -19,6 +19,9 @@ $("#noticeClose").onclick = () => Intro.set("oculto");
 /* tema */
 $("#btnTheme").onclick = () => Menu.toggle($("#btnTheme"), $("#themeMenu"));
 $("#themeMenu").addEventListener("click", e => { const b = e.target.closest("[data-theme-set]"); if (b) { Theme.set(b.dataset.themeSet); Menu.close(true); } });
+/* idioma */
+$("#btnLang").onclick = () => Menu.toggle($("#btnLang"), $("#langMenu"));
+$("#langMenu").addEventListener("click", e => { const b = e.target.closest("[data-lang-set]"); if (b) { Menu.close(true); setLang(b.dataset.langSet); } });
 /* menu "mais opções" */
 $("#btnMore").onclick = () => Menu.toggle($("#btnMore"), $("#moreMenu"));
 $("#moreMenu").addEventListener("click", e => { if (e.target.closest(".mi")) Menu.close(); });
@@ -176,16 +179,16 @@ $("#rvBody").addEventListener("click", e => {
   const m = e.target.closest("[data-rv-more]"); if (m) { Review.more[m.dataset.rvMore] = true; Review.render(); return; }
   const f = e.target.closest("[data-rv-fav]"); if (f) Review.favBest(+f.dataset.rvFav);
 });
-$("#albNew").onclick = async () => { const n = await ask("Novo álbum", { text: "Dê um nome para o álbum. Depois, abra fotos e toque em “Pôr em álbum…”.", ok: "Criar" }); if (n) { Lib.create(n); Lib.changed(); toast(`Álbum “${n}” criado.`); } };
+$("#albNew").onclick = async () => { const n = await ask("Novo álbum", { text: "Dê um nome para o álbum. Depois, abra fotos e toque em “Pôr em álbum…”.", ok: "Criar" }); if (n) { Lib.create(n); Lib.changed(); toast(tx`Álbum “${n}” criado.`); } };
 $("#albList").addEventListener("click", async e => {
   const o = e.target.closest("[data-alb-open]"), s = e.target.closest("[data-alb-show]"), r = e.target.closest("[data-alb-ren]"), d = e.target.closest("[data-alb-del]");
   if (o) { const id = o.dataset.albOpen; if (id === "__fav") { state.filter.fav = true; state.filter.album = ""; } else { state.filter.album = id; state.filter.fav = false; } applyFilters(); go("linha"); }
   else if (s) Show.start(albumPhotos(s.dataset.albShow));
   else if (r) { const a = Lib.get(r.dataset.albRen); if (!a) return; const n = await ask("Renomear álbum", { value: a.name, ok: "Salvar" }); if (n) Lib.rename(a, n); }
   else if (d) { const a = Lib.get(d.dataset.albDel); if (!a) return;
-    if (await ask(`Apagar o álbum “${a.name}”?`, { text: "Só o álbum é apagado. As fotos continuam no seu computador e nos outros álbuns.", ok: "Apagar álbum", input: false })) { Lib.del(a); toast("Álbum apagado. Nenhuma foto foi apagada."); } }
+    if (await ask(tx`Apagar o álbum “${a.name}”?`, { text: "Só o álbum é apagado. As fotos continuam no seu computador e nos outros álbuns.", ok: "Apagar álbum", input: false })) { Lib.del(a); toast("Álbum apagado. Nenhuma foto foi apagada."); } }
 });
-$("#selFav").onclick = () => { const ps = [...state.sel].map(id => state.byId.get(id)).filter(Boolean); if (!ps.length) return; const on = !ps.every(p => Lib.isFav(p)); Lib.setFav(ps, on); updSel(); toast(on ? `${plural(ps.length, "foto marcada", "fotos marcadas")} como favorita${ps.length > 1 ? "s" : ""}.` : "Tiradas dos favoritos."); };
+$("#selFav").onclick = () => { const ps = [...state.sel].map(id => state.byId.get(id)).filter(Boolean); if (!ps.length) return; const on = !ps.every(p => Lib.isFav(p)); Lib.setFav(ps, on); updSel(); toast(on ? (ps.length > 1 ? tx`${plural(ps.length, "foto marcada", "fotos marcadas")} como favoritas.` : tx`${plural(ps.length, "foto marcada", "fotos marcadas")} como favorita.`) : T("Tiradas dos favoritos.")); };
 $("#selAlb").onclick = e => AlbMenu.open(e.currentTarget, [...state.sel].map(id => state.byId.get(id)).filter(Boolean));
 document.addEventListener("click", e => { const m = $("#albMenu"); if (!m.hidden && !m.contains(e.target) && !e.target.closest("#lbAlb,#selAlb")) AlbMenu.close(); });
 $("#shPrev").onclick = () => Show.go(-1);

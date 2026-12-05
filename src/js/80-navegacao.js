@@ -28,9 +28,9 @@ function renderAll() {
   const prim = state.photos.filter(p => !hiddenItem(p)).length, fc = filterCount();
   $("#n-linha").textContent = state.V.length ? fNum.format(state.V.length) : "";
   $("#n-mapa").textContent = geoV().length ? fNum.format(geoV().length) : "";
-  if (state.sample) $("#sampleCount").textContent = `${prim} fotos de exemplo`;
+  if (state.sample) $("#sampleCount").textContent = tx`${prim} fotos de exemplo`;
   const V = state.V, span = V.length ? ` · ${dRange(V[0].date, V[V.length - 1].date)}` : "";
-  $("#fCount").textContent = (fc ? `Mostrando ${fNum.format(V.length)} de ${fNum.format(prim)}` : plural(prim, "item", "itens")) + span;
+  $("#fCount").textContent = (fc ? tx`Mostrando ${fNum.format(V.length)} de ${fNum.format(prim)}` : plural(prim, "item", "itens")) + span;
   $("#histToggle").hidden = state.view !== "linha" || !V.length;
   $("#fBadge").hidden = !fc; $("#fBadge").textContent = fc; renderChips(); syncFilterUI();
   renderTimeline(); renderOnDay(); renderStats();

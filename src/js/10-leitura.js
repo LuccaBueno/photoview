@@ -218,7 +218,7 @@ async function loadThumb(p) {
     if (t.dur && !p.dur) p.dur = t.dur;
     if (t.w && !p.w) { p.w = t.w; p.h = t.h; p.rot = 1; }
     if (t.thumb) { p.thumb = t.thumb; if (t.blob) p.tb = t.blob; if (t.viewable === false && !p.video) p.viewable = false; updateThumb(p); }
-    else { if (!p.video && p.file) p.viewable = false; document.querySelectorAll(`[data-ph="${p.id}"]`).forEach(s => { s.classList.add("fail"); s.textContent = p.video ? "vídeo" : "sem prévia"; }); }
+    else { if (!p.video && p.file) p.viewable = false; document.querySelectorAll(`[data-ph="${p.id}"]`).forEach(s => { s.classList.add("fail"); s.textContent = p.video ? T("vídeo") : T("sem prévia"); }); }
     Idx.put(p);
     return p.thumb;
   })().catch(() => { p.loading = null; return null; });
@@ -267,14 +267,14 @@ function addPhoto(p) { state.photos.push(p); state.byId.set(p.id, p); }
 async function importFiles(files, opts = {}) {
   const side = [...(opts.sidecars || []), ...files.filter(f => JSON_EXT.test(f.name || ""))];
   files = files.filter(isMedia);
-  if (!files.length) { if (!opts.quiet) toast("Nenhuma foto ou vídeo encontrado nos arquivos escolhidos."); return 0; }
+  if (!files.length) { if (!opts.quiet) toast(T("Nenhuma foto ou vídeo encontrado nos arquivos escolhidos.")); return 0; }
   leaveSamples(); Takeout.add(side);
   /* só pula o que é exatamente o mesmo arquivo já lido (mesmo caminho, tamanho e data de modificação).
      Arquivos iguais vindos de outro lugar entram e viram cópias detectadas em derive() */
   const seen = new Set(state.photos.map(fileKey)), gen = FS.gen, added = [];
   let done = 0, skip = 0; const total = files.length, queue = files.slice();
   $("#progress").hidden = false;
-  const upd = () => { $("#progressText").textContent = `${opts.what || "Lendo"} ${fNum.format(done + skip)} de ${fNum.format(total)} arquivos…`; $("#progressBar").style.width = ((done + skip) / total * 100) + "%"; };
+  const upd = () => { $("#progressText").textContent = tx`${T(opts.what || "Lendo")} ${fNum.format(done + skip)} de ${fNum.format(total)} arquivos…`; $("#progressBar").style.width = ((done + skip) / total * 100) + "%"; };
   upd(); let lastRender = performance.now(), firstShown = !!opts.shown;
   async function worker() {
     while (queue.length && gen === FS.gen) {
@@ -296,7 +296,7 @@ async function importFiles(files, opts = {}) {
   if (gen !== FS.gen) return done;
   $("#progress").hidden = true; derive(); renderAll();
   const dups = added.filter(p => p.dupOf).length;
-  toast(`${opts.prefix || ""}${plural(done, opts.prefix ? "arquivo novo lido" : "arquivo lido", opts.prefix ? "arquivos novos lidos" : "arquivos lidos")}${skip ? `, ${skip === 1 ? "1 já estava na lista" : skip + " já estavam na lista"}` : ""}${dups ? `, ${plural(dups, "cópia encontrada", "cópias encontradas")}` : ""}.`);
+  toast(`${opts.prefix || ""}${plural(done, opts.prefix ? "arquivo novo lido" : "arquivo lido", opts.prefix ? "arquivos novos lidos" : "arquivos lidos")}${skip ? ", " + (skip === 1 ? T("1 já estava na lista") : tx`${skip} já estavam na lista`) : ""}${dups ? `, ${plural(dups, "cópia encontrada", "cópias encontradas")}` : ""}.`);
   return done;
 }
 async function walkEntry(entry, out) {

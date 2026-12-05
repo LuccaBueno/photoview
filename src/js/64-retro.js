@@ -41,7 +41,7 @@ const Retro = {
   },
   async render() {
     const y = this.year, el = $("#rtPage");
-    el.innerHTML = `<div class="empty"><span class="ei">${ic("sparkles")}</span><b>Montando a retrospectiva de ${y}…</b><p>Escolhendo as melhores fotos pelas miniaturas.</p></div>`;
+    el.innerHTML = `<div class="empty"><span class="ei">${ic("sparkles")}</span><b>${tx`Montando a retrospectiva de ${y}…`}</b><p>Escolhendo as melhores fotos pelas miniaturas.</p></div>`;
     const d = await this.compute(y);
     if (this.year !== y || $("#retro").hidden) return;
     this.data = d;
@@ -50,14 +50,14 @@ const Retro = {
     const filt = filterCount() ? `<p class="note rtnote">${ic("filter")}Com os filtros ligados: só as fotos mostradas entram na retrospectiva.</p>` : "";
     el.innerHTML = `<header class="rthero">${d.hero ? `<img src="${d.hero.thumb}" alt="">` : ""}<div class="rtht">
         <span class="eyebrow">Retrospectiva</span><h2 id="rtTitle">${y}</h2>
-        <p>${plural(d.n, "item", "itens")} em ${plural(d.days, "dia", "dias")}${d.places.length ? `, em ${plural(d.places.length, "lugar", "lugares")}` : ""}${d.trips.length ? ` e ${plural(d.trips.length, "viagem", "viagens")}` : ""}.</p></div></header>
+        <p>${tx`${plural(d.n, "item", "itens")} em ${plural(d.days, "dia", "dias")}`}${d.places.length ? tx`, em ${plural(d.places.length, "lugar", "lugares")}` : ""}${d.trips.length ? tx` e ${plural(d.trips.length, "viagem", "viagens")}` : ""}.</p></div></header>
       ${filt}
       <div class="kpis rtkpis">${kpi(fNum.format(d.nPhotos), d.nPhotos === 1 ? "foto" : "fotos")}${kpi(fNum.format(d.nVideos), d.nVideos === 1 ? "vídeo" : "vídeos")}${kpi(fNum.format(d.days), "dias com fotos")}
         ${kpi(fNum.format(d.places.length), d.places.length === 1 ? "lugar" : "lugares")}${kpi(fNum.format(d.countries.length), d.countries.length === 1 ? "país" : "países")}${kpi(fNum.format(d.km), "km entre as fotos")}</div>
       <section class="rtsec"><h3>Melhores fotos</h3>${d.best.length ? `<div class="rtbest" data-list="${d.best.map(p => p.id).join(",")}">${d.best.map(p => tileHTML(p)).join("")}</div>` : '<p class="muted">Sem fotos para escolher neste ano.</p>'}</section>
       <div class="rtcols">
         <section class="rtsec panel"><h3>Lugares</h3><div class="hbars">${d.places.length ? d.places.slice(0, 6).map(([n, c]) => `<div class="hrow"><span class="lab">${esc(n)}</span><span class="val">${fNum.format(c)}</span><div class="track"><i style="width:${c / d.places[0][1] * 100}%"></i></div></div>`).join("") : '<p class="muted">Nenhuma foto com local.</p>'}</div></section>
-        <section class="rtsec panel"><h3>Viagens</h3>${d.trips.length ? `<div class="triplist">${d.trips.slice().reverse().map(t => `<button type="button" data-trip="${t.i}"><b>${ic("route")}${esc(t.name)}</b><span>${esc(t.when)} · ${plural(t.ps.length, "item", "itens")} · toque para reproduzir</span></button>`).join("")}</div>` : '<p class="muted">Nenhuma viagem neste ano.</p>'}</section>
+        <section class="rtsec panel"><h3>Viagens</h3>${d.trips.length ? `<div class="triplist">${d.trips.slice().reverse().map(t => `<button type="button" data-trip="${t.i}"><b>${ic("route")}${esc(t.name)}</b><span>${esc(t.when)} · ${plural(t.ps.length, "item", "itens")} · ${T("toque para reproduzir")}</span></button>`).join("")}</div>` : '<p class="muted">Nenhuma viagem neste ano.</p>'}</section>
         <section class="rtsec panel"><h3>Fotos por mês</h3><div class="cols">${d.months.map((c, m) => `<div class="${m === topM && c ? "hi" : ""}" style="height:${c / maxM * 100}%" title="${cap(fMonthOnly.format(new Date(y, m, 1)))}: ${c}"></div>`).join("")}</div>
           <div class="colx">${MES.map(m => `<span>${m[0].toUpperCase()}</span>`).join("")}</div>
           ${d.months[topM] ? `<p class="fact muted" style="margin:10px 0 0">Mês com mais fotos: <b>${esc(fMonthOnly.format(new Date(y, topM, 1)))}</b> (${fNum.format(d.months[topM])}).</p>` : ""}</section>
@@ -85,39 +85,39 @@ const Retro = {
       /* topo com a melhor foto */
       const heroIm = d.hero ? imgs[d.best.indexOf(d.hero)] : null;
       if (heroIm) { cover(heroIm, 0, 0, W, 470, 0); const sh = g.createLinearGradient(0, 120, 0, 470); sh.addColorStop(0, "rgba(13,27,51,0)"); sh.addColorStop(1, "rgba(13,27,51,1)"); g.fillStyle = sh; g.fillRect(0, 0, W, 470); }
-      g.fillStyle = "#ff9a5c"; g.font = `600 26px ${F}`; g.fillText("RETROSPECTIVA", P, 300);
+      g.fillStyle = "#ff9a5c"; g.font = `600 26px ${F}`; g.fillText(T("RETROSPECTIVA"), P, 300);
       g.fillStyle = "#fff"; g.font = `700 120px ${F}`; g.fillText(String(d.y), P - 4, 410);
       g.fillStyle = "#c6cedb"; g.font = `500 28px ${F}`;
-      g.fillText(`${plural(d.n, "item", "itens")} em ${plural(d.days, "dia", "dias")}${d.trips.length ? ` · ${plural(d.trips.length, "viagem", "viagens")}` : ""}`, P, 455);
+      g.fillText(tx`${plural(d.n, "item", "itens")} em ${plural(d.days, "dia", "dias")}` + (d.trips.length ? " · " + plural(d.trips.length, "viagem", "viagens") : ""), P, 455);
       /* números */
       const ks = [[fNum.format(d.nPhotos), "fotos"], [fNum.format(d.nVideos), "vídeos"], [fNum.format(d.days), "dias com fotos"], [fNum.format(d.places.length), "lugares"], [fNum.format(d.countries.length), "países"], [fNum.format(d.km), "km entre as fotos"]];
       const kw = (W - 2 * P - 2 * 16) / 3; let y = 510;
       ks.forEach(([v, t], i) => { const x = P + (i % 3) * (kw + 16), yy = y + Math.floor(i / 3) * 132; g.fillStyle = "rgba(255,255,255,.06)"; rr(x, yy, kw, 116, 20); g.fill();
-        g.fillStyle = "#fff"; g.font = `600 46px ${F}`; g.fillText(v, x + 24, yy + 62); g.fillStyle = "#a4acba"; g.font = `500 22px ${F}`; g.fillText(t, x + 24, yy + 96); });
+        g.fillStyle = "#fff"; g.font = `600 46px ${F}`; g.fillText(v, x + 24, yy + 62); g.fillStyle = "#a4acba"; g.font = `500 22px ${F}`; g.fillText(T(t), x + 24, yy + 96); });
       y += 300;
       /* melhores fotos */
-      g.fillStyle = "#fff"; g.font = `600 32px ${F}`; g.fillText("Melhores fotos", P, y + 30); y += 60;
+      g.fillStyle = "#fff"; g.font = `600 32px ${F}`; g.fillText(T("Melhores fotos"), P, y + 30); y += 60;
       imgs.forEach((im, i) => { const x = P + (i % cols) * (cell + 12), yy = y + Math.floor(i / cols) * (cell + 12); if (im) cover(im, x, yy, cell, cell, 16); else { g.fillStyle = "#1c2129"; rr(x, yy, cell, cell, 16); g.fill(); } });
       y += gridH + 30;
       /* lugares e viagens lado a lado */
       const cw = (W - 2 * P - 32) / 2;
-      g.fillStyle = "#fff"; g.font = `600 32px ${F}`; g.fillText("Lugares", P, y + 30); g.fillText("Viagens", P + cw + 32, y + 30);
+      g.fillStyle = "#fff"; g.font = `600 32px ${F}`; g.fillText(T("Lugares"), P, y + 30); g.fillText(T("Viagens"), P + cw + 32, y + 30);
       let yl = y + 70;
       places.forEach(([n, c]) => { g.fillStyle = "#e8ebf1"; g.font = `500 24px ${F}`; g.fillText(n.length > 24 ? n.slice(0, 23) + "…" : n, P, yl); g.fillStyle = "#a4acba"; g.textAlign = "right"; g.fillText(fNum.format(c), P + cw, yl); g.textAlign = "left";
         g.fillStyle = "rgba(255,255,255,.1)"; rr(P, yl + 12, cw, 8, 4); g.fill(); g.fillStyle = "#6aa5ff"; rr(P, yl + 12, Math.max(8, cw * c / places[0][1]), 8, 4); g.fill(); yl += 54; });
-      if (!places.length) { g.fillStyle = "#a4acba"; g.font = `500 24px ${F}`; g.fillText("Nenhuma foto com local", P, yl); }
+      if (!places.length) { g.fillStyle = "#a4acba"; g.font = `500 24px ${F}`; g.fillText(T("Nenhuma foto com local"), P, yl); }
       let yt = y + 70; const xt = P + cw + 32;
       trips.forEach(t => { g.fillStyle = "#ff9a5c"; g.beginPath(); g.arc(xt + 8, yt - 8, 7, 0, 7); g.fill(); g.fillStyle = "#e8ebf1"; g.font = `600 24px ${F}`; g.fillText(t.name.length > 22 ? t.name.slice(0, 21) + "…" : t.name, xt + 26, yt);
         g.fillStyle = "#a4acba"; g.font = `500 20px ${F}`; g.fillText(`${t.when} · ${plural(t.ps.length, "item", "itens")}`, xt + 26, yt + 28); yt += 62; });
-      if (!trips.length) { g.fillStyle = "#a4acba"; g.font = `500 24px ${F}`; g.fillText("Nenhuma viagem", xt, yt); }
+      if (!trips.length) { g.fillStyle = "#a4acba"; g.font = `500 24px ${F}`; g.fillText(T("Nenhuma viagem"), xt, yt); }
       /* rodapé */
-      g.fillStyle = "#78808f"; g.font = `500 22px ${F}`; g.fillText("Feita com o PhotoView, no meu computador", P, H - 56);
+      g.fillStyle = "#78808f"; g.font = `500 22px ${F}`; g.fillText(T("Feita com o PhotoView, no meu computador"), P, H - 56);
       imgs.forEach(im => im && im.close && im.close());
       const blob = await new Promise(r => cv.toBlob(r, "image/png"));
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `photoview-retrospectiva-${d.y}.png`;
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      toast(`Imagem da retrospectiva de ${d.y} salva na pasta de downloads.`);
-    } catch (e) { console.warn(e); toast("Não foi possível criar a imagem."); }
+      toast(tx`Imagem da retrospectiva de ${d.y} salva na pasta de downloads.`);
+    } catch (e) { console.warn(e); toast(T("Não foi possível criar a imagem.")); }
     finally { btn.disabled = false; }
   }
 };

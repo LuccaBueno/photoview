@@ -42,10 +42,14 @@ test("tocar o movimento mostra o vídeo e volta para a foto no fim", async ({ pa
   });
   expect(await page.evaluate(() => state.V.length)).toBe(1);
   await page.click("#timeline .tile >> nth=0");
+  /* o vídeo de teste tem 1 s: guarda o estado no instante em que começa a tocar e quando termina */
+  await page.evaluate(() => { window.__live = []; const v = document.getElementById("lbVid");
+    v.addEventListener("playing", () => __live.push(["tocando", !v.hidden, document.getElementById("lbImg").hidden, document.getElementById("lbLive").getAttribute("aria-pressed")]));
+    v.addEventListener("ended", () => __live.push(["fim"])); });
   await page.click("#lbLive");
-  await expect(page.locator("#lbVid")).toBeVisible();
-  await expect(page.locator("#lbLive")).toHaveAttribute("aria-pressed", "true");
-  await expect.poll(() => page.locator("#lbVid").evaluate(v => v.currentTime)).toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(() => __live.map(x => x[0]).join(" ")), { timeout: 15000 }).toContain("tocando");
+  expect(await page.evaluate(() => __live.find(x => x[0] === "tocando").slice(1))).toEqual([true, true, "true"]);
   await expect(page.locator("#lbImg")).toBeVisible({ timeout: 10000 });
+  await expect(page.locator("#lbLive")).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator("#lbVid")).toBeHidden();
 });

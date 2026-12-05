@@ -782,6 +782,13 @@ body.selecting .toasts{bottom:calc(150px + var(--nav) + env(safe-area-inset-bott
         <button class="mi" type="button" role="menuitemradio" data-theme-set="escuro"><i data-ic="moon"></i>Escuro<i data-ic="check" class="ck"></i></button>
       </div>
     </div>
+    <div class="menuwrap">
+      <button class="btn icon ghost" id="btnLang" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="langMenu" aria-label="Idioma" title="Idioma / Language"><i data-ic="languages"></i></button>
+      <div class="menu" id="langMenu" role="menu" aria-label="Idioma" hidden data-noi18n>
+        <button class="mi" type="button" role="menuitemradio" data-lang-set="pt" lang="pt-BR">Português<i data-ic="check" class="ck"></i></button>
+        <button class="mi" type="button" role="menuitemradio" data-lang-set="en" lang="en">English<i data-ic="check" class="ck"></i></button>
+      </div>
+    </div>
   </div>
 </header>
 

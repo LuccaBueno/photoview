@@ -13,7 +13,7 @@ function openDB() {
       if (!db.objectStoreNames.contains("idx")) db.createObjectStore("idx", { keyPath: ["dir", "path"] }).createIndex("dir", "dir");
     };
     r.onsuccess = () => res(r.result); r.onerror = () => { dbP = null; rej(r.error); };
-    r.onblocked = () => toast("Feche outras abas do PhotoView para atualizar o índice salvo.");
+    r.onblocked = () => toast(T("Feche outras abas do PhotoView para atualizar o índice salvo."));
   });
   return dbP;
 }
@@ -49,7 +49,7 @@ const Idx = {
       if (!this.asked && navigator.storage && navigator.storage.persist) { this.asked = true; navigator.storage.persist().catch(() => {}); }
     } catch (e) {
       if (e && e.name === "QuotaExceededError" && !this.noThumbs) {
-        this.noThumbs = true; toast("Pouco espaço no navegador: o índice vai guardar só datas e locais, sem miniaturas.");
+        this.noThumbs = true; toast(T("Pouco espaço no navegador: o índice vai guardar só datas e locais, sem miniaturas."));
         ps.forEach(p => this.pending.set(p.dirKey + "\n" + p.path, p)); return this.flush();
       }
       console.warn("Índice não salvo", e);
@@ -97,7 +97,7 @@ const FS = {
       if (e.kind === "file") {
         if (JSON_EXT.test(name)) { pathOf.set(e, prefix + name); side.push(e); }
         else if (IMG_EXT.test(name) || VID_EXT.test(name)) { pathOf.set(e, prefix + name); dirOf.set(e, key); out.push(e);
-          if (out.length % 500 === 0) $("#progressText").textContent = `Procurando arquivos em ${dir.name}… ${fNum.format(out.length)} encontrados`; }
+          if (out.length % 500 === 0) $("#progressText").textContent = tx`Procurando arquivos em ${dir.name}… ${fNum.format(out.length)} encontrados`; }
       } else if (!name.startsWith(".")) await this.walk(e, prefix + name + "/", out, key, side);
     }
   },
@@ -108,8 +108,8 @@ const FS = {
       try {
         let perm = await h.queryPermission({ mode: "read" });
         if (perm !== "granted" && !auto) perm = await h.requestPermission({ mode: "read" });
-        if (perm !== "granted") { if (!auto) toast(`Sem permissão para ler “${h.name}”.`); continue; }
-        $("#progress").hidden = false; $("#progressText").textContent = `Procurando arquivos em ${h.name}…`;
+        if (perm !== "granted") { if (!auto) toast(tx`Sem permissão para ler “${h.name}”.`); continue; }
+        $("#progress").hidden = false; $("#progressText").textContent = tx`Procurando arquivos em ${h.name}…`;
         const found = [], side = [], recs = await Idx.load(key);
         await this.walk(h, h.name + "/", found, key, side);
         sides.push(...side);
@@ -118,17 +118,17 @@ const FS = {
         const gone = recs.filter(r => !here.has(r.path)).map(r => r.path);
         if (gone.length) Idx.remove(key, gone);
         names.push(h.name);
-      } catch (e) { console.warn(e); if (!auto) toast(`Não foi possível abrir “${h.name}”. Ela pode ter sido movida ou o disco está desconectado.`); }
+      } catch (e) { console.warn(e); if (!auto) toast(tx`Não foi possível abrir “${h.name}”. Ela pode ter sido movida ou o disco está desconectado.`); }
     }
     $("#progress").hidden = true;
-    if (!cached.length && !fresh.length) { if (names.length) toast("Nenhuma foto ou vídeo encontrado nessa pasta."); return; }
+    if (!cached.length && !fresh.length) { if (names.length) toast(T("Nenhuma foto ou vídeo encontrado nessa pasta.")); return; }
     leaveSamples();
     const have = new Set(state.photos.map(p => p.path + "|" + p.size)), mine = [];
     for (const [r, fh] of cached) { if (have.has(r.path + "|" + r.size)) continue; const p = Idx.fromRec(r); p.fh = fh; addPhoto(p); mine.push(p); }
     const where = names.length === 1 ? `“${names[0]}”` : plural(names.length, "pasta", "pastas");
     if (mine.length) { derive(); renderAll(); }
-    if (fresh.length) await importFiles(fresh, { sidecars: sides, prefix: mine.length ? `${where}: ${plural(mine.length, "item aberto", "itens abertos")} do índice salvo e ` : "", shown: mine.length > 0, what: mine.length ? "Lendo arquivos novos:" : "Lendo" });
-    else if (mine.length) toast(`${cap(where)} aberta${names.length > 1 ? "s" : ""}: ${plural(mine.length, "item", "itens")} do índice salvo. Nenhum arquivo novo.`);
+    if (fresh.length) await importFiles(fresh, { sidecars: sides, prefix: mine.length ? tx`${where}: ${plural(mine.length, "item aberto", "itens abertos")} do índice salvo e ` : "", shown: mine.length > 0, what: mine.length ? "Lendo arquivos novos:" : "Lendo" });
+    else if (mine.length) toast(names.length > 1 ? tx`${cap(where)} abertas: ${plural(mine.length, "item", "itens")} do índice salvo. Nenhum arquivo novo.` : tx`${cap(where)} aberta: ${plural(mine.length, "item", "itens")} do índice salvo. Nenhum arquivo novo.`);
     if (mine.length) this.verify(mine);
   },
   /* confere em segundo plano se algum arquivo do índice mudou (tamanho ou data de modificação) */
@@ -149,7 +149,7 @@ const FS = {
       }
     };
     await Promise.all([w(), w(), w(), w(), w(), w()]);
-    if (changed && gen === this.gen) { derive(); renderAll(); toast(`${plural(changed, "arquivo tinha mudado e foi lido", "arquivos tinham mudado e foram lidos")} de novo.`); }
+    if (changed && gen === this.gen) { derive(); renderAll(); toast(tx`${plural(changed, "arquivo tinha mudado e foi lido", "arquivos tinham mudado e foram lidos")} de novo.`); }
   },
   async pick() {
     let h;
@@ -174,9 +174,9 @@ async function renderRemember() {
   if (!list.length) { el.hidden = true; return; }
   const counts = await Promise.all(list.map(x => Idx.count(x.key)));
   el.hidden = false;
-  el.innerHTML = `${ic("history")}<b>Pastas lembradas</b>` + list.map((x, i) => `<span class="fchip" title="${counts[i] ? `Índice salvo com ${fNum.format(counts[i])} itens` : "Ainda sem índice salvo"}">${esc(x.h.name)}${counts[i] ? ` <small>${fmtK(counts[i])}</small>` : ""}<button type="button" class="open" data-dir="${esc(x.key)}">Abrir</button><button type="button" data-forget="${esc(x.key)}" aria-label="Esquecer ${esc(x.h.name)}" title="Esquecer esta pasta e apagar o índice salvo (as fotos não são apagadas)">${ic("x")}</button></span>`).join("") +
-    (list.length > 1 ? `<button class="btn mini primary" type="button" id="openAll">Abrir todas</button>` : "") +
-    `<span class="note" style="flex-basis:100%">Só leitura. O índice (datas, locais e miniaturas) fica guardado só neste navegador: da próxima vez a pasta abre em segundos e só os arquivos novos são lidos.</span>`;
+  el.innerHTML = `${ic("history")}<b>${T("Pastas lembradas")}</b>` + list.map((x, i) => `<span class="fchip" title="${counts[i] ? tx`Índice salvo com ${fNum.format(counts[i])} itens` : T("Ainda sem índice salvo")}">${esc(x.h.name)}${counts[i] ? ` <small>${fmtK(counts[i])}</small>` : ""}<button type="button" class="open" data-dir="${esc(x.key)}">${T("Abrir")}</button><button type="button" data-forget="${esc(x.key)}" aria-label="${esc(tx`Esquecer ${x.h.name}`)}" title="${T("Esquecer esta pasta e apagar o índice salvo (as fotos não são apagadas)")}">${ic("x")}</button></span>`).join("") +
+    (list.length > 1 ? `<button class="btn mini primary" type="button" id="openAll">${T("Abrir todas")}</button>` : "") +
+    `<span class="note" style="flex-basis:100%">${T("Só leitura. O índice (datas, locais e miniaturas) fica guardado só neste navegador: da próxima vez a pasta abre em segundos e só os arquivos novos são lidos.")}</span>`;
   el.querySelectorAll("[data-dir]").forEach(b => b.onclick = () => { const x = list.find(y => y.key === b.dataset.dir); x && FS.openHandles([x]).then(renderRemember); });
   el.querySelectorAll("[data-forget]").forEach(b => b.onclick = async () => { await FS.remove(b.dataset.forget); renderRemember(); });
   const all = $("#openAll"); if (all) all.onclick = () => FS.openHandles(list).then(renderRemember);

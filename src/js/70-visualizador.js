@@ -32,25 +32,25 @@ const LB = {
   },
   meta(p) {
     $("#lbStamp").textContent = stamp(p.date);
-    $("#lbPos").textContent = `${this.i + 1} de ${this.list.length}`;
+    $("#lbPos").textContent = tx`${this.i + 1} de ${this.list.length}`;
     $("#lbTitle").textContent = cap(fLong.format(p.date));
     const e = p.exp || {}, l = loc(p);
     const expo = [e.t ? (e.t >= 1 ? e.t + "s" : "1/" + Math.round(1 / e.t) + "s") : null, e.f ? "f/" + String(e.f).replace(".", ",") : null, e.iso ? "ISO " + e.iso : null, e.fl ? Math.round(e.fl * 10) / 10 + " mm" : null].filter(Boolean).join(" · ");
     let locTxt = "sem GPS";
     if (l && !l.est) locTxt = esc(l.place.label);
-    else if (l && l.est) { const s = state.byId.get(p.est.from); locTxt = `${esc(l.place.label)} <span class="tag">estimado</span><br><span class="sub">pela foto das ${s ? fTime.format(s.date) : "?"}, ${Math.round(p.est.gap / 60000)} min de diferença</span>`; }
+    else if (l && l.est) { const s = state.byId.get(p.est.from); locTxt = `${esc(l.place.label)} <span class="tag">${T("estimado")}</span><br><span class="sub">${tx`pela foto das ${s ? fTime.format(s.date) : "?"}, ${Math.round(p.est.gap / 60000)} min de diferença`}</span>`; }
     const trip = state.trips.find(t => t.ids.has(p.id));
     const rows = [
       ["Hora", esc(fTime.format(p.date))],
-      ["Data vinda de", p.edited ? `<span class="tag">ajustada por você</span><br><span class="sub">original: ${fFull.format(p.origDate)} (${esc(p.dateSource)})</span>` : esc(p.dateSource)],
-      ["Local", locTxt + (l && !l.est && p.gpsSrc ? `<br><span class="sub">vindo do ${esc(p.gpsSrc)}</span>` : "")],
+      ["Data vinda de", p.edited ? `<span class="tag">ajustada por você</span><br><span class="sub">${tx`original: ${fFull.format(p.origDate)} (${esc(T(p.dateSource))})`}</span>` : esc(p.dateSource)],
+      ["Local", locTxt + (l && !l.est && p.gpsSrc ? `<br><span class="sub">${tx`vindo do ${esc(p.gpsSrc)}`}</span>` : "")],
       l ? ["Coordenadas", `${l.lat.toFixed(5)}, ${l.lon.toFixed(5)}${p.alt ? " · " + Math.round(p.alt) + " m" : ""}`] : null,
       trip ? ["Viagem", `${esc(trip.name)} · ${esc(trip.when)}`] : null,
       p.video ? ["Vídeo", fmtDur(p.dur) || "duração desconhecida"] : null,
-      p.live ? ["Live Photo", `foto com movimento${p.live.dur ? " de " + fmtDur(p.live.dur) : ""}<br><code>${esc(p.live.path)}</code>`] : null,
+      p.live ? ["Live Photo", `${p.live.dur ? tx`foto com movimento de ${fmtDur(p.live.dur)}` : T("foto com movimento")}<br><code>${esc(p.live.path)}</code>`] : null,
       ["Câmera", esc([p.make, p.model].filter(Boolean).join(" ") || "—")], p.lens ? ["Lente", esc(p.lens)] : null, expo ? ["Exposição", esc(expo)] : null,
       ["Arquivo", `<code>${esc(p.path)}</code>`], ["Tamanho", (p.size ? fmtSize(p.size) : "") + (p.w ? ` · ${p.w}×${p.h}` : "")],
-      p.copies && p.copies.length ? [`Cópias (${p.copies.length})`, p.copies.map(c => `<code>${esc(c.path)}</code>`).join("")] : null,
+      p.copies && p.copies.length ? [tx`Cópias (${p.copies.length})`, p.copies.map(c => `<code>${esc(c.path)}</code>`).join("")] : null,
       p.heicFail ? ["Aviso", "Não foi possível converter esta foto HEIC (verifique a internet na primeira vez); mostrando a miniatura."]
         : !p.video && !isHeic(p) && p.viewable === false ? ["Aviso", "Seu navegador não abre este formato (ex.: DNG ou TIFF); mostrando a miniatura embutida."] : null
     ].filter(Boolean);
@@ -74,7 +74,7 @@ const LB = {
       this.pin.setLatLng([l.lat, l.lon]); this.pin.getElement() && this.pin.getElement().classList.toggle("est", l.est);
       this.gm.map.setView([l.lat, l.lon], l.est ? 10 : 12, { animate: false }); this.gm.updLabels();
     });
-    el.title = `${l.place.label}${l.est ? " (local estimado)" : ""}: toque para ver no mapa`;
+    el.title = l.place.label + (l.est ? T(" (local estimado)") : "") + T(": toque para ver no mapa");
   },
   /* painel de informações recolhível (salvo em pv-painel) */
   panel(on = !this.panelOn()) {

@@ -29,7 +29,7 @@ const Show = {
     this.urls.push(src); while (this.urls.length > 3) { const u = this.urls.shift(); if (u && u.startsWith("blob:") && !isKept(u)) URL.revokeObjectURL(u); }
     const l = loc(p);
     $("#shStamp").textContent = stamp(p.date);
-    $("#shCap").textContent = `${cap(fLong.format(p.date))}${l ? " · " + l.place.label : ""} · ${this.i + 1} de ${n}`;
+    $("#shCap").textContent = `${cap(fLong.format(p.date))}${l ? " · " + l.place.label : ""} · ${tx`${this.i + 1} de ${n}`}`;
     const nx = this.list[(this.i + 1) % n]; if (nx) getFile(nx).then(() => { if (isHeic(nx)) Heic.url(nx).catch(() => {}); });
     if (this.playing) this.timer = setTimeout(() => this.go(1), this.delay());
   },
@@ -78,15 +78,16 @@ function exportCSV() {
   if (!L0.length) { toast("Nada para exportar com esses filtros."); return; }
   const txt = s => { s = String(s ?? ""); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
   const p2 = n => String(n).padStart(2, "0");
-  const rows = [["Arquivo", "Data", "Local", "Caminho", "Latitude", "Longitude", "Local estimado"].map(txt).join(";")];
+  const SEP = LANG === "en" ? "," : ";";   /* o Excel em inglês separa por vírgula; em português, por ponto e vírgula */
+  const rows = [["Arquivo", "Data", "Local", "Caminho", "Latitude", "Longitude", "Local estimado"].map(h => txt(T(h))).join(SEP)];
   for (const p of L0) {
     const d = p.date, l = loc(p);
     rows.push([txt(p.name), txt(`${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}`), txt(l ? l.place.label : ""), txt(p.path),
-      l ? l.lat.toFixed(6).replace(".", ",") : "", l ? l.lon.toFixed(6).replace(".", ",") : "", txt(l ? (l.est ? "sim" : "não") : "")].join(";"));
+      l ? txt(dec(l.lat, 6)) : "", l ? txt(dec(l.lon, 6)) : "", txt(l ? T(l.est ? "sim" : "não") : "")].join(SEP));
   }
   const blob = new Blob(["﻿" + rows.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" });
-  const a = document.createElement("a"), t = new Date();
-  a.href = URL.createObjectURL(blob); a.download = `photoview-lista-${t.getFullYear()}-${p2(t.getMonth() + 1)}-${p2(t.getDate())}.csv`;
+  const a = document.createElement("a"), now = new Date();
+  a.href = URL.createObjectURL(blob); a.download = `photoview-lista-${now.getFullYear()}-${p2(now.getMonth() + 1)}-${p2(now.getDate())}.csv`;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  toast(`Planilha com ${plural(L0.length, "linha", "linhas")} baixada. Ela fica só no seu computador.`);
+  toast(tx`Planilha com ${plural(L0.length, "linha", "linhas")} baixada. Ela fica só no seu computador.`);
 }

@@ -4,6 +4,8 @@ Theme.init();
 $("#pPlay").innerHTML = ic("play") + "Reproduzir";
 TripVideo.btn();
 $("#shPlay").innerHTML = ic("pause") + "Pausar";
+langSync();
+if (LANG === "en") translateDOM(document.body);
 Show.muteBtn();
 updSel();
 PWA.init();

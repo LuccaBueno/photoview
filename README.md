@@ -1,3 +1,5 @@
+<p align="right">🇧🇷 Português · <a href="README.en.md">🇺🇸 English</a></p>
+
 <p align="center">
   <img src="assets/logo.svg" width="160" alt="PhotoView">
 </p>
@@ -60,7 +62,13 @@ Pronto: o PhotoView aparece no menu Iniciar (no Mac, no Launchpad) e na área de
   - **Países visitados** pintados, com a data da primeira e da última visita
   - Bem de perto, as **miniaturas das fotos** aparecem no lugar dos pontos
   - **Rota de cada viagem** com as paradas numeradas em ordem
-- **Viagem no tempo**: um "filme" das suas fotos andando pelo mapa, de uma viagem, mês ou ano
+- **Viagem no tempo**: um "filme" das suas fotos andando pelo mapa, de uma viagem, mês ou ano. **Gravar vídeo** salva a reprodução num arquivo WebM para mandar para a família
+- **Visualizador completo**: zoom com a roda do mouse ou dois cliques, arrastar a foto ampliada, deslizar no celular, mini mapa com o local e painel de informações que pode ser escondido. As setas passam por todas as fotos mostradas, não só as do dia
+- **Live Photos do iPhone**: foto e vídeo curto com o mesmo nome viram um item só, com o selo **Live** e o botão para tocar o movimento
+- **Fotos HEIC do iPhone** abertas em tamanho real (convertidas no navegador, só na hora de mostrar)
+- **Google Takeout**: a data e o local que estão no arquivo `.json` ao lado de cada foto são usados quando a foto não tem essas informações
+- **Retrospectiva do ano**: números, lugares, viagens e as melhores fotos do ano numa página bonita, que pode ser salva como imagem (PNG)
+- **Revisar**: sequências de fotos quase iguais e fotos borradas ou escuras, para você escolher a melhor. Nada é apagado; dá para baixar a lista
 - **Favoritos e álbuns**, guardados só no seu navegador (as fotos não são copiadas)
 - **Apresentação** em tela cheia, com música opcional escolhida entre as suas próprias músicas
 - **Baixar lista (planilha)**: um arquivo CSV com arquivo, data, local e caminho, que abre no Excel
@@ -68,6 +76,7 @@ Pronto: o PhotoView aparece no menu Iniciar (no Mac, no Launchpad) e na área de
 - **Neste dia**: o que você fotografou nesta data em anos anteriores
 - **Números**: viagens, países, cidades, câmeras, cópias repetidas e mais
 - **Tema claro ou escuro** (ou automático, igual ao do computador), com o mapa acompanhando o tema
+- **Português ou inglês**: o botão de idioma no alto da tela troca todos os textos
 - **Atalhos do teclado**: aperte **?** para ver a lista. Miniaturas maiores ou menores com as lupas, com **+** e **−** ou com **Ctrl + rolar o mouse**
 - **App instalável** pelo Chrome ou Edge, que funciona sem internet e se atualiza sozinho
 
@@ -85,6 +94,12 @@ Sim. Todas as subpastas são lidas.
 
 **E fotos sem data ou sem GPS?**
 Sem data no arquivo, o PhotoView usa a data do nome (ex.: `IMG_20250114_093012.jpg`) ou a data de modificação. Fotos sem GPS recebem um **local estimado** pela foto mais próxima no tempo, marcado como estimado.
+
+**Baixei minhas fotos pelo Google Takeout e as datas vieram erradas.**
+Abra a pasta inteira que veio do Takeout (com os arquivos `.json`). O PhotoView lê a data e o local de cada `.json` e mostra "Data vinda de: Google Takeout". Se usar **Adicionar fotos**, escolha também os `.json`.
+
+**As fotos do iPhone (HEIC) abrem?**
+Sim. Na primeira vez o PhotoView baixa um conversor (precisa de internet) e converte cada foto só quando ela aparece na tela. A foto original não muda.
 
 **A data de algumas fotos está errada.**
 Na linha do tempo, abra o menu **⋯** e escolha **Selecionar fotos** (ou passe o mouse numa foto e clique no círculo do canto). Escolha as fotos e mova as datas. O arquivo original não muda. O ajuste fica salvo no navegador.
@@ -110,6 +125,7 @@ O código fica em `src/` e é montado num único arquivo HTML: o `scripts/build.
 ```
 src/photoview.html        estrutura e estilos da página (tema claro e escuro)
 src/js/                   a lógica, um arquivo por assunto (leitura, linha do tempo, mapa, viagem...)
+src/js/00-en.js           dicionário inglês (chave = o texto em português)
 src/sw.js                 service worker do site (app instalável e offline)
 src/manifest.webmanifest  nome, cores e ícones do app instalado
 src/pwa-head.html         linhas que só o site recebe (o arquivo baixado não)
@@ -142,12 +158,16 @@ npx playwright test
 
 O GitHub Actions roda os mesmos testes a cada envio e confere se o `index.html` do commit está atualizado.
 
+### Idiomas
+
+Os textos ficam em português no código. `T("texto")` e ``tx`texto ${valor}` `` procuram a tradução em `src/js/00-en.js`, cuja chave é o próprio texto em português. Textos fixos que entram na página são traduzidos sozinhos. Para ver o que ainda falta traduzir: `node scripts/chaves-idioma.js`. O teste `tests/specs/idioma.spec.mjs` passa por todas as telas em inglês procurando sobras em português.
+
 Para refazer os ícones do app depois de mudar `assets/logo.svg`: `npm i puppeteer-core@24 && node scripts/gerar-icones.js`.
 
 ### Publicar uma nova versão
 
 1. Rode `python3 scripts/build.py` e faça o commit (o `index.html` atualiza o site).
-2. Crie uma tag: `git tag v1.2 && git push --tags`
+2. Crie uma tag: `git tag v1.4 && git push --tags`
 3. O GitHub Actions cria a página de Releases com o arquivo para baixar.
 
 ### Créditos
@@ -155,6 +175,6 @@ Para refazer os ícones do app depois de mudar `assets/logo.svg`: `npm i puppete
 - Mapas: [Leaflet](https://leafletjs.com), [Esri](https://www.esri.com) (Ruas, Claro, Escuro e Satélite), [OpenStreetMap](https://www.openstreetmap.org/copyright)
 - Cidades: [GeoNames](https://www.geonames.org) (CC BY 4.0), via `all-the-cities`
 - Contornos dos países: [Natural Earth](https://www.naturalearthdata.com), via `world-atlas`
-- Leitura de EXIF: [exifr](https://github.com/MikeKovarik/exifr) · gráficos: [d3](https://d3js.org) · ícones: [Lucide](https://lucide.dev) (ISC)
+- Leitura de EXIF: [exifr](https://github.com/MikeKovarik/exifr) · HEIC: [heic2any](https://github.com/alexcorvi/heic2any) · gráficos: [d3](https://d3js.org) · ícones: [Lucide](https://lucide.dev) (ISC)
 
 Licença: MIT.
