@@ -59,7 +59,7 @@ const kb = s => esc(s).replace(/\[([^\]]+)\]/g, "<kbd>$1</kbd>");
 const KEYS = [
   ["Em qualquer aba", [["[?]", "Mostrar esta lista"], ["[/]", "Buscar nas fotos"], ["[1] a [6]", "Ir para uma aba"], ["[T]", "Trocar o tema"], ["[Esc]", "Fechar menus e janelas"]]],
   ["Linha do tempo", [["[+] ou [−]", "Miniaturas maiores ou menores"], ["[Ctrl] + rolar", "Miniaturas maiores ou menores"], ["[S]", "Selecionar fotos"], ["[P]", "Apresentação"]]],
-  ["Foto aberta", [["[←] [→]", "Foto anterior ou próxima"], ["[F]", "Favoritar"], ["[L]", "Tocar o movimento (Live Photo)"], ["[Esc]", "Fechar a foto"]]],
+  ["Foto aberta", [["[←] [→]", "Foto anterior ou próxima"], ["[F]", "Favoritar"], ["[L]", "Tocar o movimento (Live Photo)"], ["[+] [−] [0]", "Ampliar, reduzir, tamanho normal"], ["Rolar ou dois cliques", "Ampliar a foto"], ["[I]", "Mostrar ou esconder as informações"], ["[Esc]", "Fechar a foto"]]],
   ["Viagem no tempo e apresentação", [["[Espaço]", "Reproduzir ou pausar"], ["[←] [→]", "Anterior ou próxima"], ["[Esc]", "Sair da apresentação"]]]
 ];
 function openKeys() {

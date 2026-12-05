@@ -556,6 +556,18 @@ main{margin-left:var(--rail);padding:0 max(var(--pad),env(safe-area-inset-right,
 .lb .nav .btn{justify-content:flex-start}
 .lb #lbFav[aria-pressed="true"] svg.i{fill:currentColor}
 .lb .close{position:absolute;left:16px;top:14px;z-index:2}
+.lb .paneltog{position:absolute;right:16px;top:14px;z-index:2}
+.lb.nopanel{grid-template-columns:minmax(0,1fr) 0}
+.lb.nopanel aside{display:none}
+.lb .pic{touch-action:none;user-select:none;overflow:hidden}
+.lb .pic img{cursor:zoom-in;will-change:transform;-webkit-user-drag:none}
+.lb .pic.zoomed img{cursor:grab;border-radius:0}
+.lb .pic.zoomed img:active{cursor:grabbing}
+.lb .pic.zoomed .arrow,.lb .pic.zoomed .stamp{opacity:.25}
+.lbmini{position:relative;isolation:isolate;height:170px;flex:none;border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;cursor:pointer;background:var(--sea)}
+.lbmini .leaflet-control-attribution{font-size:9px}
+.pv-cur.still{animation:none;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.pv-cur.est{border-style:dashed;opacity:.85}
 .livebtn{position:absolute;left:16px;bottom:18px;z-index:2;background:color-mix(in srgb,var(--pop) 85%,transparent);border:1px solid var(--line-2);backdrop-filter:blur(6px)}
 .livebtn[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:transparent}
 .lb .pic video.live{pointer-events:none}
@@ -971,13 +983,15 @@ body.selecting .toasts{bottom:calc(150px + var(--nav) + env(safe-area-inset-bott
     <span class="stamp" id="lbStamp"></span>
     <span class="lbnote" id="lbNote" role="status" hidden></span>
     <button class="btn mini livebtn" type="button" id="lbLive" aria-pressed="false" title="Tocar o movimento desta Live Photo (tecla L)" hidden><i data-ic="circle-dot"></i>Live · Tocar movimento</button>
+    <button class="btn ghost icon paneltog" type="button" id="lbPanel" aria-controls="lbAside" aria-expanded="true"></button>
     <button class="arrow l" type="button" id="lbPrev" aria-label="Anterior" title="Anterior (←)"><i data-ic="chevron-left"></i></button>
     <button class="arrow r" type="button" id="lbNext" aria-label="Próxima" title="Próxima (→)"><i data-ic="chevron-right"></i></button>
   </div>
-  <aside>
+  <aside id="lbAside">
     <span class="eyebrow tnum" id="lbPos"></span>
     <h3 id="lbTitle"></h3>
     <dl id="lbMeta"></dl>
+    <div class="lbmini" id="lbMini" role="button" tabindex="0" aria-label="Ver no mapa" hidden></div>
     <div class="nav">
       <button class="btn" type="button" id="lbFav" aria-pressed="false" title="Atalho: tecla F"></button>
       <button class="btn" type="button" id="lbAlb"><i data-ic="folder-plus"></i>Pôr em álbum…</button>

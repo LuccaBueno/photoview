@@ -125,7 +125,10 @@ document.addEventListener("keydown", e => {
   if (Menu.key(e)) return;
   if (!$("#show").hidden) { if (e.key === "Escape") Show.exit(); else if (e.key === "ArrowLeft") Show.go(-1); else if (e.key === "ArrowRight") Show.go(1); else if (e.key === " ") { e.preventDefault(); Show.toggle(); } Show.ui(false); return; }
   if (!$("#albMenu").hidden && e.key === "Escape") { AlbMenu.close(); return; }
-  if (!$("#lb").hidden) { if (e.key === "Escape") LB.close(); else if (e.key === "ArrowLeft") LB.step(-1); else if (e.key === "ArrowRight") LB.step(1); else if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey) LB.toggleFav(); else if ((e.key === "l" || e.key === "L") && !e.ctrlKey && !e.metaKey) LB.playLive(); return; }
+  if (!$("#lb").hidden) { if (e.key === "Escape") LB.close(); else if (e.key === "ArrowLeft") LB.step(-1); else if (e.key === "ArrowRight") LB.step(1); else if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey) LB.toggleFav(); else if ((e.key === "l" || e.key === "L") && !e.ctrlKey && !e.metaKey) LB.playLive();
+    else if ((e.key === "i" || e.key === "I") && !e.ctrlKey && !e.metaKey) LB.panel();
+    else if (e.key === "+" || e.key === "=") Zoom.by(1.6); else if (e.key === "-" || e.key === "_") Zoom.by(1 / 1.6); else if (e.key === "0") Zoom.reset(true);
+    return; }
   if (e.key === "Escape" && !$("#mapCfg").hidden) { toggleCfg(false); return; }
   const typing = /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.target.isContentEditable;
   if (e.key === "Escape") {
@@ -185,7 +188,10 @@ $("#shAudio").addEventListener("ended", () => Show.nextSong());
 $("#show").addEventListener("pointermove", () => Show.ui(false));
 $("#show").addEventListener("click", e => { if (!e.target.closest("#shBar")) Show.ui(false); });
 document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && !$("#show").hidden) Show.exit(); });
-$("#lb").addEventListener("click", e => { if (e.target.classList.contains("pic")) LB.close(); });
+$("#lb").addEventListener("click", e => { if (e.target.classList.contains("pic") && !Zoom.moved && Zoom.s <= 1.01) LB.close(); });
+Zoom.init();
+$("#lbPanel").onclick = () => LB.panel();
+$("#lbMini").onclick = () => $("#lbMap").click();
 /* mapa */
 $("#btnCfg").onclick = () => toggleCfg($("#mapCfg").hidden);
 $("#zFit").onclick = () => { if (MapView.gm) { MapView.gm.fit(MapView.items().map(loc), { maxZoom: 12, animate: true }); MapView.sel = null; MapView.side(null); } };
@@ -226,6 +232,7 @@ let rT; window.addEventListener("resize", () => { clearTimeout(rT); rT = setTime
   if (state.view === "linha") { renderHist(); if (VT.on && Math.abs($("#timeline").clientWidth - VT.W) > 2) VT.relayout(); Scrub.measure(); }
   if (state.view === "mapa" && MapView.gm) MapView.gm.map.invalidateSize();
   if (state.view === "viagem" && Trip.gm) Trip.gm.map.invalidateSize();
+  if (!$("#lb").hidden) { Zoom.reset(); if (LB.gm) LB.gm.map.invalidateSize(); }
 }, 200); });
 /* altura do que fica preso no topo (cabeçalho + barra de ferramentas): usada para rolar até um mês sem escondê-lo */
 function setHdr() { document.documentElement.style.setProperty("--hdr", ($(".top").offsetHeight + $("#toolbar").offsetHeight) + "px"); }
@@ -234,6 +241,7 @@ let stuckRaf = 0;
 window.addEventListener("scroll", () => { if (stuckRaf) return; stuckRaf = requestAnimationFrame(() => {
   stuckRaf = 0; const tb = $("#toolbar"); tb.classList.toggle("stuck", scrollY > 4 && tb.getBoundingClientRect().top <= $(".top").offsetHeight + .5); }); }, { passive: true });
 const recolor = () => {
+  if (LB.gm && MapCfg.style === "tema") LB.gm.setStyle(); if (LB.gm) LB.gm.recolor();
   if (MapCfg.style === "tema") { MapView.gm && MapView.gm.setStyle(); Trip.gm && Trip.gm.setStyle(); }
   if (MapView.gm) { MapView.gm.recolor(); MapView.drawData(); MapView.legend(); } if (Trip.gm) { Trip.gm.recolor(); Trip.drawRoute(); Trip.show(Trip.i, true); }
 };

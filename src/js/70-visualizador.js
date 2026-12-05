@@ -2,7 +2,7 @@
 /* ---------- visualizador ---------- */
 const LB = {
   list: [], i: 0, url: null, vurl: null,
-  open(id, list) { this.list = list && list.length ? list : state.V; this.i = Math.max(0, this.list.findIndex(p => p.id === id)); $("#lb").hidden = false; document.body.style.overflow = "hidden"; this.show(); $("#lbClose").focus(); },
+  open(id, list) { this.list = list && list.length ? list : state.V; this.i = Math.max(0, this.list.findIndex(p => p.id === id)); this.panelSync(); $("#lb").hidden = false; document.body.style.overflow = "hidden"; this.show(); $("#lbClose").focus(); },
   close() { $("#lb").hidden = true; document.body.style.overflow = ""; this.rel(); },
   rel() {
     if (this.url && this.url.startsWith("blob:") && !isKept(this.url)) URL.revokeObjectURL(this.url); this.url = null;
@@ -10,7 +10,7 @@ const LB = {
     $("#lbLive").setAttribute("aria-pressed", "false");
   },
   show() {
-    const p = this.list[this.i]; if (!p) return; this.rel(); $("#lbNote").hidden = true;
+    const p = this.list[this.i]; if (!p) return; this.rel(); $("#lbNote").hidden = true; Zoom.reset();
     $("#lbLive").hidden = !p.live;
     if (!p.file && p.fh) getFile(p).then(f => { if (f && !$("#lb").hidden && this.list[this.i] === p) this.show(); });
     const img = $("#lbImg"), vid = $("#lbVid");
@@ -56,7 +56,37 @@ const LB = {
     ].filter(Boolean);
     $("#lbMeta").innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join("");
     $("#lbMap").hidden = !l;
+    this.mini(p, l);
     this.favBtn(p);
+  },
+  /* mini mapa no painel de informações (clique abre o mapa grande) */
+  mini(p, l) {
+    const el = $("#lbMini"); el.hidden = !l || typeof L === "undefined";
+    if (el.hidden) return;
+    if (!this.gm) {
+      this.gm = new GeoMap(el, true); this.gm.setStyle();
+      this.pin = L.marker([0, 0], { interactive: false, keyboard: false, icon: L.divIcon({ className: "", iconSize: [18, 18], html: '<i class="pv-cur still"></i>' }) }).addTo(this.gm.map);
+    }
+    requestAnimationFrame(() => {
+      if (el.hidden || !this.gm) return;
+      this.gm.map.invalidateSize();
+      this.gm.photoCities = l.place.city ? [{ name: l.place.city, lat: l.place.clat, lon: l.place.clon }] : [];
+      this.pin.setLatLng([l.lat, l.lon]); this.pin.getElement() && this.pin.getElement().classList.toggle("est", l.est);
+      this.gm.map.setView([l.lat, l.lon], l.est ? 10 : 12, { animate: false }); this.gm.updLabels();
+    });
+    el.title = `${l.place.label}${l.est ? " (local estimado)" : ""}: toque para ver no mapa`;
+  },
+  /* painel de informações recolhível (salvo em pv-painel) */
+  panel(on = !this.panelOn()) {
+    LS.set("pv-painel", on); this.panelSync();
+    Zoom.reset(); if (on && this.gm) requestAnimationFrame(() => this.gm.map.invalidateSize());
+  },
+  panelOn() { return LS.get("pv-painel", true) !== false; },
+  panelSync() {
+    const on = this.panelOn(), b = $("#lbPanel");
+    $("#lb").classList.toggle("nopanel", !on); b.setAttribute("aria-expanded", on);
+    b.innerHTML = ic(on ? "panel-right-close" : "panel-right-open"); b.title = on ? "Esconder as informações (tecla I)" : "Mostrar as informações (tecla I)";
+    b.setAttribute("aria-label", on ? "Esconder as informações" : "Mostrar as informações");
   },
   favBtn(p) { const on = Lib.isFav(p), b = $("#lbFav"); b.setAttribute("aria-pressed", on); b.innerHTML = ic("star") + (on ? "Favorita" : "Favoritar"); },
   toggleFav() { const p = this.list[this.i]; if (!p) return; const on = !Lib.isFav(p); Lib.setFav([p], on); toast(on ? "Foto marcada como favorita." : "Foto tirada dos favoritos."); },
@@ -80,4 +110,72 @@ const LB = {
     $("#lbImg").hidden = false; $("#lbLive").setAttribute("aria-pressed", "false");
   },
   step(d) { if (!this.list.length) return; this.i = (this.i + d + this.list.length) % this.list.length; this.show(); }
+};
+
+/* zoom do visualizador: roda do mouse, duplo clique, arrastar quando ampliada, pinça e deslizar no celular */
+const Zoom = {
+  s: 1, x: 0, y: 0, MAX: 8, pts: new Map(), g: null, moved: false,
+  img() { return $("#lbImg"); },
+  on() { return !$("#lb").hidden && !this.img().hidden; },
+  apply(anim) {
+    const i = this.img(); i.style.transition = anim ? "transform .2s ease" : "none";
+    i.style.transform = this.s === 1 && !this.x && !this.y ? "" : `translate(${this.x}px,${this.y}px) scale(${this.s})`;
+    $("#lb .pic").classList.toggle("zoomed", this.s > 1.01);
+  },
+  reset(anim) { this.s = 1; this.x = this.y = 0; this.g = null; this.pts.clear(); this.apply(anim); },
+  /* mantém a foto dentro da tela quando ampliada */
+  clamp() {
+    const i = this.img(), pic = $("#lb .pic"), w = i.offsetWidth * this.s, h = i.offsetHeight * this.s;
+    const mx = Math.max(0, (w - pic.clientWidth) / 2 + 24), my = Math.max(0, (h - pic.clientHeight) / 2 + 24);
+    this.x = Math.max(-mx, Math.min(mx, this.x)); this.y = Math.max(-my, Math.min(my, this.y));
+  },
+  /* amplia para s mantendo o ponto (cx, cy) da tela no mesmo lugar */
+  at(s, cx, cy, anim) {
+    if (!this.on()) return;
+    s = Math.max(1, Math.min(this.MAX, s));
+    const r = this.img().getBoundingClientRect(), ox = r.left + r.width / 2, oy = r.top + r.height / 2;
+    if (cx == null) { cx = ox; cy = oy; }
+    const u = (cx - ox) / this.s, v = (cy - oy) / this.s;
+    this.x += (cx - u * s) - ox; this.y += (cy - v * s) - oy; this.s = s;
+    if (s === 1) this.x = this.y = 0; else this.clamp();
+    this.apply(anim);
+  },
+  by(f) { this.at(this.s * f, null, null, true); },
+  init() {
+    const pic = $("#lb .pic");
+    pic.addEventListener("wheel", e => { if (!this.on()) return; e.preventDefault(); this.at(this.s * Math.exp(-e.deltaY * (e.deltaMode ? .05 : .0018)), e.clientX, e.clientY); }, { passive: false });
+    pic.addEventListener("dblclick", e => { if (!this.on() || e.target.closest("button")) return; if (this.s > 1.01) this.reset(true); else this.at(2.5, e.clientX, e.clientY, true); });
+    pic.addEventListener("pointerdown", e => {
+      if (!this.on() || e.target.closest("button") || (e.pointerType === "mouse" && e.button !== 0)) return;
+      this.pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); this.moved = false;
+      const ps = [...this.pts.values()];
+      if (ps.length === 2) this.g = { pinch: true, d: Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y), s: this.s };
+      else if (ps.length === 1) this.g = { x: e.clientX, y: e.clientY, x0: this.x, y0: this.y, t: performance.now(), touch: e.pointerType !== "mouse" };
+    });
+    pic.addEventListener("pointermove", e => {
+      if (!this.pts.has(e.pointerId) || !this.g) return;
+      this.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const g = this.g, ps = [...this.pts.values()];
+      if (g.pinch && ps.length === 2) { if (!this.moved) { this.moved = true; for (const id of this.pts.keys()) try { pic.setPointerCapture(id); } catch (err) {} } this.at(g.s * Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y) / g.d, (ps[0].x + ps[1].x) / 2, (ps[0].y + ps[1].y) / 2); return; }
+      if (g.pinch) return;
+      const dx = e.clientX - g.x, dy = e.clientY - g.y;
+      /* só segura o ponteiro quando começa a arrastar: um clique simples continua sendo um clique na foto */
+      if (!this.moved && Math.abs(dx) + Math.abs(dy) > 6) { this.moved = true; try { pic.setPointerCapture(e.pointerId); } catch (err) {} }
+      if (this.s > 1.01) { this.x = g.x0 + dx; this.y = g.y0 + dy; this.clamp(); this.apply(); }
+      else if (g.touch) { this.x = dx * .6; this.y = Math.max(0, dy) * .5; this.apply(); }   /* a foto acompanha o dedo */
+    });
+    const up = e => {
+      if (!this.pts.has(e.pointerId)) return;
+      this.pts.delete(e.pointerId);
+      const g = this.g; if (!g) return;
+      if (g.pinch) { if (this.pts.size === 0) this.g = null; if (this.s < 1.05) this.reset(true); return; }
+      this.g = null;
+      if (this.s > 1.01) return;
+      const dx = e.clientX - g.x, dy = e.clientY - g.y, fast = performance.now() - g.t < 600;
+      if (g.touch && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.3 && fast) { this.reset(); LB.step(dx < 0 ? 1 : -1); return; }
+      if (g.touch && dy > 110 && dy > Math.abs(dx) * 1.5 && fast) { this.reset(); LB.close(); return; }
+      if (this.x || this.y) this.reset(true);
+    };
+    pic.addEventListener("pointerup", up); pic.addEventListener("pointercancel", up);
+  }
 };
