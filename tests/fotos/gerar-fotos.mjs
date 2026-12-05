@@ -95,6 +95,13 @@ export const FOTOS = [
   { arq: "Live/IMG_1236.MOV", mov: true, data: "2025-06-01T11:00:00", utc: true, dur: 2.1 },   // celular em outro fuso
   { arq: "Live/IMG_1235.JPG", seed: 42, data: "2025-06-01T10:30:00", gps: CASA },
   { arq: "Live/IMG_1235.MOV", mov: true, data: "2025-06-01T11:47:10", dur: 2.6 },               // horário diferente: não junta
+  // Revisar: sequência de fotos quase iguais (a 2 s), uma borrada, uma escura e uma normal
+  { arq: "Revisar/IMG_20250705_150000.jpg", seed: 51, data: "2025-07-05T15:00:00", gps: CASA },
+  { arq: "Revisar/IMG_20250705_150002.jpg", seed: 51, data: "2025-07-05T15:00:02", gps: CASA, op: { shift: 4 } },
+  { arq: "Revisar/IMG_20250705_150004.jpg", seed: 51, data: "2025-07-05T15:00:04", gps: CASA, op: { shift: 8, blur: 1 } },
+  { arq: "Revisar/IMG_20250705_151500.jpg", seed: 52, data: "2025-07-05T15:15:00", gps: CASA, op: { blur: 3 } },
+  { arq: "Revisar/IMG_20250705_203000.jpg", seed: 53, data: "2025-07-05T20:30:00", gps: CASA, op: { dark: .1 } },
+  { arq: "Revisar/IMG_20250706_100000.jpg", seed: 54, data: "2025-07-06T10:00:00", gps: CASA },
   // HEIC: só o cabeçalho (o teste troca a biblioteca de conversão por uma de mentira)
   { arq: "HEIC/IMG_20240301_101010.HEIC", heic: true },
   { arq: "HEIC/IMG_20240302_111111.HEIC", heic: true },

@@ -145,7 +145,7 @@ document.addEventListener("keydown", e => {
   const k = e.key;
   if (k === "?") { e.preventDefault(); openKeys(); }
   else if (k === "/") { e.preventDefault(); $("#fQ").focus(); $("#fQ").select(); }
-  else if (/^[1-6]$/.test(k)) go(VIEWS[+k - 1]);
+  else if (/^[1-7]$/.test(k)) go(VIEWS[+k - 1]);
   else if (k === "t" || k === "T") Theme.cycle();
   else if (k === "+" || k === "=") zoomBy(1);
   else if (k === "-" || k === "_" || k === "−") zoomBy(-1);
@@ -164,6 +164,11 @@ $("#lbShow").onclick = () => { const p = LB.list[LB.i], list = LB.list; Show.sta
 /* favoritos, álbuns, apresentação e planilha */
 $("#btnShow").onclick = () => Show.start(state.V);
 $("#btnCsv").onclick = () => exportCSV();
+$("#rvCsv").onclick = () => Review.csv();
+$("#rvBody").addEventListener("click", e => {
+  const m = e.target.closest("[data-rv-more]"); if (m) { Review.more[m.dataset.rvMore] = true; Review.render(); return; }
+  const f = e.target.closest("[data-rv-fav]"); if (f) Review.favBest(+f.dataset.rvFav);
+});
 $("#albNew").onclick = async () => { const n = await ask("Novo álbum", { text: "Dê um nome para o álbum. Depois, abra fotos e toque em “Pôr em álbum…”.", ok: "Criar" }); if (n) { Lib.create(n); Lib.changed(); toast(`Álbum “${n}” criado.`); } };
 $("#albList").addEventListener("click", async e => {
   const o = e.target.closest("[data-alb-open]"), s = e.target.closest("[data-alb-show]"), r = e.target.closest("[data-alb-ren]"), d = e.target.closest("[data-alb-del]");

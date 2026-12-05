@@ -1257,6 +1257,23 @@ main{margin-left:var(--rail);padding:0 max(var(--pad),env(safe-area-inset-right,
 .lb .arrow svg.i{width:24px;height:24px}
 .lb .arrow.l{left:14px}.lb .arrow.r{right:14px}
 
+/* revisar */
+.rvsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:8px}
+.rvk{display:block;text-decoration:none;color:inherit;background:var(--s1);border:1px solid var(--line);border-radius:var(--r-lg);padding:14px 16px;transition:border-color .15s}
+.rvk:hover{border-color:var(--line-2)}
+.rvk b{display:block;font-size:28px;font-weight:600;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}
+.rvk span{font-size:var(--t-sm);color:var(--text-2)}
+.rvsec{padding:18px 0 6px;border-top:1px solid var(--line);margin-top:14px;display:grid;gap:10px;scroll-margin-top:calc(var(--hdr,0px) + 8px)}
+.rvsec h3{font-size:var(--t-lg)}
+.rvseq{display:grid;gap:8px;padding:12px 14px;background:var(--s1);border:1px solid var(--line);border-radius:var(--r-lg)}
+.rvhd{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:var(--t-sm)}
+.rvhd span{color:var(--text-2)}
+.rvhd .btn{margin-left:auto}
+.rvhd .btn[aria-pressed="true"] svg.i{fill:currentColor}
+.rvgrid{grid-template-columns:repeat(auto-fill,minmax(110px,150px))}
+.tile.best{box-shadow:0 0 0 3px var(--accent)}
+.tile .bestb{position:absolute;left:6px;top:6px;height:20px;padding:0 7px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:11px;font-weight:700;display:inline-flex;align-items:center}
+
 /* favoritos e álbuns */
 .acard{display:flex;flex-direction:column;gap:8px}
 .acard .open{border:0;background:none;padding:0;cursor:pointer;text-align:left;display:flex;flex-direction:column;width:100%;color:inherit;border-radius:var(--r-md)}
@@ -1371,6 +1388,9 @@ body.selecting .toasts{bottom:calc(150px + var(--nav) + env(safe-area-inset-bott
   .kpi{padding:12px}
   .kpi b{font-size:21px}
   .kpi span{font-size:var(--t-xs)}
+  .rvk{padding:12px}
+  .rvk b{font-size:21px}
+  .rvk span{font-size:var(--t-xs)}
   .grid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}
   .selbar{left:8px;right:8px;bottom:calc(8px + var(--nav) + env(safe-area-inset-bottom,0px));padding:10px 12px;gap:8px 10px}
   .selbar .grp{border-right:0;padding-right:0}
@@ -1426,6 +1446,7 @@ body.selecting .toasts{bottom:calc(150px + var(--nav) + env(safe-area-inset-bott
   <button class="tab" role="tab" data-view="albuns" id="tab-albuns" type="button"><i data-ic="star"></i><span class="long">Favoritos e álbuns</span><span class="short">Álbuns</span><span class="n" id="n-albuns"></span></button>
   <button class="tab" role="tab" data-view="neste-dia" id="tab-neste-dia" type="button"><i data-ic="calendar-heart"></i><span class="long">Neste dia</span><span class="short">Neste dia</span></button>
   <button class="tab" role="tab" data-view="numeros" id="tab-numeros" type="button"><i data-ic="chart-column"></i><span class="long">Números</span><span class="short">Números</span></button>
+  <button class="tab" role="tab" data-view="revisar" id="tab-revisar" type="button"><i data-ic="scan-search"></i><span class="long">Revisar</span><span class="short">Revisar</span></button>
   <div class="foot">
     <button class="btn ghost mini" type="button" id="btnKeys2"><i data-ic="keyboard"></i>Atalhos do teclado <kbd>?</kbd></button>
     <p><i data-ic="shield-check"></i><span>Suas fotos não saem deste computador. Nada é enviado nem alterado.</span></p>
@@ -1627,6 +1648,16 @@ body.selecting .toasts{bottom:calc(150px + var(--nav) + env(safe-area-inset-bott
   <section class="view" id="view-numeros" role="tabpanel" aria-labelledby="tab-numeros" hidden>
     <div class="phead"><h2>Números</h2></div>
     <div id="stats"></div>
+  </section>
+
+  <section class="view" id="view-revisar" role="tabpanel" aria-labelledby="tab-revisar" hidden>
+    <div class="phead">
+      <h2>Revisar</h2>
+      <button class="btn sp" type="button" id="rvCsv" title="Baixa uma planilha (CSV) com as sequências, fotos borradas e escuras"><i data-ic="file-spreadsheet"></i>Baixar lista (planilha)</button>
+    </div>
+    <p class="lead">Sequências de fotos quase iguais e fotos borradas ou escuras, encontradas pelas miniaturas. <b>Nada é apagado</b>: aqui você só vê a lista e pode favoritar a melhor foto de cada sequência.</p>
+    <div class="progress" id="rvProg" role="status" hidden><span id="rvProgText"></span><div class="bar"><i id="rvProgBar"></i></div></div>
+    <div id="rvBody"></div>
   </section>
 </main>
 
@@ -1939,7 +1970,7 @@ const SAMPLE_CITIES = { "Pindamonhangaba": [-22.9246, -45.4613, "cidade"], "Taub
   "Foz do Iguaçu": [-25.5163, -54.5854, "campo"], "Buenos Aires": [-34.6037, -58.3816, "cidade"], "Florianópolis": [-27.5954, -48.548, "mar"], "São Paulo": [-23.5505, -46.6333, "cidade"],
   "Lisboa": [38.7223, -9.1393, "cidade"], "Porto": [41.1579, -8.6291, "cidade"], "Ilhabela": [-23.7781, -45.3581, "mar"], "Roma": [41.8902, 12.4922, "cidade"], "Florença": [43.7696, 11.2558, "cidade"], "Veneza": [45.4371, 12.3326, "mar"] };
 function rng(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
-function drawScene(type, hour, seed, W, H) {
+function drawScene(type, hour, seed, W, H, fx) {
   const R = rng(seed), cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const g = cv.getContext("2d");
   const night = hour < 6 || hour >= 19, gold = (hour >= 17 && hour < 19) || (hour >= 6 && hour < 8);
@@ -1986,6 +2017,15 @@ function drawScene(type, hour, seed, W, H) {
   const img = g.getImageData(0, 0, W, H), d = img.data;
   for (let i = 0; i < d.length; i += 4) { const n = (R() - .5) * 18; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
   g.putImageData(img, 0, 0);
+  /* efeitos para a aba Revisar: foto da mesma sequência (um pouco deslocada), borrada ou escura */
+  if (fx) {
+    const c2 = document.createElement("canvas"); c2.width = W; c2.height = H; const g2 = c2.getContext("2d");
+    if (fx.blur) g2.filter = `blur(${fx.blur}px)`;
+    g2.drawImage(cv, fx.shift || 0, 0); if (fx.shift) g2.drawImage(cv, 0, 0, fx.shift, H, 0, 0, fx.shift, H);
+    g2.filter = "none";
+    if (fx.dark) { g2.fillStyle = "rgba(4,6,10,.9)"; g2.fillRect(0, 0, W, H); }
+    return new Promise(res => c2.toBlob(b => res(URL.createObjectURL(b)), "image/jpeg", .82));
+  }
   return new Promise(res => cv.toBlob(b => res(URL.createObjectURL(b)), "image/jpeg", .82));
 }
 async function loadSamples() {
@@ -2016,11 +2056,19 @@ async function loadSamples() {
     }
   }
   for (const k of [2, 9, 30, 31, 55]) { const o = list[k]; if (o) list.push({ ...o, id: state.nextId++, path: `HD Backup/${o.date.getFullYear()}/${o.name}`, copyOf: o }); }
+  /* para a aba Revisar: uma sequência de fotos quase iguais em Lisboa, uma foto tremida em Porto e uma escura em Roma */
+  const at = (y, m, d) => list.find(p => p.lat != null && !p.copyOf && p.date.getFullYear() === y && p.date.getMonth() === m - 1 && p.date.getDate() === d);
+  const seq = at(2025, 9, 20);
+  if (seq) for (const k of [1, 2]) list.push({ ...seq, id: state.nextId++, name: seq.name.replace(".jpg", `_${k}.jpg`), path: seq.path.replace(".jpg", `_${k}.jpg`),
+    date: new Date(+seq.date + k * 2000), origDate: new Date(+seq.date + k * 2000), size: seq.size + k * 1311, fx: { shift: k * 3, blur: k === 2 ? 2.5 : 0 } });
+  const tremida = at(2025, 9, 23), escura = at(2026, 1, 5);
+  if (tremida) tremida.fx = { blur: 7 };
+  if (escura) escura.fx = { dark: true };
   for (const p of list) { state.photos.push(p); state.byId.set(p.id, p); }
   derive(); renderAll();
   for (const p of list) {
     if (p.copyOf || !state.sample) continue;
-    p.thumb = await drawScene(p.type, p.hour, p.seed, p.type === "tela" ? 360 : 640, p.type === "tela" ? 640 : 480); p.full = p.thumb; updateThumb(p);
+    p.thumb = await drawScene(p.type, p.hour, p.seed, p.type === "tela" ? 360 : 640, p.type === "tela" ? 640 : 480, p.fx); p.full = p.thumb; updateThumb(p);
   }
   for (const p of list) if (p.copyOf) { p.thumb = p.copyOf.thumb; p.full = p.copyOf.full; }
   if (state.view === "viagem") Trip.show(Trip.i, true);
@@ -2237,6 +2285,21 @@ async function getFile(p) {
   if (!p.fh) return null;
   try { p.file = await p.fh.getFile(); return p.file; } catch (e) { return null; }
 }
+/* cria a miniatura de uma foto (lendo o arquivo) e guarda no índice; usada pela fila e pela aba Revisar */
+async function loadThumb(p) {
+  if (p.thumb || !(p.file || p.fh)) return p.thumb;
+  if (p.loading) return p.loading;
+  return p.loading = (async () => {
+    const f = await getFile(p), t = f ? await makeThumb(f) : { thumb: null, viewable: p.viewable };
+    p.loading = null; p.needThumb = false;
+    if (t.dur && !p.dur) p.dur = t.dur;
+    if (t.w && !p.w) { p.w = t.w; p.h = t.h; p.rot = 1; }
+    if (t.thumb) { p.thumb = t.thumb; if (t.blob) p.tb = t.blob; if (t.viewable === false && !p.video) p.viewable = false; updateThumb(p); }
+    else { if (!p.video && p.file) p.viewable = false; document.querySelectorAll(`[data-ph="${p.id}"]`).forEach(s => { s.classList.add("fail"); s.textContent = p.video ? "vídeo" : "sem prévia"; }); }
+    Idx.put(p);
+    return p.thumb;
+  })().catch(() => { p.loading = null; return null; });
+}
 const ThumbQ = {
   stack: [], busy: 0,
   push(id) { this.stack.push(id); if (this.stack.length > 800) this.stack.splice(0, this.stack.length - 800); this.run(); },
@@ -2244,15 +2307,8 @@ const ThumbQ = {
     while (this.busy < 3 && this.stack.length) {
       const p = state.byId.get(this.stack.pop());
       if (!p || p.thumb || p.loading || !(p.file || p.fh)) continue;
-      p.loading = true; this.busy++;
-      getFile(p).then(f => f ? makeThumb(f) : { thumb: null, viewable: p.viewable }).then(t => {
-        p.loading = false; p.needThumb = false;
-        if (t.dur && !p.dur) p.dur = t.dur;
-        if (t.w && !p.w) { p.w = t.w; p.h = t.h; p.rot = 1; }
-        if (t.thumb) { p.thumb = t.thumb; if (t.blob) p.tb = t.blob; if (t.viewable === false && !p.video) p.viewable = false; updateThumb(p); }
-        else { if (!p.video && p.file) p.viewable = false; document.querySelectorAll(`[data-ph="${p.id}"]`).forEach(s => { s.classList.add("fail"); s.textContent = p.video ? "vídeo" : "sem prévia"; }); }
-        Idx.put(p);
-      }).finally(() => { this.busy--; this.run(); });
+      this.busy++;
+      loadThumb(p).finally(() => { this.busy--; this.run(); });
     }
   }
 };
@@ -2353,14 +2409,14 @@ const Idx = {
   pending: new Map(), noThumbs: false, timer: null,
   rec(p) {
     return { dir: p.dirKey, path: p.path, name: p.name, size: p.size, mod: p.mod, date: +p.origDate, src: p.dateSource, exifDate: p.exifDate, make: p.make, model: p.model, lens: p.lens,
-      exp: p.exp, w: p.w, h: p.h, rot: p.rot, lat: p.lat, lon: p.lon, alt: p.alt, gs: p.gpsSrc, video: !!p.video, dur: p.dur, viewable: p.viewable, noThumb: !p.thumb && !p.needThumb, tb: this.noThumbs ? null : (p.tb || null) };
+      exp: p.exp, w: p.w, h: p.h, rot: p.rot, lat: p.lat, lon: p.lon, alt: p.alt, gs: p.gpsSrc, video: !!p.video, dur: p.dur, viewable: p.viewable, q: p.q || null, noThumb: !p.thumb && !p.needThumb, tb: this.noThumbs ? null : (p.tb || null) };
   },
   fromRec(r) {
     const p = { id: state.nextId++, name: r.name, path: r.path, size: r.size, mod: r.mod, exp: r.exp || {}, make: r.make, model: r.model, lens: r.lens, w: r.w, h: r.h, rot: r.rot,
       alt: r.alt, dur: r.dur, viewable: r.viewable, dirKey: r.dir, cached: true };
     if (r.video) p.video = true;
     if (r.lat != null) { p.lat = r.lat; p.lon = r.lon; p.place = placeOf(p.lat, p.lon); }
-    p.date = p.origDate = new Date(r.date); p.dateSource = r.src; p.exifDate = r.exifDate; if (r.gs) p.gpsSrc = r.gs;
+    p.date = p.origDate = new Date(r.date); p.dateSource = r.src; p.exifDate = r.exifDate; if (r.gs) p.gpsSrc = r.gs; if (r.q && r.q.v === QUAL_V) p.q = r.q;
     if (r.tb) { p.tb = r.tb; p.thumb = URL.createObjectURL(r.tb); } else if (!r.noThumb) p.needThumb = true;
     const a = adj[adjKey(p)]; if (a != null) { p.date = new Date(a); p.edited = true; }
     return p;
@@ -3963,6 +4019,140 @@ function exportCSV() {
   toast(`Planilha com ${plural(L0.length, "linha", "linhas")} baixada. Ela fica só no seu computador.`);
 }
 
+/* ===== src/js/63-revisar.js ===== */
+/* PhotoView · Revisar: sequências de fotos quase iguais e fotos borradas ou escuras
+   Tudo é calculado pelas miniaturas, no navegador. Nada é apagado: a aba só lista, deixa favoritar a melhor
+   foto de cada sequência e baixar a lista numa planilha. */
+const QUAL_V = 1;
+if ("ResizeObserver" in window) new ResizeObserver(() => Review.balance()).observe(document.getElementById("rvBody"));
+const RV = { SEQ_GAP: 30e3, SEQ_HAM: 18, BLUR: 8, DARK_P95: 70, DARK_MEAN: 40 };   /* limites calibrados nas fotos de exemplo e de teste */
+const popc = n => { n -= (n >>> 1) & 0x55555555; n = (n & 0x33333333) + ((n >>> 2) & 0x33333333); return (((n + (n >>> 4)) & 0xF0F0F0F) * 0x1010101) >>> 24; };
+const ham = (a, b) => popc(a.q.h1 ^ b.q.h1) + popc(a.q.h2 ^ b.q.h2);
+const isScreenshot = p => /screenshot|screen shot|captura|print|whatsapp image/i.test(p.path || p.name || "") || p.type === "tela";
+/* brilho médio, brilho alto (percentil 95), nitidez (variância do laplaciano) e assinatura visual (dHash de 64 bits) */
+let qCv = null;
+async function analyzeThumb(p) {
+  const src = p.tb || await (await fetch(p.thumb)).blob();
+  const bmp = await createImageBitmap(src);
+  const k = 128 / Math.max(bmp.width, bmp.height), w = Math.max(9, Math.round(bmp.width * k)), h = Math.max(8, Math.round(bmp.height * k));
+  if (!qCv) { qCv = document.createElement("canvas"); qCv.g = qCv.getContext("2d", { willReadFrequently: true }); }
+  const cv = qCv, g = cv.g; cv.width = w; cv.height = h;
+  g.imageSmoothingQuality = "high"; g.drawImage(bmp, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h).data, Y = new Float32Array(w * h), hist = new Uint32Array(256);
+  let sum = 0;
+  for (let i = 0, j = 0; i < d.length; i += 4, j++) { const y = .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]; Y[j] = y; sum += y; hist[y | 0]++; }
+  let acc = 0, p95 = 255; for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= .95 * w * h) { p95 = v; break; } }
+  let m = 0, m2 = 0, n = 0;
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x, l = Y[i - 1] + Y[i + 1] + Y[i - w] + Y[i + w] - 4 * Y[i]; m += l; m2 += l * l; n++; }
+  const sharp = n ? m2 / n - (m / n) ** 2 : 0;
+  cv.width = 9; cv.height = 8; g.drawImage(bmp, 0, 0, 9, 8); bmp.close && bmp.close();
+  const s = g.getImageData(0, 0, 9, 8).data; let h1 = 0, h2 = 0;
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+    const a = (y * 9 + x) * 4, b = a + 4, la = s[a] * .299 + s[a + 1] * .587 + s[a + 2] * .114, lb = s[b] * .299 + s[b + 1] * .587 + s[b + 2] * .114, bit = y * 8 + x;
+    if (la > lb) { if (bit < 32) h1 |= 1 << bit; else h2 |= 1 << (bit - 32); }
+  }
+  return { v: QUAL_V, b: Math.round(sum / (w * h)), p95, s: Math.round(Math.sqrt(sharp) * 10) / 10, h1: h1 >>> 0, h2: h2 >>> 0 };
+}
+/* nota de qualidade (0 a 1) usada para sugerir a melhor foto: nítida e nem escura nem estourada */
+const qScore = p => !p.q ? 0 : Math.min(1, p.q.s / 40) * (p.q.b < 40 ? .5 : p.q.b > 225 ? .7 : 1);
+const Review = {
+  busy: false, todo: 0, done: 0, gen: 0, res: null, more: {},
+  need: () => state.V.filter(p => !p.video && !p.q && (p.thumb || p.file || p.fh || p.sample)),
+  /* analisa as fotos mostradas (com os filtros) que ainda não têm nota; cria as miniaturas que faltam */
+  async start() {
+    if (this.busy) return;
+    const list = this.need(); if (!list.length) { this.render(); return; }
+    this.busy = true; const gen = ++this.gen; this.todo = list.length; this.done = 0; this.prog();
+    let last = performance.now();
+    const work = async () => {
+      while (list.length && gen === this.gen) {
+        const p = list.shift();
+        try {
+          if (!p.thumb && p.sample) { for (let i = 0; i < 50 && !p.thumb; i++) await new Promise(r => setTimeout(r, 100)); }
+          if (!p.thumb) await loadThumb(p);
+          if (p.thumb) { p.q = await analyzeThumb(p); Idx.put(p); }
+        } catch (e) { console.warn("Revisar", p.name, e); }
+        this.done++;
+        if (performance.now() - last > 400) { last = performance.now(); this.prog(); }
+      }
+    };
+    await Promise.all([work(), work(), work()]);
+    if (gen !== this.gen) return;
+    this.busy = false; this.prog(); this.render();
+  },
+  stop() { this.gen++; this.busy = false; },
+  prog() {
+    const el = $("#rvProg"); if (!el) return;
+    el.hidden = !this.busy;
+    $("#rvProgText").textContent = `Analisando ${fNum.format(this.done)} de ${fNum.format(this.todo)} fotos pelas miniaturas…`;
+    $("#rvProgBar").style.width = (this.todo ? this.done / this.todo * 100 : 0) + "%";
+  },
+  compute() {
+    const ps = state.V.filter(p => !p.video && p.q), seqs = []; let cur = null;
+    for (let i = 0; i < ps.length; i++) {
+      const p = ps[i], prev = ps[i - 1];
+      if (prev && p.date - prev.date <= RV.SEQ_GAP && ham(p, prev) <= RV.SEQ_HAM) { if (!cur) { cur = [prev]; seqs.push(cur); } cur.push(p); }
+      else cur = null;
+    }
+    for (const s of seqs) s.best = s.reduce((a, b) => qScore(b) > qScore(a) ? b : a);
+    const photos = ps.filter(p => !isScreenshot(p));
+    const dark = photos.filter(p => p.q.p95 < RV.DARK_P95 && p.q.b < RV.DARK_MEAN);
+    const darkS = new Set(dark);
+    const blur = photos.filter(p => p.q.s < RV.BLUR && !darkS.has(p));
+    return this.res = { seqs, blur, dark, total: ps.length };
+  },
+  render() {
+    if (state.view !== "revisar") return;
+    const el = $("#rvBody");
+    if (!state.V.length) { el.innerHTML = !state.photos.length ? emptyHTML("scan-search", "Nenhuma foto ainda", "Abra a pasta das suas fotos para encontrar sequências parecidas e fotos borradas ou escuras.", openDirBtn())
+      : emptyHTML("search-x", "Nada com esses filtros", "Tente outra busca ou tire alguns filtros.", clearFiltersBtn()); return; }
+    if (this.busy && !this.res) { el.innerHTML = ""; return; }
+    const r = this.compute(), lim = k => this.more[k] ? Infinity : k === "seq" ? 30 : 60;
+    const moreBtn = (k, n) => n > lim(k) ? `<button class="btn mini" type="button" data-rv-more="${k}">Mostrar todas (${fNum.format(n)})</button>` : "";
+    const sum = `<div class="rvsum">
+      <a class="rvk" href="#rv-seq"><b>${fNum.format(r.seqs.length)}</b><span>${r.seqs.length === 1 ? "sequência parecida" : "sequências parecidas"} · ${plural(d3.sum(r.seqs, s => s.length), "foto", "fotos")}</span></a>
+      <a class="rvk" href="#rv-blur"><b>${fNum.format(r.blur.length)}</b><span>${r.blur.length === 1 ? "foto borrada" : "fotos borradas"}</span></a>
+      <a class="rvk" href="#rv-dark"><b>${fNum.format(r.dark.length)}</b><span>${r.dark.length === 1 ? "foto escura" : "fotos escuras"}</span></a></div>`;
+    const seqCard = (s, i) => {
+      const pl = topPlaces(s, 1)[0], secs = Math.round((s[s.length - 1].date - s[0].date) / 1000), fav = Lib.isFav(s.best);
+      return `<article class="rvseq"><div class="rvhd"><b>${plural(s.length, "foto", "fotos")} em ${secs < 1 ? "menos de 1 s" : plural(secs, "segundo", "segundos")}</b><span>${esc(dShort(s[0].date))} · ${esc(fTime.format(s[0].date))}${pl ? " · " + esc(pl) : ""}</span>
+        <button class="btn mini${fav ? "" : " primary"}" type="button" data-rv-fav="${i}"${fav ? ' aria-pressed="true"' : ""}>${ic("star")}${fav ? "Melhor já é favorita" : "Favoritar a melhor"}</button></div>
+        <div class="grid rvgrid" data-list="${s.map(p => p.id).join(",")}">${s.map(p => tileHTML(p, true).replace('class="tile', `class="tile${p === s.best ? " best" : ""}`).replace("</button>", p === s.best ? '<span class="bestb">Melhor</span></button>' : "</button>")).join("")}</div></article>`;
+    };
+    const grid = (k, ps) => ps.length ? `<div class="grid" data-list="${ps.map(p => p.id).join(",")}">${ps.slice(0, lim(k)).map(p => tileHTML(p, true)).join("")}</div>${moreBtn(k, ps.length)}` : "";
+    el.innerHTML = sum +
+      `<section class="rvsec" id="rv-seq"><h3>Sequências parecidas</h3><p class="note">Fotos muito parecidas tiradas com poucos segundos de diferença. A sugerida como melhor é a mais nítida.</p>
+        ${r.seqs.length ? r.seqs.slice(0, lim("seq")).map(seqCard).join("") + moreBtn("seq", r.seqs.length) : '<p class="muted">Nenhuma sequência de fotos parecidas.</p>'}</section>` +
+      `<section class="rvsec" id="rv-blur"><h3>Fotos borradas</h3><p class="note">Pouco detalhe na miniatura: foto tremida ou fora de foco. Prints de tela ficam de fora.</p>${grid("blur", r.blur) || '<p class="muted">Nenhuma foto borrada.</p>'}</section>` +
+      `<section class="rvsec" id="rv-dark"><h3>Fotos escuras</h3><p class="note">Quase toda a foto está escura (ex.: foto tirada no bolso ou sem luz).</p>${grid("dark", r.dark) || '<p class="muted">Nenhuma foto escura.</p>'}</section>`;
+    observeThumbs(el);
+    this.balance();
+  },
+  balance() { const s = $("#rvBody .rvsum"); if (s) balanceGrid(s, innerWidth < 600 ? 96 : 170); },
+  show() { this.res = null; this.render(); this.start(); this.prog(); },
+  favBest(i) {
+    const s = this.res && this.res.seqs[i]; if (!s) return;
+    const on = !Lib.isFav(s.best); Lib.setFav([s.best], on);
+    toast(on ? "A melhor foto da sequência virou favorita. As outras continuam no lugar." : "Tirada dos favoritos.");
+    this.render();
+  },
+  csv() {
+    const r = this.res || this.compute();
+    if (!r.seqs.length && !r.blur.length && !r.dark.length) { toast("Nada para revisar nas fotos mostradas."); return; }
+    const txt = s => { s = String(s ?? ""); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+    const p2 = n => String(n).padStart(2, "0"), when = d => `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
+    const rows = [["Tipo", "Grupo", "Arquivo", "Data", "Caminho", "Nitidez", "Brilho", "Sugestão"].map(txt).join(";")];
+    const row = (tipo, grupo, p, sug) => rows.push([txt(tipo), txt(grupo), txt(p.name), txt(when(p.date)), txt(p.path), String(p.q.s).replace(".", ","), String(p.q.b), txt(sug)].join(";"));
+    r.seqs.forEach((s, i) => s.forEach(p => row("Sequência parecida", i + 1, p, p === s.best ? "melhor da sequência" : "")));
+    r.blur.forEach(p => row("Borrada", "", p, "")); r.dark.forEach(p => row("Escura", "", p, ""));
+    const blob = new Blob(["﻿" + rows.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a"), t = new Date();
+    a.href = URL.createObjectURL(blob); a.download = `photoview-revisar-${t.getFullYear()}-${p2(t.getMonth() + 1)}-${p2(t.getDate())}.csv`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast(`Planilha com ${plural(rows.length - 1, "foto", "fotos")} para revisar baixada. Nada foi apagado.`);
+  }
+};
+
 /* ===== src/js/70-visualizador.js ===== */
 /* PhotoView · Visualizador de fotos */
 /* ---------- visualizador ---------- */
@@ -4149,7 +4339,7 @@ const Zoom = {
 /* ===== src/js/80-navegacao.js ===== */
 /* PhotoView · Navegação entre abas, avisos, atalhos e app instalável */
 /* ---------- navegação ---------- */
-const VIEWS = ["linha", "mapa", "viagem", "albuns", "neste-dia", "numeros"];
+const VIEWS = ["linha", "mapa", "viagem", "albuns", "neste-dia", "numeros", "revisar"];
 function go(v, push = true) {
   if (!VIEWS.includes(v)) v = "linha";
   if (state.view === "viagem" && v !== "viagem") Trip.stop();
@@ -4170,6 +4360,7 @@ function go(v, push = true) {
   if (v === "linha") requestAnimationFrame(() => { if (VT.on && Math.abs($("#timeline").clientWidth - VT.W) > 2) VT.relayout(); renderHist(); VT.paint(); Scrub.build(); });
   if (v === "albuns") renderAlbums();
   if (v === "numeros") requestAnimationFrame(balanceStats);
+  if (v === "revisar") Review.show();
 }
 function renderAll() {
   state.V = visible(); state.moments = computeMoments(state.V); state.trips = tripsIn(state.V);
@@ -4184,6 +4375,7 @@ function renderAll() {
   renderTimeline(); renderOnDay(); renderStats();
   $("#n-albuns").textContent = Lib.fav.size || Lib.albums.length ? fNum.format(Lib.fav.size + Lib.albums.length) : "";
   if (state.view === "albuns") renderAlbums();
+  if (state.view === "revisar") Review.show(); else Review.res = null;
   MapView.sel = null; MapTime.stop(); MapTime.pos = -1; MapView.updArea(); MapView.render(true);
   if (state.view === "viagem") Trip.render(); else { Trip.buildScope(); Trip.compute(); }
   observeThumbs();
@@ -4206,7 +4398,7 @@ function toast(msg, o = {}) {
 /* [tecla] vira <kbd>; o resto é texto */
 const kb = s => esc(s).replace(/\[([^\]]+)\]/g, "<kbd>$1</kbd>");
 const KEYS = [
-  ["Em qualquer aba", [["[?]", "Mostrar esta lista"], ["[/]", "Buscar nas fotos"], ["[1] a [6]", "Ir para uma aba"], ["[T]", "Trocar o tema"], ["[Esc]", "Fechar menus e janelas"]]],
+  ["Em qualquer aba", [["[?]", "Mostrar esta lista"], ["[/]", "Buscar nas fotos"], ["[1] a [7]", "Ir para uma aba"], ["[T]", "Trocar o tema"], ["[Esc]", "Fechar menus e janelas"]]],
   ["Linha do tempo", [["[+] ou [−]", "Miniaturas maiores ou menores"], ["[Ctrl] + rolar", "Miniaturas maiores ou menores"], ["[S]", "Selecionar fotos"], ["[P]", "Apresentação"]]],
   ["Foto aberta", [["[←] [→]", "Foto anterior ou próxima"], ["[F]", "Favoritar"], ["[L]", "Tocar o movimento (Live Photo)"], ["[+] [−] [0]", "Ampliar, reduzir, tamanho normal"], ["Rolar ou dois cliques", "Ampliar a foto"], ["[I]", "Mostrar ou esconder as informações"], ["[Esc]", "Fechar a foto"]]],
   ["Viagem no tempo e apresentação", [["[Espaço]", "Reproduzir ou pausar"], ["[←] [→]", "Anterior ou próxima"], ["[Esc]", "Sair da apresentação"]]]
@@ -4400,7 +4592,7 @@ document.addEventListener("keydown", e => {
   const k = e.key;
   if (k === "?") { e.preventDefault(); openKeys(); }
   else if (k === "/") { e.preventDefault(); $("#fQ").focus(); $("#fQ").select(); }
-  else if (/^[1-6]$/.test(k)) go(VIEWS[+k - 1]);
+  else if (/^[1-7]$/.test(k)) go(VIEWS[+k - 1]);
   else if (k === "t" || k === "T") Theme.cycle();
   else if (k === "+" || k === "=") zoomBy(1);
   else if (k === "-" || k === "_" || k === "−") zoomBy(-1);
@@ -4419,6 +4611,11 @@ $("#lbShow").onclick = () => { const p = LB.list[LB.i], list = LB.list; Show.sta
 /* favoritos, álbuns, apresentação e planilha */
 $("#btnShow").onclick = () => Show.start(state.V);
 $("#btnCsv").onclick = () => exportCSV();
+$("#rvCsv").onclick = () => Review.csv();
+$("#rvBody").addEventListener("click", e => {
+  const m = e.target.closest("[data-rv-more]"); if (m) { Review.more[m.dataset.rvMore] = true; Review.render(); return; }
+  const f = e.target.closest("[data-rv-fav]"); if (f) Review.favBest(+f.dataset.rvFav);
+});
 $("#albNew").onclick = async () => { const n = await ask("Novo álbum", { text: "Dê um nome para o álbum. Depois, abra fotos e toque em “Pôr em álbum…”.", ok: "Criar" }); if (n) { Lib.create(n); Lib.changed(); toast(`Álbum “${n}” criado.`); } };
 $("#albList").addEventListener("click", async e => {
   const o = e.target.closest("[data-alb-open]"), s = e.target.closest("[data-alb-show]"), r = e.target.closest("[data-alb-ren]"), d = e.target.closest("[data-alb-del]");

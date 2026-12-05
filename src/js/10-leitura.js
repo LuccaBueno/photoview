@@ -208,6 +208,21 @@ async function getFile(p) {
   if (!p.fh) return null;
   try { p.file = await p.fh.getFile(); return p.file; } catch (e) { return null; }
 }
+/* cria a miniatura de uma foto (lendo o arquivo) e guarda no índice; usada pela fila e pela aba Revisar */
+async function loadThumb(p) {
+  if (p.thumb || !(p.file || p.fh)) return p.thumb;
+  if (p.loading) return p.loading;
+  return p.loading = (async () => {
+    const f = await getFile(p), t = f ? await makeThumb(f) : { thumb: null, viewable: p.viewable };
+    p.loading = null; p.needThumb = false;
+    if (t.dur && !p.dur) p.dur = t.dur;
+    if (t.w && !p.w) { p.w = t.w; p.h = t.h; p.rot = 1; }
+    if (t.thumb) { p.thumb = t.thumb; if (t.blob) p.tb = t.blob; if (t.viewable === false && !p.video) p.viewable = false; updateThumb(p); }
+    else { if (!p.video && p.file) p.viewable = false; document.querySelectorAll(`[data-ph="${p.id}"]`).forEach(s => { s.classList.add("fail"); s.textContent = p.video ? "vídeo" : "sem prévia"; }); }
+    Idx.put(p);
+    return p.thumb;
+  })().catch(() => { p.loading = null; return null; });
+}
 const ThumbQ = {
   stack: [], busy: 0,
   push(id) { this.stack.push(id); if (this.stack.length > 800) this.stack.splice(0, this.stack.length - 800); this.run(); },
@@ -215,15 +230,8 @@ const ThumbQ = {
     while (this.busy < 3 && this.stack.length) {
       const p = state.byId.get(this.stack.pop());
       if (!p || p.thumb || p.loading || !(p.file || p.fh)) continue;
-      p.loading = true; this.busy++;
-      getFile(p).then(f => f ? makeThumb(f) : { thumb: null, viewable: p.viewable }).then(t => {
-        p.loading = false; p.needThumb = false;
-        if (t.dur && !p.dur) p.dur = t.dur;
-        if (t.w && !p.w) { p.w = t.w; p.h = t.h; p.rot = 1; }
-        if (t.thumb) { p.thumb = t.thumb; if (t.blob) p.tb = t.blob; if (t.viewable === false && !p.video) p.viewable = false; updateThumb(p); }
-        else { if (!p.video && p.file) p.viewable = false; document.querySelectorAll(`[data-ph="${p.id}"]`).forEach(s => { s.classList.add("fail"); s.textContent = p.video ? "vídeo" : "sem prévia"; }); }
-        Idx.put(p);
-      }).finally(() => { this.busy--; this.run(); });
+      this.busy++;
+      loadThumb(p).finally(() => { this.busy--; this.run(); });
     }
   }
 };

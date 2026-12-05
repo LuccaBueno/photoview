@@ -5,7 +5,7 @@ const SAMPLE_CITIES = { "Pindamonhangaba": [-22.9246, -45.4613, "cidade"], "Taub
   "Foz do Iguaçu": [-25.5163, -54.5854, "campo"], "Buenos Aires": [-34.6037, -58.3816, "cidade"], "Florianópolis": [-27.5954, -48.548, "mar"], "São Paulo": [-23.5505, -46.6333, "cidade"],
   "Lisboa": [38.7223, -9.1393, "cidade"], "Porto": [41.1579, -8.6291, "cidade"], "Ilhabela": [-23.7781, -45.3581, "mar"], "Roma": [41.8902, 12.4922, "cidade"], "Florença": [43.7696, 11.2558, "cidade"], "Veneza": [45.4371, 12.3326, "mar"] };
 function rng(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
-function drawScene(type, hour, seed, W, H) {
+function drawScene(type, hour, seed, W, H, fx) {
   const R = rng(seed), cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const g = cv.getContext("2d");
   const night = hour < 6 || hour >= 19, gold = (hour >= 17 && hour < 19) || (hour >= 6 && hour < 8);
@@ -52,6 +52,15 @@ function drawScene(type, hour, seed, W, H) {
   const img = g.getImageData(0, 0, W, H), d = img.data;
   for (let i = 0; i < d.length; i += 4) { const n = (R() - .5) * 18; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
   g.putImageData(img, 0, 0);
+  /* efeitos para a aba Revisar: foto da mesma sequência (um pouco deslocada), borrada ou escura */
+  if (fx) {
+    const c2 = document.createElement("canvas"); c2.width = W; c2.height = H; const g2 = c2.getContext("2d");
+    if (fx.blur) g2.filter = `blur(${fx.blur}px)`;
+    g2.drawImage(cv, fx.shift || 0, 0); if (fx.shift) g2.drawImage(cv, 0, 0, fx.shift, H, 0, 0, fx.shift, H);
+    g2.filter = "none";
+    if (fx.dark) { g2.fillStyle = "rgba(4,6,10,.9)"; g2.fillRect(0, 0, W, H); }
+    return new Promise(res => c2.toBlob(b => res(URL.createObjectURL(b)), "image/jpeg", .82));
+  }
   return new Promise(res => cv.toBlob(b => res(URL.createObjectURL(b)), "image/jpeg", .82));
 }
 async function loadSamples() {
@@ -82,11 +91,19 @@ async function loadSamples() {
     }
   }
   for (const k of [2, 9, 30, 31, 55]) { const o = list[k]; if (o) list.push({ ...o, id: state.nextId++, path: `HD Backup/${o.date.getFullYear()}/${o.name}`, copyOf: o }); }
+  /* para a aba Revisar: uma sequência de fotos quase iguais em Lisboa, uma foto tremida em Porto e uma escura em Roma */
+  const at = (y, m, d) => list.find(p => p.lat != null && !p.copyOf && p.date.getFullYear() === y && p.date.getMonth() === m - 1 && p.date.getDate() === d);
+  const seq = at(2025, 9, 20);
+  if (seq) for (const k of [1, 2]) list.push({ ...seq, id: state.nextId++, name: seq.name.replace(".jpg", `_${k}.jpg`), path: seq.path.replace(".jpg", `_${k}.jpg`),
+    date: new Date(+seq.date + k * 2000), origDate: new Date(+seq.date + k * 2000), size: seq.size + k * 1311, fx: { shift: k * 3, blur: k === 2 ? 2.5 : 0 } });
+  const tremida = at(2025, 9, 23), escura = at(2026, 1, 5);
+  if (tremida) tremida.fx = { blur: 7 };
+  if (escura) escura.fx = { dark: true };
   for (const p of list) { state.photos.push(p); state.byId.set(p.id, p); }
   derive(); renderAll();
   for (const p of list) {
     if (p.copyOf || !state.sample) continue;
-    p.thumb = await drawScene(p.type, p.hour, p.seed, p.type === "tela" ? 360 : 640, p.type === "tela" ? 640 : 480); p.full = p.thumb; updateThumb(p);
+    p.thumb = await drawScene(p.type, p.hour, p.seed, p.type === "tela" ? 360 : 640, p.type === "tela" ? 640 : 480, p.fx); p.full = p.thumb; updateThumb(p);
   }
   for (const p of list) if (p.copyOf) { p.thumb = p.copyOf.thumb; p.full = p.copyOf.full; }
   if (state.view === "viagem") Trip.show(Trip.i, true);

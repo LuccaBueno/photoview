@@ -1,6 +1,6 @@
 /* PhotoView · Navegação entre abas, avisos, atalhos e app instalável */
 /* ---------- navegação ---------- */
-const VIEWS = ["linha", "mapa", "viagem", "albuns", "neste-dia", "numeros"];
+const VIEWS = ["linha", "mapa", "viagem", "albuns", "neste-dia", "numeros", "revisar"];
 function go(v, push = true) {
   if (!VIEWS.includes(v)) v = "linha";
   if (state.view === "viagem" && v !== "viagem") Trip.stop();
@@ -21,6 +21,7 @@ function go(v, push = true) {
   if (v === "linha") requestAnimationFrame(() => { if (VT.on && Math.abs($("#timeline").clientWidth - VT.W) > 2) VT.relayout(); renderHist(); VT.paint(); Scrub.build(); });
   if (v === "albuns") renderAlbums();
   if (v === "numeros") requestAnimationFrame(balanceStats);
+  if (v === "revisar") Review.show();
 }
 function renderAll() {
   state.V = visible(); state.moments = computeMoments(state.V); state.trips = tripsIn(state.V);
@@ -35,6 +36,7 @@ function renderAll() {
   renderTimeline(); renderOnDay(); renderStats();
   $("#n-albuns").textContent = Lib.fav.size || Lib.albums.length ? fNum.format(Lib.fav.size + Lib.albums.length) : "";
   if (state.view === "albuns") renderAlbums();
+  if (state.view === "revisar") Review.show(); else Review.res = null;
   MapView.sel = null; MapTime.stop(); MapTime.pos = -1; MapView.updArea(); MapView.render(true);
   if (state.view === "viagem") Trip.render(); else { Trip.buildScope(); Trip.compute(); }
   observeThumbs();
@@ -57,7 +59,7 @@ function toast(msg, o = {}) {
 /* [tecla] vira <kbd>; o resto é texto */
 const kb = s => esc(s).replace(/\[([^\]]+)\]/g, "<kbd>$1</kbd>");
 const KEYS = [
-  ["Em qualquer aba", [["[?]", "Mostrar esta lista"], ["[/]", "Buscar nas fotos"], ["[1] a [6]", "Ir para uma aba"], ["[T]", "Trocar o tema"], ["[Esc]", "Fechar menus e janelas"]]],
+  ["Em qualquer aba", [["[?]", "Mostrar esta lista"], ["[/]", "Buscar nas fotos"], ["[1] a [7]", "Ir para uma aba"], ["[T]", "Trocar o tema"], ["[Esc]", "Fechar menus e janelas"]]],
   ["Linha do tempo", [["[+] ou [−]", "Miniaturas maiores ou menores"], ["[Ctrl] + rolar", "Miniaturas maiores ou menores"], ["[S]", "Selecionar fotos"], ["[P]", "Apresentação"]]],
   ["Foto aberta", [["[←] [→]", "Foto anterior ou próxima"], ["[F]", "Favoritar"], ["[L]", "Tocar o movimento (Live Photo)"], ["[+] [−] [0]", "Ampliar, reduzir, tamanho normal"], ["Rolar ou dois cliques", "Ampliar a foto"], ["[I]", "Mostrar ou esconder as informações"], ["[Esc]", "Fechar a foto"]]],
   ["Viagem no tempo e apresentação", [["[Espaço]", "Reproduzir ou pausar"], ["[←] [→]", "Anterior ou próxima"], ["[Esc]", "Sair da apresentação"]]]

@@ -578,6 +578,23 @@ main{margin-left:var(--rail);padding:0 max(var(--pad),env(safe-area-inset-right,
 .lb .arrow svg.i{width:24px;height:24px}
 .lb .arrow.l{left:14px}.lb .arrow.r{right:14px}
 
+/* revisar */
+.rvsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:8px}
+.rvk{display:block;text-decoration:none;color:inherit;background:var(--s1);border:1px solid var(--line);border-radius:var(--r-lg);padding:14px 16px;transition:border-color .15s}
+.rvk:hover{border-color:var(--line-2)}
+.rvk b{display:block;font-size:28px;font-weight:600;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}
+.rvk span{font-size:var(--t-sm);color:var(--text-2)}
+.rvsec{padding:18px 0 6px;border-top:1px solid var(--line);margin-top:14px;display:grid;gap:10px;scroll-margin-top:calc(var(--hdr,0px) + 8px)}
+.rvsec h3{font-size:var(--t-lg)}
+.rvseq{display:grid;gap:8px;padding:12px 14px;background:var(--s1);border:1px solid var(--line);border-radius:var(--r-lg)}
+.rvhd{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:var(--t-sm)}
+.rvhd span{color:var(--text-2)}
+.rvhd .btn{margin-left:auto}
+.rvhd .btn[aria-pressed="true"] svg.i{fill:currentColor}
+.rvgrid{grid-template-columns:repeat(auto-fill,minmax(110px,150px))}
+.tile.best{box-shadow:0 0 0 3px var(--accent)}
+.tile .bestb{position:absolute;left:6px;top:6px;height:20px;padding:0 7px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:11px;font-weight:700;display:inline-flex;align-items:center}
+
 /* favoritos e álbuns */
 .acard{display:flex;flex-direction:column;gap:8px}
 .acard .open{border:0;background:none;padding:0;cursor:pointer;text-align:left;display:flex;flex-direction:column;width:100%;color:inherit;border-radius:var(--r-md)}
@@ -692,6 +709,9 @@ body.selecting .toasts{bottom:calc(150px + var(--nav) + env(safe-area-inset-bott
   .kpi{padding:12px}
   .kpi b{font-size:21px}
   .kpi span{font-size:var(--t-xs)}
+  .rvk{padding:12px}
+  .rvk b{font-size:21px}
+  .rvk span{font-size:var(--t-xs)}
   .grid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}
   .selbar{left:8px;right:8px;bottom:calc(8px + var(--nav) + env(safe-area-inset-bottom,0px));padding:10px 12px;gap:8px 10px}
   .selbar .grp{border-right:0;padding-right:0}
@@ -747,6 +767,7 @@ body.selecting .toasts{bottom:calc(150px + var(--nav) + env(safe-area-inset-bott
   <button class="tab" role="tab" data-view="albuns" id="tab-albuns" type="button"><i data-ic="star"></i><span class="long">Favoritos e álbuns</span><span class="short">Álbuns</span><span class="n" id="n-albuns"></span></button>
   <button class="tab" role="tab" data-view="neste-dia" id="tab-neste-dia" type="button"><i data-ic="calendar-heart"></i><span class="long">Neste dia</span><span class="short">Neste dia</span></button>
   <button class="tab" role="tab" data-view="numeros" id="tab-numeros" type="button"><i data-ic="chart-column"></i><span class="long">Números</span><span class="short">Números</span></button>
+  <button class="tab" role="tab" data-view="revisar" id="tab-revisar" type="button"><i data-ic="scan-search"></i><span class="long">Revisar</span><span class="short">Revisar</span></button>
   <div class="foot">
     <button class="btn ghost mini" type="button" id="btnKeys2"><i data-ic="keyboard"></i>Atalhos do teclado <kbd>?</kbd></button>
     <p><i data-ic="shield-check"></i><span>Suas fotos não saem deste computador. Nada é enviado nem alterado.</span></p>
@@ -948,6 +969,16 @@ body.selecting .toasts{bottom:calc(150px + var(--nav) + env(safe-area-inset-bott
   <section class="view" id="view-numeros" role="tabpanel" aria-labelledby="tab-numeros" hidden>
     <div class="phead"><h2>Números</h2></div>
     <div id="stats"></div>
+  </section>
+
+  <section class="view" id="view-revisar" role="tabpanel" aria-labelledby="tab-revisar" hidden>
+    <div class="phead">
+      <h2>Revisar</h2>
+      <button class="btn sp" type="button" id="rvCsv" title="Baixa uma planilha (CSV) com as sequências, fotos borradas e escuras"><i data-ic="file-spreadsheet"></i>Baixar lista (planilha)</button>
+    </div>
+    <p class="lead">Sequências de fotos quase iguais e fotos borradas ou escuras, encontradas pelas miniaturas. <b>Nada é apagado</b>: aqui você só vê a lista e pode favoritar a melhor foto de cada sequência.</p>
+    <div class="progress" id="rvProg" role="status" hidden><span id="rvProgText"></span><div class="bar"><i id="rvProgBar"></i></div></div>
+    <div id="rvBody"></div>
   </section>
 </main>
 
