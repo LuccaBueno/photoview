@@ -42,6 +42,7 @@ function derive() {
   }
   for (const p of state.photos) p._h = null;
   state.allTrips = detectTrips(prim);
+  People.compute();
   buildFilterOptions(prim);
 }
 

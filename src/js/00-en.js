@@ -232,5 +232,11 @@ const EN = {
   "Baixando os modelos de reconhecimento…": "Downloading the recognition models…", "Análise pausada: {} de {} fotos": "Analysis paused: {} of {} photos", "Analisando rostos: {} de {}": "Analyzing faces: {} of {}",
   "Nenhum rosto encontrado ainda.": "No faces found yet.", "{} em {}.": "{} in {}.", "rosto encontrado": "face found", "rostos encontrados": "faces found",
   "O reconhecimento roda só neste computador. Nenhuma foto, rosto ou nome é enviado.": "Recognition runs only on this computer. No photo, face or name is uploaded.",
-  "Abra a pasta das suas fotos para encontrar as pessoas nelas.": "Open your photo folder to find the people in it."
+  "Abra a pasta das suas fotos para encontrar as pessoas nelas.": "Open your photo folder to find the people in it.",
+  "Sem nome": "No name", "Precisão": "Precision", "mais separado": "more separate", "mais junto": "more together",
+  "Se a mesma pessoa aparece em vários grupos, puxe para “mais junto”. Se pessoas diferentes ficaram juntas, puxe para “mais separado”. Nomes e correções feitas por você não mudam.": "If the same person shows up in several groups, slide toward “more together”. If different people ended up together, slide toward “more separate”. Names and corrections you made don't change.",
+  "Procurando rostos nas suas fotos…": "Looking for faces in your photos…", "Outras pessoas": "Other people",
+  "Rostos que aparecem em poucas fotos. Dê um nome para trazer alguém para cima.": "Faces that appear in only a few photos. Add a name to move someone up.",
+  "Pessoas escondidas ({})": "Hidden people ({})", "Nenhum rosto encontrado": "No faces found",
+  "As pessoas aparecem aqui quando houver rostos nítidos nas fotos abertas.": "People show up here when the open photos have sharp faces."
 };

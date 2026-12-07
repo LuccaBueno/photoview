@@ -110,3 +110,35 @@ test("ligada, sem fotos abertas, pede para abrir a pasta", async ({ page }) => {
   await abrir(page, { aba: "pessoas", prefs: { "pv-pessoas": { on: true } } });
   await expect(page.locator("#pplBody .empty")).toContainText("Abra a pasta das suas fotos para encontrar as pessoas nelas.");
 });
+
+/* grupos como listas de fotos (nome curto), do maior para o menor */
+const grupos = page => page.evaluate(() => People.list.map(x => x.photos.map(p => p.name.slice(4, 17)).join(" ")));
+const ANA = "20250801_1000 20250801_1100 20250802_1000", JOAO = "20250801_1000 20250802_1200 20250803_1000", BIA = "20250802_1000 20250802_1200 20250803_1000", DUDA = "20250803_1500";
+const definirPrecisao = (page, v) => page.locator("#pplThr").evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); }, v);
+
+test("junta os rostos parecidos em pessoas; quem aparece pouco fica em Outras pessoas", async ({ page }) => {
+  const { erros } = await analisar(page);
+  const g = await grupos(page);
+  expect(g.slice(0, 3).sort()).toEqual([ANA, JOAO, BIA]);
+  expect(g.slice(3)).toEqual([DUDA]);
+  await expect(page.locator("#pplMain .pcard")).toHaveCount(3);
+  await expect(page.locator("#pplMain .pcard").first()).toContainText("3 fotos");
+  await expect(page.locator("#pplMain .pcard img.av")).toHaveCount(3);
+  await expect(page.locator("#pplOthers h3")).toHaveText("Outras pessoas");
+  await expect(page.locator("#pplOthers .pcard")).toHaveCount(1);
+  await expect(page.locator("#pplOthers .pcard")).toContainText("1 foto");
+  await expect(page.locator("#pplFound")).toHaveText("10 rostos encontrados em 6 fotos.");
+  await expect(page.locator("#n-pessoas")).toHaveText("3");
+  semErros(erros);
+});
+
+test("Precisão: mais separado divide, mais junto volta a juntar; fica salva", async ({ page }) => {
+  await analisar(page);
+  await definirPrecisao(page, "0.4");
+  await page.waitForFunction(() => People.list.length === 10);
+  await expect(page.locator("#pplMain .pcard")).toHaveCount(0);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("pv-pessoas")).thr)).toBe(0.4);
+  await definirPrecisao(page, "0.55");
+  await page.waitForFunction(() => People.list.length === 4);
+  expect((await grupos(page)).slice(0, 3).sort()).toEqual([ANA, JOAO, BIA]);
+});

@@ -181,6 +181,8 @@ $("#pplBody").addEventListener("click", e => {
   if (e.target.closest("#pplOn")) People.enable();
   const pz = e.target.closest("#pplPause"); if (pz) { if (pz.dataset.act === "resume") Faces.resume(); else Faces.pause(); }
 });
+let thrT;
+$("#pplBody").addEventListener("input", e => { if (e.target.id === "pplThr") { clearTimeout(thrT); thrT = setTimeout(() => People.setThr(+e.target.value), 150); } });
 $("#rvBody").addEventListener("click", e => {
   const m = e.target.closest("[data-rv-more]"); if (m) { Review.more[m.dataset.rvMore] = true; Review.render(); return; }
   const f = e.target.closest("[data-rv-fav]"); if (f) Review.favBest(+f.dataset.rvFav);
