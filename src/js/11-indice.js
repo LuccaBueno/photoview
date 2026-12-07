@@ -66,6 +66,13 @@ const Idx = {
   async remove(dir, paths) {
     try { const db = await openDB(), t = db.transaction("idx", "readwrite"), st = t.objectStore("idx"); for (const p of paths) st.delete([dir, p]); await idbDone(t); } catch (e) {}
   },
+  /* apaga os rostos de todos os registros (Pessoas: "Apagar todos os dados de rostos") */
+  async dropFaces() {
+    for (const p of this.pending.values()) delete p.faces;
+    try { const db = await openDB(), t = db.transaction("idx", "readwrite");
+      t.objectStore("idx").openCursor().onsuccess = e => { const c = e.target.result; if (!c) return; if (c.value.fc) { const r = c.value; delete r.fc; c.update(r); } c.continue(); };
+      await idbDone(t); } catch (e) { console.warn("Rostos não apagados do índice", e); }
+  },
   async clearDir(dir) {
     try { const db = await openDB(), t = db.transaction("idx", "readwrite"), st = t.objectStore("idx");
       st.index("dir").openKeyCursor(IDBKeyRange.only(dir)).onsuccess = e => { const c = e.target.result; if (c) { st.delete(c.primaryKey); c.continue(); } };

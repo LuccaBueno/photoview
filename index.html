@@ -1351,6 +1351,18 @@ main{margin-left:var(--rail);padding:0 max(var(--pad),env(safe-area-inset-right,
 .show:not([hidden]) ~ .toasts{bottom:100px}
 body.selecting .toasts{bottom:calc(150px + var(--nav) + env(safe-area-inset-bottom,0px))}
 
+/* Pessoas */
+.pplintro{max-width:680px;display:grid;gap:14px;padding:28px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--s1);animation:fade .2s}
+.pplintro .ei{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.pplintro .ei svg.i{width:28px;height:28px}
+.pplintro h3{font-size:var(--t-xl)}
+.pplintro p{margin:0;color:var(--text-2);max-width:62ch}
+.pplpriv{list-style:none;margin:4px 0;padding:0;display:grid;gap:12px}
+.pplpriv li{display:flex;gap:12px;align-items:flex-start;color:var(--text-2)}
+.pplpriv li b{color:var(--text);font-weight:600}
+.pplpriv li svg.i{color:var(--accent);margin-top:2px}
+.pplintro .acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:4px}
+
 @media (max-width:1180px){
   .maplayout{grid-template-columns:minmax(0,1fr) 300px}
 }
@@ -1479,6 +1491,7 @@ body.selecting .toasts{bottom:calc(150px + var(--nav) + env(safe-area-inset-bott
   <button class="tab" role="tab" data-view="neste-dia" id="tab-neste-dia" type="button"><i data-ic="calendar-heart"></i><span class="long">Neste dia</span><span class="short">Neste dia</span></button>
   <button class="tab" role="tab" data-view="numeros" id="tab-numeros" type="button"><i data-ic="chart-column"></i><span class="long">Números</span><span class="short">Números</span></button>
   <button class="tab" role="tab" data-view="revisar" id="tab-revisar" type="button"><i data-ic="scan-search"></i><span class="long">Revisar</span><span class="short">Revisar</span></button>
+  <button class="tab" role="tab" data-view="pessoas" id="tab-pessoas" type="button"><i data-ic="users"></i><span class="long">Pessoas</span><span class="short">Pessoas</span><span class="n" id="n-pessoas"></span></button>
   <div class="foot">
     <button class="btn ghost mini" type="button" id="btnKeys2"><i data-ic="keyboard"></i>Atalhos do teclado <kbd>?</kbd></button>
     <p><i data-ic="shield-check"></i><span>Suas fotos não saem deste computador. Nada é enviado nem alterado.</span></p>
@@ -1691,6 +1704,14 @@ body.selecting .toasts{bottom:calc(150px + var(--nav) + env(safe-area-inset-bott
     <p class="lead">Sequências de fotos quase iguais e fotos borradas ou escuras, encontradas pelas miniaturas. <b>Nada é apagado</b>: aqui você só vê a lista e pode favoritar a melhor foto de cada sequência.</p>
     <div class="progress" id="rvProg" role="status" hidden><span id="rvProgText"></span><div class="bar"><i id="rvProgBar"></i></div></div>
     <div id="rvBody"></div>
+  </section>
+
+  <section class="view" id="view-pessoas" role="tabpanel" aria-labelledby="tab-pessoas" hidden>
+    <div class="phead">
+      <h2>Pessoas</h2>
+      <button class="btn ghost danger sp" type="button" id="pplWipe" hidden><i data-ic="trash-2"></i>Apagar todos os dados de rostos</button>
+    </div>
+    <div id="pplBody"></div>
   </section>
 </main>
 
@@ -2078,6 +2099,20 @@ const EN = {
   "Lista limpa (seus arquivos continuam no lugar). Voltando ao exemplo.": "List cleared (your files stay where they are). Back to the example.",
   "As bibliotecas da página não carregaram": "The page libraries didn't load", "Verifique a internet e recarregue a página.": "Check your internet connection and reload the page.",
   "Viagem": "Trip"
+  ,
+  /* Pessoas */
+  "Pessoas": "People", "Apagar todos os dados de rostos": "Delete all face data", "Apagar todos os dados de rostos?": "Delete all face data?", "Apagar tudo": "Delete everything",
+  "Apaga os rostos encontrados, as assinaturas, os nomes e os ajustes guardados neste navegador, e desliga a função Pessoas. Suas fotos não são tocadas.": "Deletes the faces found, their signatures, the names and the adjustments saved in this browser, and turns People off. Your photos are not touched.",
+  "Dados de rostos apagados. Suas fotos continuam no lugar.": "Face data deleted. Your photos stay where they are.",
+  "Pessoas ativada. Tudo acontece neste computador.": "People turned on. Everything happens on this computer.",
+  "Pessoas está ativada. O reconhecimento roda só neste computador e nada é enviado.": "People is on. Recognition runs only on this computer and nothing is uploaded.",
+  "Encontre as pessoas nas suas fotos": "Find the people in your photos",
+  "O PhotoView pode juntar as fotos de cada pessoa pelo rosto. Depois é só dar um nome para ver todas as fotos da Ana ou do João de uma vez.": "PhotoView can group each person's photos by their face. Then just add a name to see all of Ana's or João's photos at once.",
+  "Roda só neste computador.": "Runs only on this computer.", "O reconhecimento acontece dentro do navegador, sem servidor.": "Recognition happens inside the browser, with no server.",
+  "Nada é enviado.": "Nothing is uploaded.", "Nenhuma foto, rosto ou nome sai do seu computador.": "No photo, face or name leaves your computer.",
+  "Os dados ficam no navegador.": "The data stays in the browser.", "Você pode apagar tudo quando quiser, com um botão.": "You can delete it all whenever you want, with one button.",
+  "Na primeira vez, o navegador baixa os modelos de reconhecimento (cerca de 13 MB).": "The first time, the browser downloads the recognition models (about 13 MB).", "Depois, funciona sem internet.": "After that, it works offline.",
+  "Ativar Pessoas": "Turn on People"
 };
 
 /* ===== src/js/00-idioma.js ===== */
@@ -2803,6 +2838,13 @@ const Idx = {
   },
   async remove(dir, paths) {
     try { const db = await openDB(), t = db.transaction("idx", "readwrite"), st = t.objectStore("idx"); for (const p of paths) st.delete([dir, p]); await idbDone(t); } catch (e) {}
+  },
+  /* apaga os rostos de todos os registros (Pessoas: "Apagar todos os dados de rostos") */
+  async dropFaces() {
+    for (const p of this.pending.values()) delete p.faces;
+    try { const db = await openDB(), t = db.transaction("idx", "readwrite");
+      t.objectStore("idx").openCursor().onsuccess = e => { const c = e.target.result; if (!c) return; if (c.value.fc) { const r = c.value; delete r.fc; c.update(r); } c.continue(); };
+      await idbDone(t); } catch (e) { console.warn("Rostos não apagados do índice", e); }
   },
   async clearDir(dir) {
     try { const db = await openDB(), t = db.transaction("idx", "readwrite"), st = t.objectStore("idx");
@@ -4744,6 +4786,59 @@ const Retro = {
   }
 };
 
+/* ===== src/js/66-pessoas.js ===== */
+/* PhotoView · Pessoas: fotos agrupadas por rosto
+   Vem desligada. Quando a pessoa ativa, os rostos são encontrados no navegador (65-rostos.js) e os parecidos
+   viram uma pessoa. Nomes e correções ficam em pv-pessoas; rostos e assinaturas, no índice (IndexedDB).
+   Nada é enviado: só os modelos de reconhecimento são baixados, uma vez. */
+const PPL_KEY = "pv-pessoas";
+const People = {
+  P: null,
+  load() {
+    const v = LS.get(PPL_KEY, null) || {};
+    this.P = { on: v.on === true, paused: v.paused === true, thr: Number.isFinite(v.thr) ? v.thr : null, ppl: Array.isArray(v.ppl) ? v.ppl : [], no: v.no && typeof v.no === "object" ? v.no : {} };
+  },
+  save() { LS.set(PPL_KEY, this.P); },
+  get on() { return this.P.on; },
+  enable() {
+    this.P.on = true; this.P.paused = false; this.save();
+    this.render();
+    toast(T("Pessoas ativada. Tudo acontece neste computador."));
+  },
+  /* apaga rostos, assinaturas, nomes e ajustes (IndexedDB e localStorage) e desliga a função */
+  async wipe() {
+    if (!await ask("Apagar todos os dados de rostos?", { text: "Apaga os rostos encontrados, as assinaturas, os nomes e os ajustes guardados neste navegador, e desliga a função Pessoas. Suas fotos não são tocadas.", ok: "Apagar tudo", input: false })) return;
+    localStorage.removeItem(PPL_KEY); this.load();
+    for (const p of state.photos) { delete p.faces; p._h = null; }
+    await Idx.dropFaces();
+    try { if (window.caches) await caches.delete("photoview-modelos"); } catch (e) {}
+    this.render();
+    toast(T("Dados de rostos apagados. Suas fotos continuam no lugar."));
+  },
+  hasData() { return this.P.on || this.P.ppl.length > 0 || state.photos.some(p => p.faces); },
+  render() {
+    $("#pplWipe").hidden = !this.hasData();
+    if (state.view !== "pessoas") return;
+    const el = $("#pplBody");
+    if (!this.P.on) { el.innerHTML = this.introHTML(); return; }
+    el.innerHTML = `<div class="strip">${ic("shield-check")}<span>${T("Pessoas está ativada. O reconhecimento roda só neste computador e nada é enviado.")}</span></div>`;
+  },
+  introHTML() {
+    const li = (icon, b, t) => `<li>${ic(icon)}<span><b>${T(b)}</b> ${T(t)}</span></li>`;
+    return `<div class="pplintro"><span class="ei">${ic("scan-face")}</span>
+      <h3>${T("Encontre as pessoas nas suas fotos")}</h3>
+      <p>${T("O PhotoView pode juntar as fotos de cada pessoa pelo rosto. Depois é só dar um nome para ver todas as fotos da Ana ou do João de uma vez.")}</p>
+      <ul class="pplpriv">
+        ${li("shield-check", "Roda só neste computador.", "O reconhecimento acontece dentro do navegador, sem servidor.")}
+        ${li("cloud-off", "Nada é enviado.", "Nenhuma foto, rosto ou nome sai do seu computador.")}
+        ${li("hard-drive", "Os dados ficam no navegador.", "Você pode apagar tudo quando quiser, com um botão.")}
+        ${li("download", "Na primeira vez, o navegador baixa os modelos de reconhecimento (cerca de 13 MB).", "Depois, funciona sem internet.")}
+      </ul>
+      <div class="acts"><button class="btn primary lg" type="button" id="pplOn">${ic("scan-face")}${T("Ativar Pessoas")}</button></div></div>`;
+  }
+};
+People.load();
+
 /* ===== src/js/70-visualizador.js ===== */
 /* PhotoView · Visualizador de fotos */
 /* ---------- visualizador ---------- */
@@ -4930,7 +5025,7 @@ const Zoom = {
 /* ===== src/js/80-navegacao.js ===== */
 /* PhotoView · Navegação entre abas, avisos, atalhos e app instalável */
 /* ---------- navegação ---------- */
-const VIEWS = ["linha", "mapa", "viagem", "albuns", "neste-dia", "numeros", "revisar"];
+const VIEWS = ["linha", "mapa", "viagem", "albuns", "neste-dia", "numeros", "revisar", "pessoas"];
 function go(v, push = true) {
   if (!VIEWS.includes(v)) v = "linha";
   if (state.view === "viagem" && v !== "viagem") Trip.stop();
@@ -4952,6 +5047,7 @@ function go(v, push = true) {
   if (v === "albuns") renderAlbums();
   if (v === "numeros") requestAnimationFrame(balanceStats);
   if (v === "revisar") Review.show();
+  if (v === "pessoas") People.render();
 }
 function renderAll() {
   state.V = visible(); state.moments = computeMoments(state.V); state.trips = tripsIn(state.V);
@@ -4989,7 +5085,7 @@ function toast(msg, o = {}) {
 /* [tecla] vira <kbd>; o resto é texto */
 const kb = s => esc(s).replace(/\[([^\]]+)\]/g, "<kbd>$1</kbd>");
 const KEYS = [
-  ["Em qualquer aba", [["[?]", "Mostrar esta lista"], ["[/]", "Buscar nas fotos"], ["[1] a [7]", "Ir para uma aba"], ["[T]", "Trocar o tema"], ["[Esc]", "Fechar menus e janelas"]]],
+  ["Em qualquer aba", [["[?]", "Mostrar esta lista"], ["[/]", "Buscar nas fotos"], ["[1] a [8]", "Ir para uma aba"], ["[T]", "Trocar o tema"], ["[Esc]", "Fechar menus e janelas"]]],
   ["Linha do tempo", [["[+] ou [−]", "Miniaturas maiores ou menores"], ["[Ctrl] + rolar", "Miniaturas maiores ou menores"], ["[S]", "Selecionar fotos"], ["[P]", "Apresentação"]]],
   ["Foto aberta", [["[←] [→]", "Foto anterior ou próxima"], ["[F]", "Favoritar"], ["[L]", "Tocar o movimento (Live Photo)"], ["[+] [−] [0]", "Ampliar, reduzir, tamanho normal"], ["Rolar ou dois cliques", "Ampliar a foto"], ["[I]", "Mostrar ou esconder as informações"], ["[Esc]", "Fechar a foto"]]],
   ["Viagem no tempo e apresentação", [["[Espaço]", "Reproduzir ou pausar"], ["[←] [→]", "Anterior ou próxima"], ["[Esc]", "Sair da apresentação"]]]
@@ -5188,7 +5284,7 @@ document.addEventListener("keydown", e => {
   const k = e.key;
   if (k === "?") { e.preventDefault(); openKeys(); }
   else if (k === "/") { e.preventDefault(); $("#fQ").focus(); $("#fQ").select(); }
-  else if (/^[1-7]$/.test(k)) go(VIEWS[+k - 1]);
+  else if (/^[1-8]$/.test(k)) go(VIEWS[+k - 1]);
   else if (k === "t" || k === "T") Theme.cycle();
   else if (k === "+" || k === "=") zoomBy(1);
   else if (k === "-" || k === "_" || k === "−") zoomBy(-1);
@@ -5213,6 +5309,11 @@ $("#rtClose").onclick = () => Retro.close();
 $("#rtPng").onclick = () => Retro.png();
 $("#rtYear").onchange = e => { Retro.year = +e.target.value; Retro.render(); };
 $("#pRec").onclick = () => TripVideo.toggle();
+/* Pessoas */
+$("#pplWipe").onclick = () => People.wipe();
+$("#pplBody").addEventListener("click", e => {
+  if (e.target.closest("#pplOn")) People.enable();
+});
 $("#rvBody").addEventListener("click", e => {
   const m = e.target.closest("[data-rv-more]"); if (m) { Review.more[m.dataset.rvMore] = true; Review.render(); return; }
   const f = e.target.closest("[data-rv-fav]"); if (f) Review.favBest(+f.dataset.rvFav);

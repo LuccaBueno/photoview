@@ -54,12 +54,12 @@ test("fotos de exemplo também têm o que revisar e os filtros valem", async ({ 
 
 test.describe("celular", () => {
   test.use({ viewport: { width: 375, height: 800 }, isMobile: true, hasTouch: true });
-  test("os três números do resumo ficam na mesma linha e as 7 abas cabem na barra", async ({ page }) => {
+  test("os três números do resumo ficam na mesma linha e as 8 abas cabem na barra", async ({ page }) => {
     await abrir(page, { aba: "revisar" });
     await pronto(page);
     const topos = await page.locator(".rvk").evaluateAll(es => es.map(e => Math.round(e.getBoundingClientRect().top)));
     expect(new Set(topos).size).toBe(1);
     const abas = await page.locator(".rail .tab").evaluateAll(es => es.map(e => { const r = e.getBoundingClientRect(); return r.right <= innerWidth + 1 && r.width > 40; }));
-    expect(abas).toEqual(Array(7).fill(true));
+    expect(abas).toEqual(Array(8).fill(true));
   });
 });

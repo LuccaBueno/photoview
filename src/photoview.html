@@ -672,6 +672,18 @@ main{margin-left:var(--rail);padding:0 max(var(--pad),env(safe-area-inset-right,
 .show:not([hidden]) ~ .toasts{bottom:100px}
 body.selecting .toasts{bottom:calc(150px + var(--nav) + env(safe-area-inset-bottom,0px))}
 
+/* Pessoas */
+.pplintro{max-width:680px;display:grid;gap:14px;padding:28px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--s1);animation:fade .2s}
+.pplintro .ei{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.pplintro .ei svg.i{width:28px;height:28px}
+.pplintro h3{font-size:var(--t-xl)}
+.pplintro p{margin:0;color:var(--text-2);max-width:62ch}
+.pplpriv{list-style:none;margin:4px 0;padding:0;display:grid;gap:12px}
+.pplpriv li{display:flex;gap:12px;align-items:flex-start;color:var(--text-2)}
+.pplpriv li b{color:var(--text);font-weight:600}
+.pplpriv li svg.i{color:var(--accent);margin-top:2px}
+.pplintro .acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:4px}
+
 @media (max-width:1180px){
   .maplayout{grid-template-columns:minmax(0,1fr) 300px}
 }
@@ -800,6 +812,7 @@ body.selecting .toasts{bottom:calc(150px + var(--nav) + env(safe-area-inset-bott
   <button class="tab" role="tab" data-view="neste-dia" id="tab-neste-dia" type="button"><i data-ic="calendar-heart"></i><span class="long">Neste dia</span><span class="short">Neste dia</span></button>
   <button class="tab" role="tab" data-view="numeros" id="tab-numeros" type="button"><i data-ic="chart-column"></i><span class="long">Números</span><span class="short">Números</span></button>
   <button class="tab" role="tab" data-view="revisar" id="tab-revisar" type="button"><i data-ic="scan-search"></i><span class="long">Revisar</span><span class="short">Revisar</span></button>
+  <button class="tab" role="tab" data-view="pessoas" id="tab-pessoas" type="button"><i data-ic="users"></i><span class="long">Pessoas</span><span class="short">Pessoas</span><span class="n" id="n-pessoas"></span></button>
   <div class="foot">
     <button class="btn ghost mini" type="button" id="btnKeys2"><i data-ic="keyboard"></i>Atalhos do teclado <kbd>?</kbd></button>
     <p><i data-ic="shield-check"></i><span>Suas fotos não saem deste computador. Nada é enviado nem alterado.</span></p>
@@ -1012,6 +1025,14 @@ body.selecting .toasts{bottom:calc(150px + var(--nav) + env(safe-area-inset-bott
     <p class="lead">Sequências de fotos quase iguais e fotos borradas ou escuras, encontradas pelas miniaturas. <b>Nada é apagado</b>: aqui você só vê a lista e pode favoritar a melhor foto de cada sequência.</p>
     <div class="progress" id="rvProg" role="status" hidden><span id="rvProgText"></span><div class="bar"><i id="rvProgBar"></i></div></div>
     <div id="rvBody"></div>
+  </section>
+
+  <section class="view" id="view-pessoas" role="tabpanel" aria-labelledby="tab-pessoas" hidden>
+    <div class="phead">
+      <h2>Pessoas</h2>
+      <button class="btn ghost danger sp" type="button" id="pplWipe" hidden><i data-ic="trash-2"></i>Apagar todos os dados de rostos</button>
+    </div>
+    <div id="pplBody"></div>
   </section>
 </main>
 

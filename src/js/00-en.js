@@ -214,4 +214,18 @@ const EN = {
   "Lista limpa (seus arquivos continuam no lugar). Voltando ao exemplo.": "List cleared (your files stay where they are). Back to the example.",
   "As bibliotecas da página não carregaram": "The page libraries didn't load", "Verifique a internet e recarregue a página.": "Check your internet connection and reload the page.",
   "Viagem": "Trip"
+  ,
+  /* Pessoas */
+  "Pessoas": "People", "Apagar todos os dados de rostos": "Delete all face data", "Apagar todos os dados de rostos?": "Delete all face data?", "Apagar tudo": "Delete everything",
+  "Apaga os rostos encontrados, as assinaturas, os nomes e os ajustes guardados neste navegador, e desliga a função Pessoas. Suas fotos não são tocadas.": "Deletes the faces found, their signatures, the names and the adjustments saved in this browser, and turns People off. Your photos are not touched.",
+  "Dados de rostos apagados. Suas fotos continuam no lugar.": "Face data deleted. Your photos stay where they are.",
+  "Pessoas ativada. Tudo acontece neste computador.": "People turned on. Everything happens on this computer.",
+  "Pessoas está ativada. O reconhecimento roda só neste computador e nada é enviado.": "People is on. Recognition runs only on this computer and nothing is uploaded.",
+  "Encontre as pessoas nas suas fotos": "Find the people in your photos",
+  "O PhotoView pode juntar as fotos de cada pessoa pelo rosto. Depois é só dar um nome para ver todas as fotos da Ana ou do João de uma vez.": "PhotoView can group each person's photos by their face. Then just add a name to see all of Ana's or João's photos at once.",
+  "Roda só neste computador.": "Runs only on this computer.", "O reconhecimento acontece dentro do navegador, sem servidor.": "Recognition happens inside the browser, with no server.",
+  "Nada é enviado.": "Nothing is uploaded.", "Nenhuma foto, rosto ou nome sai do seu computador.": "No photo, face or name leaves your computer.",
+  "Os dados ficam no navegador.": "The data stays in the browser.", "Você pode apagar tudo quando quiser, com um botão.": "You can delete it all whenever you want, with one button.",
+  "Na primeira vez, o navegador baixa os modelos de reconhecimento (cerca de 13 MB).": "The first time, the browser downloads the recognition models (about 13 MB).", "Depois, funciona sem internet.": "After that, it works offline.",
+  "Ativar Pessoas": "Turn on People"
 };

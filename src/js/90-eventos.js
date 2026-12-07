@@ -150,7 +150,7 @@ document.addEventListener("keydown", e => {
   const k = e.key;
   if (k === "?") { e.preventDefault(); openKeys(); }
   else if (k === "/") { e.preventDefault(); $("#fQ").focus(); $("#fQ").select(); }
-  else if (/^[1-7]$/.test(k)) go(VIEWS[+k - 1]);
+  else if (/^[1-8]$/.test(k)) go(VIEWS[+k - 1]);
   else if (k === "t" || k === "T") Theme.cycle();
   else if (k === "+" || k === "=") zoomBy(1);
   else if (k === "-" || k === "_" || k === "−") zoomBy(-1);
@@ -175,6 +175,11 @@ $("#rtClose").onclick = () => Retro.close();
 $("#rtPng").onclick = () => Retro.png();
 $("#rtYear").onchange = e => { Retro.year = +e.target.value; Retro.render(); };
 $("#pRec").onclick = () => TripVideo.toggle();
+/* Pessoas */
+$("#pplWipe").onclick = () => People.wipe();
+$("#pplBody").addEventListener("click", e => {
+  if (e.target.closest("#pplOn")) People.enable();
+});
 $("#rvBody").addEventListener("click", e => {
   const m = e.target.closest("[data-rv-more]"); if (m) { Review.more[m.dataset.rvMore] = true; Review.render(); return; }
   const f = e.target.closest("[data-rv-fav]"); if (f) Review.favBest(+f.dataset.rvFav);
