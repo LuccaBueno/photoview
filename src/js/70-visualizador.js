@@ -64,7 +64,8 @@ const LB = {
   pplRow(p) {
     if (!People.on || !p.faces || !p.faces.l.length) return null;
     const pk = adjKey(p);
-    return ["Pessoas", `<div class="lbppl">${p.faces.l.map((f, i) => {
+    /* da esquerda para a direita, como na foto */
+    return ["Pessoas", `<div class="lbppl">${p.faces.l.map((f, i) => [f, i]).sort((a, b) => a[0].x - b[0].x).map(([f, i]) => {
       const x = People.of.get(pk + "#" + i); if (!x) return "";
       const lb = x.name || T("pessoa sem nome");
       return `<div class="lbface" data-face="${i}"><span class="pface">${avatarHTML({ f })}</span>
