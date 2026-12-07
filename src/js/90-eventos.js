@@ -129,6 +129,7 @@ document.addEventListener("keydown", e => {
   if (Menu.key(e)) return;
   if (!$("#show").hidden) { if (e.key === "Escape") Show.exit(); else if (e.key === "ArrowLeft") Show.go(-1); else if (e.key === "ArrowRight") Show.go(1); else if (e.key === " ") { e.preventDefault(); Show.toggle(); } Show.ui(false); return; }
   if (!$("#albMenu").hidden && e.key === "Escape") { AlbMenu.close(); return; }
+  if (!$("#pplMenu").hidden && e.key === "Escape") { PplMenu.close(); return; }
   if (!$("#retro").hidden && $("#lb").hidden) { if (e.key === "Escape") Retro.close(); return; }
   if (!$("#lb").hidden) { if (e.key === "Escape") LB.close(); else if (e.key === "ArrowLeft") LB.step(-1); else if (e.key === "ArrowRight") LB.step(1); else if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey) LB.toggleFav(); else if ((e.key === "l" || e.key === "L") && !e.ctrlKey && !e.metaKey) LB.playLive();
     else if ((e.key === "i" || e.key === "I") && !e.ctrlKey && !e.metaKey) LB.panel();
@@ -179,6 +180,8 @@ $("#pRec").onclick = () => TripVideo.toggle();
 $("#pplWipe").onclick = () => People.wipe();
 $("#pplBody").addEventListener("click", e => {
   if (e.target.closest("#pplOn")) People.enable();
+  const op = e.target.closest("[data-ppl-open]"); if (op) { People.open(op.dataset.pplOpen); return; }
+  const mn = e.target.closest("[data-ppl-menu]"); if (mn) { const x = People.get(mn.dataset.pplMenu); if (x) { e.stopPropagation(); if (!$("#pplMenu").hidden && PplMenu.x === x) PplMenu.close(); else PplMenu.open(mn, x); } return; }
   const pz = e.target.closest("#pplPause"); if (pz) { if (pz.dataset.act === "resume") Faces.resume(); else Faces.pause(); }
 });
 let thrT;
@@ -198,6 +201,8 @@ $("#albList").addEventListener("click", async e => {
 });
 $("#selFav").onclick = () => { const ps = [...state.sel].map(id => state.byId.get(id)).filter(Boolean); if (!ps.length) return; const on = !ps.every(p => Lib.isFav(p)); Lib.setFav(ps, on); updSel(); toast(on ? (ps.length > 1 ? tx`${plural(ps.length, "foto marcada", "fotos marcadas")} como favoritas.` : tx`${plural(ps.length, "foto marcada", "fotos marcadas")} como favorita.`) : T("Tiradas dos favoritos.")); };
 $("#selAlb").onclick = e => AlbMenu.open(e.currentTarget, [...state.sel].map(id => state.byId.get(id)).filter(Boolean));
+$("#pplMenu").addEventListener("click", e => { const b = e.target.closest("[data-ppl-act]"); if (b) PplMenu.act(b.dataset.pplAct); });
+document.addEventListener("click", e => { const m = $("#pplMenu"); if (!m.hidden && !m.contains(e.target) && !e.target.closest("[data-ppl-menu]")) PplMenu.close(); });
 document.addEventListener("click", e => { const m = $("#albMenu"); if (!m.hidden && !m.contains(e.target) && !e.target.closest("#lbAlb,#selAlb")) AlbMenu.close(); });
 $("#shPrev").onclick = () => Show.go(-1);
 $("#shNext").onclick = () => Show.go(1);

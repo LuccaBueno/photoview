@@ -48,10 +48,13 @@ function visible() {
   const toks = norm(f.q.trim()).split(/\s+/).filter(t => t && !["de", "do", "da", "em"].includes(t)), places = f.places.length ? new Set(f.places) : null;
   const trip = f.trip ? state.allTrips.find(t => t.key === f.trip) : null, per = f.per.length ? new Set(f.per) : null, wd = f.wd.length ? new Set(f.wd.map(Number)) : null;
   const sz = f.size && SIZES[f.size], alb = f.album && Lib.get(f.album), albK = alb ? new Set(alb.keys) : null;
+  /* pessoas: a foto precisa ter todas as escolhidas ("fotos com Ana e João") */
+  const ppl = f.people.length ? f.people.map(id => People.get(id)) : null;
   return state.photos.filter(p => {
     if (f.fav && !Lib.fav.has(adjKey(p))) return false;
     if (albK && !albK.has(adjKey(p))) return false;
     if (hiddenItem(p)) return false;
+    if (ppl && !(p.ppl && ppl.every(x => x && p.ppl.includes(x)))) return false;
     if (f.type === "foto" && p.video) return false;
     if (f.type === "video" && !p.video) return false;
     if (places && !places.has(placeKey(p))) return false;
@@ -98,6 +101,7 @@ function activeFilters() {
   if (f.noExif) add(T("Data sem EXIF"), () => { f.noExif = false; });
   if (f.dups) add(T("Com cópias"), () => { f.dups = false; });
   if (f.fav) add(T("★ Só favoritos"), () => { f.fav = false; });
+  for (const id of f.people) { const x = People.get(id); add(tx`Pessoa: ${x ? People.label(x) : "?"}`, () => { f.people = f.people.filter(y => y !== id); }); }
   if (f.album) { const a = Lib.get(f.album); add(tx`Álbum: ${a ? a.name : "?"}`, () => { f.album = ""; }); }
   return out;
 }

@@ -7,7 +7,7 @@ const state = {
   group: LS.get("pv-grupo", "dia"), size: LS.get("pv-tamanho", 3), order: LS.get("pv-ordem", "desc")
 };
 
-const FILTER_DEF = () => ({ q: "", type: "", places: [], cam: "", trip: "", from: "", to: "", per: [], wd: [], orient: "", size: "", noGps: false, est: false, noExif: false, dups: false, area: null, fav: false, album: "" });
+const FILTER_DEF = () => ({ q: "", type: "", places: [], cam: "", trip: "", from: "", to: "", per: [], wd: [], orient: "", size: "", noGps: false, est: false, noExif: false, dups: false, area: null, fav: false, album: "", people: [] });
 state.filter = FILTER_DEF();
 
 /* ---------- formatos ---------- */

@@ -142,3 +142,74 @@ test("Precisão: mais separado divide, mais junto volta a juntar; fica salva", a
   await page.waitForFunction(() => People.list.length === 4);
   expect((await grupos(page)).slice(0, 3).sort()).toEqual([ANA, JOAO, BIA]);
 });
+
+/* id da pessoa cujo grupo tem todas estas fotos */
+const idDe = (page, ...fotos) => page.evaluate(fs => { const x = People.list.find(x => fs.every(f => x.photos.some(p => p.name.includes(f)))); return x && x.id; }, fotos);
+const fotosDe = (page, nome) => page.evaluate(n => { const x = People.list.find(x => x.name === n); return x ? x.photos.map(p => p.name.slice(4, 17)).join(" ") : null; }, nome);
+async function menu(page, id, acao) { await page.click(`[data-ppl-menu="${id}"]`); await page.click(`#pplMenu [data-ppl-act="${acao}"]`); }
+async function darNome(page, id, nome) { await menu(page, id, "name"); await page.fill("#dlgIn", nome); await page.click("#dlgOk"); }
+
+test("dar nome e abrir a pessoa na linha do tempo", async ({ page }) => {
+  const { erros } = await analisar(page);
+  await darNome(page, await idDe(page, "20250801_110000"), "Ana");
+  await expect(toast(page)).toContainText("Nome salvo: Ana.");
+  await expect(page.locator("#pplMain .pcard").first()).toContainText("Ana");
+  const salvo = await page.evaluate(() => JSON.parse(localStorage.getItem("pv-pessoas")).ppl);
+  expect(salvo.map(m => [m.name, m.keys.length])).toEqual([["Ana", 3]]);
+  await page.click("#pplMain .pcard >> nth=0 >> .pface");
+  await expect(page.locator("#view-linha")).toBeVisible();
+  await expect(page.locator("#fChips")).toContainText("Pessoa: Ana");
+  expect(await page.evaluate(() => state.V.map(p => p.name.slice(4, 17)).join(" "))).toBe(ANA);
+  semErros(erros);
+});
+
+test("nome repetido junta as duas; Juntar com… une duas pessoas", async ({ page }) => {
+  const { erros } = await analisar(page);
+  const joao = await idDe(page, "20250801_100000", "20250802_120000");
+  await darNome(page, await idDe(page, "20250801_110000"), "Ana");
+  await darNome(page, await idDe(page, "20250802_100000", "20250802_120000"), "ana");
+  await expect(page.locator("#dlgT")).toHaveText("Já existe “Ana”. Juntar as duas?");
+  await page.click("#dlgOk");
+  await expect(toast(page)).toContainText("Juntado: agora é Ana.");
+  expect(await fotosDe(page, "Ana")).toBe("20250801_1000 20250801_1100 20250802_1000 20250802_1200 20250803_1000");
+  // Duda (Outras pessoas) junto com João
+  await darNome(page, joao, "João");
+  await menu(page, await idDe(page, "20250803_150000"), "merge");
+  await expect(page.locator("#pplDlgT")).toHaveText("Juntar esta pessoa com…");
+  await page.click("#pplDlgList .pick:has-text('João')");
+  expect(await fotosDe(page, "João")).toBe("20250801_1000 20250802_1200 20250803_1000 20250803_1500");
+  await expect(page.locator("#pplOthers")).toHaveCount(0);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("pv-pessoas")).ppl.map(m => m.name).sort())).toEqual(["Ana", "João"]);
+  semErros(erros);
+});
+
+test("Não é esta pessoa, Esconder e capa; correções valem mais que a Precisão", async ({ page }) => {
+  const { erros } = await analisar(page);
+  await darNome(page, await idDe(page, "20250801_110000"), "Ana");
+  await menu(page, await idDe(page, "20250801_110000"), "not");
+  await page.click('#pplDlgList .pick[value*="20250801_110000"]');
+  await expect(toast(page)).toContainText("Foto tirada de Ana");
+  expect(await fotosDe(page, "Ana")).toBe("20250801_1000 20250802_1000");
+  // a foto tirada vira uma pessoa à parte, em Outras pessoas
+  await expect(page.locator("#pplOthers .pcard")).toHaveCount(2);
+  // mais junto não devolve a foto tirada nem desfaz o nome
+  await definirPrecisao(page, "0.7");
+  await page.waitForFunction(() => People.thr() === 0.7);
+  expect(await fotosDe(page, "Ana")).toBe("20250801_1000 20250802_1000");
+  // esconder
+  const joao = await idDe(page, "20250801_100000", "20250802_120000");
+  await menu(page, joao, "hide");
+  await expect(page.locator("#pplHidden summary")).toHaveText("Pessoas escondidas (1)");
+  await expect(page.locator("#pplMain .pcard")).toHaveCount(2);
+  // capa da Bia
+  const bia = await idDe(page, "20250802_100000", "20250802_120000");
+  const antes = await page.locator(`[data-pid="${bia}"] img.av`).getAttribute("src");
+  await menu(page, bia, "cover");
+  await page.click("#pplDlgList .pick:not(.on) >> nth=0");
+  await expect(toast(page)).toContainText("Capa trocada.");
+  const nova = await page.evaluate(() => JSON.parse(localStorage.getItem("pv-pessoas")).ppl.find(m => m.cover).cover);
+  expect(nova).toMatch(/IMG_2025080\d_\d+\.jpg\|\d+#\d/);
+  const pidBia = await page.evaluate(k => People.of.get(k).id, nova);
+  expect(await page.locator(`[data-pid="${pidBia}"] img.av`).getAttribute("src")).not.toBe(antes);
+  semErros(erros);
+});

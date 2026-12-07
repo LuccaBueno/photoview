@@ -707,6 +707,19 @@ button.pface:hover .av{filter:brightness(1.1)}
 .pplsec h3{font-size:var(--t-lg)}
 details.pplsec summary{cursor:pointer;font-weight:600;width:max-content}
 .pplfoot{display:flex;gap:8px;align-items:center;margin-top:28px}
+.pmore{position:absolute;top:0;right:4px;width:32px;height:32px;border-radius:50%;background:var(--pop);box-shadow:var(--sh-1);opacity:0;transition:opacity .15s}
+.pcard:hover .pmore,.pmore:focus-visible,.pmore[aria-expanded="true"]{opacity:1}
+@media (hover:none){.pmore{opacity:1}}
+.pplmenu{width:min(260px,calc(100vw - 20px))}
+.pplmenu .mi{white-space:normal}
+.ppldlg{width:min(640px,calc(100vw - 32px))}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:12px 10px;max-height:min(56vh,520px);overflow:auto;padding:4px;margin:10px 0 4px}
+.pick{display:grid;justify-items:center;gap:4px;border:0;background:none;padding:6px 4px;border-radius:var(--r-md);color:inherit;text-align:center;min-width:0;font-size:var(--t-sm)}
+.pick:hover{background:var(--hover)}
+.pick .pface{width:72px}
+.pick b{font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick span{color:var(--text-2);font-size:var(--t-xs)}
+.pick.on .av{box-shadow:0 0 0 3px var(--accent)}
 .pplfoot svg.i{width:15px;height:15px;color:var(--text-3)}
 
 @media (max-width:1180px){
@@ -1139,6 +1152,9 @@ details.pplsec summary{cursor:pointer;font-weight:600;width:max-content}
   <div class="rtpage" id="rtPage"></div>
 </div>
 <div class="popmenu" id="albMenu" hidden role="menu"></div>
+<div class="popmenu pplmenu" id="pplMenu" hidden role="menu" aria-label="Opções da pessoa"></div>
+<dialog class="dlg ppldlg" id="pplDlg"><form method="dialog"><h3 id="pplDlgT"></h3><p class="muted" id="pplDlgP"></p><div class="picks" id="pplDlgList"></div>
+  <div class="dlgb"><button class="btn ghost" value="no" type="submit">Cancelar</button></div></form></dialog>
 <dialog class="dlg" id="dlg"><form method="dialog"><h3 id="dlgT"></h3><p class="muted" id="dlgP"></p><input type="text" id="dlgIn" maxlength="80" autocomplete="off">
   <div class="dlgb"><button class="btn ghost" value="no" type="submit">Cancelar</button><button class="btn primary" value="ok" type="submit" id="dlgOk">OK</button></div></form></dialog>
 <dialog class="dlg keys" id="keysDlg" aria-labelledby="keysT"><form method="dialog"><h3 id="keysT">Atalhos do teclado</h3><div class="kg" id="keysList"></div>

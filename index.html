@@ -1386,6 +1386,19 @@ button.pface:hover .av{filter:brightness(1.1)}
 .pplsec h3{font-size:var(--t-lg)}
 details.pplsec summary{cursor:pointer;font-weight:600;width:max-content}
 .pplfoot{display:flex;gap:8px;align-items:center;margin-top:28px}
+.pmore{position:absolute;top:0;right:4px;width:32px;height:32px;border-radius:50%;background:var(--pop);box-shadow:var(--sh-1);opacity:0;transition:opacity .15s}
+.pcard:hover .pmore,.pmore:focus-visible,.pmore[aria-expanded="true"]{opacity:1}
+@media (hover:none){.pmore{opacity:1}}
+.pplmenu{width:min(260px,calc(100vw - 20px))}
+.pplmenu .mi{white-space:normal}
+.ppldlg{width:min(640px,calc(100vw - 32px))}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:12px 10px;max-height:min(56vh,520px);overflow:auto;padding:4px;margin:10px 0 4px}
+.pick{display:grid;justify-items:center;gap:4px;border:0;background:none;padding:6px 4px;border-radius:var(--r-md);color:inherit;text-align:center;min-width:0;font-size:var(--t-sm)}
+.pick:hover{background:var(--hover)}
+.pick .pface{width:72px}
+.pick b{font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick span{color:var(--text-2);font-size:var(--t-xs)}
+.pick.on .av{box-shadow:0 0 0 3px var(--accent)}
 .pplfoot svg.i{width:15px;height:15px;color:var(--text-3)}
 
 @media (max-width:1180px){
@@ -1818,6 +1831,9 @@ details.pplsec summary{cursor:pointer;font-weight:600;width:max-content}
   <div class="rtpage" id="rtPage"></div>
 </div>
 <div class="popmenu" id="albMenu" hidden role="menu"></div>
+<div class="popmenu pplmenu" id="pplMenu" hidden role="menu" aria-label="Opções da pessoa"></div>
+<dialog class="dlg ppldlg" id="pplDlg"><form method="dialog"><h3 id="pplDlgT"></h3><p class="muted" id="pplDlgP"></p><div class="picks" id="pplDlgList"></div>
+  <div class="dlgb"><button class="btn ghost" value="no" type="submit">Cancelar</button></div></form></dialog>
 <dialog class="dlg" id="dlg"><form method="dialog"><h3 id="dlgT"></h3><p class="muted" id="dlgP"></p><input type="text" id="dlgIn" maxlength="80" autocomplete="off">
   <div class="dlgb"><button class="btn ghost" value="no" type="submit">Cancelar</button><button class="btn primary" value="ok" type="submit" id="dlgOk">OK</button></div></form></dialog>
 <dialog class="dlg keys" id="keysDlg" aria-labelledby="keysT"><form method="dialog"><h3 id="keysT">Atalhos do teclado</h3><div class="kg" id="keysList"></div>
@@ -2148,7 +2164,17 @@ const EN = {
   "Procurando rostos nas suas fotos…": "Looking for faces in your photos…", "Outras pessoas": "Other people",
   "Rostos que aparecem em poucas fotos. Dê um nome para trazer alguém para cima.": "Faces that appear in only a few photos. Add a name to move someone up.",
   "Pessoas escondidas ({})": "Hidden people ({})", "Nenhum rosto encontrado": "No faces found",
-  "As pessoas aparecem aqui quando houver rostos nítidos nas fotos abertas.": "People show up here when the open photos have sharp faces."
+  "As pessoas aparecem aqui quando houver rostos nítidos nas fotos abertas.": "People show up here when the open photos have sharp faces.",
+  "Pessoa: {}": "Person: {}", "pessoa sem nome": "unnamed person", "Dar nome, juntar, capa e mais": "Name, merge, cover and more", "Opções da pessoa": "Person options",
+  "Ver as fotos de {}": "See the photos of {}", "Opções: {}": "Options: {}", "Mudar o nome": "Change the name", "Dar nome": "Add a name",
+  "O nome fica salvo só neste navegador.": "The name is saved only in this browser.", "Nome salvo: {}.": "Name saved: {}.", "Nome tirado.": "Name removed.",
+  "Já existe “{}”. Juntar as duas?": "“{}” already exists. Merge the two?", "As fotos das duas passam a ser de uma pessoa só.": "The photos of both become one person's.", "Juntar": "Merge",
+  "Juntado: agora é {}.": "Merged: now it's {}.", "Não há outra pessoa para juntar.": "There's no other person to merge with.", "esta pessoa": "this person",
+  "Juntar {} com…": "Merge {} with…", "Juntar com…": "Merge with…", "Escolha quem é a mesma pessoa. As fotos das duas passam a ficar juntas.": "Choose who is the same person. The photos of both will be together.",
+  "Não é esta pessoa…": "Not this person…", "Qual rosto não é de {}?": "Which face isn't {}?", "Toque no rosto que não deveria estar aqui. Ele sai do grupo e não volta.": "Tap the face that shouldn't be here. It leaves the group and won't come back.",
+  "Foto tirada de {}. A foto continua no lugar.": "Photo removed from {}. The photo stays where it is.",
+  "Esconder": "Hide", "Mostrar de novo": "Show again", "{} ficou escondida. Ela continua em “Pessoas escondidas”.": "{} is now hidden. It stays under “Hidden people”.", "{} voltou a aparecer.": "{} is showing again.",
+  "Escolher a foto de capa": "Choose the cover photo", "Toque no rosto que vai aparecer no círculo.": "Tap the face that will show in the circle.", "Capa trocada.": "Cover changed."
 };
 
 /* ===== src/js/00-idioma.js ===== */
@@ -2241,7 +2267,7 @@ const state = {
   group: LS.get("pv-grupo", "dia"), size: LS.get("pv-tamanho", 3), order: LS.get("pv-ordem", "desc")
 };
 
-const FILTER_DEF = () => ({ q: "", type: "", places: [], cam: "", trip: "", from: "", to: "", per: [], wd: [], orient: "", size: "", noGps: false, est: false, noExif: false, dups: false, area: null, fav: false, album: "" });
+const FILTER_DEF = () => ({ q: "", type: "", places: [], cam: "", trip: "", from: "", to: "", per: [], wd: [], orient: "", size: "", noGps: false, est: false, noExif: false, dups: false, area: null, fav: false, album: "", people: [] });
 state.filter = FILTER_DEF();
 
 /* ---------- formatos ---------- */
@@ -3220,10 +3246,13 @@ function visible() {
   const toks = norm(f.q.trim()).split(/\s+/).filter(t => t && !["de", "do", "da", "em"].includes(t)), places = f.places.length ? new Set(f.places) : null;
   const trip = f.trip ? state.allTrips.find(t => t.key === f.trip) : null, per = f.per.length ? new Set(f.per) : null, wd = f.wd.length ? new Set(f.wd.map(Number)) : null;
   const sz = f.size && SIZES[f.size], alb = f.album && Lib.get(f.album), albK = alb ? new Set(alb.keys) : null;
+  /* pessoas: a foto precisa ter todas as escolhidas ("fotos com Ana e João") */
+  const ppl = f.people.length ? f.people.map(id => People.get(id)) : null;
   return state.photos.filter(p => {
     if (f.fav && !Lib.fav.has(adjKey(p))) return false;
     if (albK && !albK.has(adjKey(p))) return false;
     if (hiddenItem(p)) return false;
+    if (ppl && !(p.ppl && ppl.every(x => x && p.ppl.includes(x)))) return false;
     if (f.type === "foto" && p.video) return false;
     if (f.type === "video" && !p.video) return false;
     if (places && !places.has(placeKey(p))) return false;
@@ -3270,6 +3299,7 @@ function activeFilters() {
   if (f.noExif) add(T("Data sem EXIF"), () => { f.noExif = false; });
   if (f.dups) add(T("Com cópias"), () => { f.dups = false; });
   if (f.fav) add(T("★ Só favoritos"), () => { f.fav = false; });
+  for (const id of f.people) { const x = People.get(id); add(tx`Pessoa: ${x ? People.label(x) : "?"}`, () => { f.people = f.people.filter(y => y !== id); }); }
   if (f.album) { const a = Lib.get(f.album); add(tx`Álbum: ${a ? a.name : "?"}`, () => { f.album = ""; }); }
   return out;
 }
@@ -4982,7 +5012,7 @@ const People = {
     for (const p of state.photos) { delete p.faces; p._h = null; }
     await Idx.dropFaces();
     try { if (window.caches) await caches.delete("photoview-modelos"); } catch (e) {}
-    this.compute(); this.render();
+    this.compute(); renderAll(); this.render();
     toast(T("Dados de rostos apagados. Suas fotos continuam no lugar."));
   },
   /* depois de abrir fotos (renderAll): continua a análise sozinha, se estiver ligada e não pausada */
@@ -5000,7 +5030,7 @@ const People = {
   compute() {
     this.list = []; this.of.clear(); this.byId.clear();
     for (const p of state.photos) { p.ppl = null; p._h = null; }
-    if (!this.P.on) return;
+    if (!this.P.on) { state.filter.people = []; return; }
     const thr = this.thr(), no = this.P.no, faces = [], byKey = new Map();
     for (const p of state.photos) {
       if (hiddenItem(p) || !p.faces) continue;
@@ -5034,13 +5064,19 @@ const People = {
       for (const x of c.faces) { this.of.set(x.k, pr); if (!x.p.ppl) x.p.ppl = []; if (!x.p.ppl.includes(pr)) x.p.ppl.push(pr); }
     }
     this.list.sort((a, b) => (!!b.name - !!a.name) || b.n - a.n || a.photos[0].date - b.photos[0].date);
+    state.filter.people = state.filter.people.filter(id => this.get(id));
   },
   /* pessoa pelo id; o id de um grupo automático ("a:" + rosto) continua valendo se o grupo mudar */
   get(id) { return this.byId.get(id) || (id && id.startsWith("a:") ? this.of.get(id.slice(2)) : null) || null; },
   label(x) { return x.name || T("Sem nome"); },
   setThr(v) { this.P.thr = Math.round(v * 100) / 100; this.save(); this.changed(); },
   /* rostos novos ou correções: refaz o agrupamento e a tela */
-  changed() { this.compute(); if (state.view === "pessoas" && $("#pplGrid")) { this.renderGrid(); this.count(); } else this.render(); },
+  changed() {
+    const had = state.filter.people.length;
+    this.compute();
+    if (had || state.filter.q.trim()) renderAll();
+    if (state.view === "pessoas" && $("#pplGrid")) { this.renderGrid(); this.count(); } else this.render();
+  },
   count() {
     const n = this.list.filter(x => !x.hidden && (x.name || x.n >= this.MIN)).length;
     $("#n-pessoas").textContent = this.P.on && n ? fNum.format(n) : "";
@@ -5061,7 +5097,9 @@ const People = {
       <p class="note" id="pplThrHelp">${T("Se a mesma pessoa aparece em vários grupos, puxe para “mais junto”. Se pessoas diferentes ficaram juntas, puxe para “mais separado”. Nomes e correções feitas por você não mudam.")}</p></div>`;
   },
   card(x) {
-    return `<article class="pcard" data-pid="${esc(x.id)}"><span class="pface">${avatarHTML(x.cover)}</span>
+    const lb = esc(x.name || T("pessoa sem nome"));
+    return `<article class="pcard" data-pid="${esc(x.id)}"><button class="pface" type="button" data-ppl-open="${esc(x.id)}" aria-label="${esc(tx`Ver as fotos de ${x.name || T("pessoa sem nome")}`)}">${avatarHTML(x.cover)}</button>
+      <button class="btn mini icon pmore" type="button" data-ppl-menu="${esc(x.id)}" aria-haspopup="menu" aria-label="${esc(tx`Opções: ${x.name || T("pessoa sem nome")}`)}" title="${T("Dar nome, juntar, capa e mais")}">${ic("ellipsis")}</button>
       <div class="pmeta"><b>${x.name ? esc(x.name) : `<span class="muted">${T("Sem nome")}</span>`}</b><span>${plural(x.n, "foto", "fotos")}</span></div></article>`;
   },
   renderGrid() {
@@ -5073,6 +5111,82 @@ const People = {
       ${main.length ? `<div class="pgrid" id="pplMain">${main.map(x => this.card(x)).join("")}</div>` : ""}
       ${others.length ? `<section class="pplsec" id="pplOthers"><h3>${T("Outras pessoas")}</h3><p class="note">${T("Rostos que aparecem em poucas fotos. Dê um nome para trazer alguém para cima.")}</p><div class="pgrid sm">${others.map(x => this.card(x)).join("")}</div></section>` : ""}
       ${hid.length ? `<details class="pplsec" id="pplHidden"><summary>${tx`Pessoas escondidas (${hid.length})`}</summary><div class="pgrid sm">${hid.map(x => this.card(x)).join("")}</div></details>` : ""}`;
+  },
+  /* ---------- correções manuais (têm prioridade sobre o agrupamento automático) ---------- */
+  /* um grupo automático vira uma pessoa salva em pv-pessoas, com os rostos que tem agora */
+  man(x) {
+    if (x.man) return x.man;
+    const m = { id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: "", hidden: false, cover: null, keys: x.faces.map(f => f.k) };
+    this.P.ppl.push(m); x.man = m; return m;
+  },
+  /* ver as fotos da pessoa na linha do tempo */
+  open(id) {
+    const x = this.get(id); if (!x) return;
+    state.filter.people = [x.man ? x.man.id : x.id]; applyFilters(); go("linha");
+  },
+  async rename(x) {
+    const n = await ask(x.name ? "Mudar o nome" : "Dar nome", { text: "O nome fica salvo só neste navegador.", value: x.name, ok: "Salvar" });
+    if (n == null) return;
+    const name = n.trim().slice(0, 60);
+    const same = name && this.list.find(y => y !== x && y.name && norm(y.name) === norm(name));
+    if (same) {
+      if (await ask(tx`Já existe “${same.name}”. Juntar as duas?`, { text: "As fotos das duas passam a ser de uma pessoa só.", ok: "Juntar", input: false })) this.merge(x, same);
+      return;
+    }
+    const m = this.man(x); m.name = name; this.save(); this.changed();
+    toast(name ? tx`Nome salvo: ${name}.` : T("Nome tirado."));
+  },
+  /* a entra em b: os rostos, o nome (se b não tiver) e as correções de a passam para b */
+  merge(a, b) {
+    if (!a || !b || a === b) return;
+    const ma = this.man(a), mb = this.man(b), keys = new Set(mb.keys);
+    for (const k of ma.keys) keys.add(k);
+    for (const f of a.faces) keys.add(f.k);
+    mb.keys = [...keys]; if (!mb.name) mb.name = ma.name; if (!mb.cover) mb.cover = ma.cover; mb.hidden = mb.hidden && ma.hidden;
+    for (const k in this.P.no) this.P.no[k] = [...new Set(this.P.no[k].map(id => id === ma.id ? mb.id : id))];
+    this.P.ppl = this.P.ppl.filter(m => m !== ma);
+    const f = state.filter.people; if (f.length) state.filter.people = [...new Set(f.map(id => id === a.id || id === ma.id ? mb.id : id))];
+    this.save(); this.changed();
+    toast(tx`Juntado: agora é ${this.label(this.get(mb.id) || b)}.`);
+  },
+  async mergeAsk(x) {
+    const others = this.list.filter(y => y !== x);
+    if (!others.length) { toast(T("Não há outra pessoa para juntar.")); return; }
+    const id = await this.pick(tx`Juntar ${x.name || T("esta pessoa")} com…`, "Escolha quem é a mesma pessoa. As fotos das duas passam a ficar juntas.",
+      others.map(y => ({ v: y.id, face: y.cover, t: this.label(y), s: plural(y.n, "foto", "fotos") })));
+    if (id) this.merge(x, this.get(id));
+  },
+  /* tira uma foto do grupo: os rostos dela nunca mais entram nesta pessoa */
+  notThis(x, p) {
+    const m = this.man(x), ks = x.faces.filter(f => f.p === p).map(f => f.k);
+    if (!ks.length) return;
+    m.keys = m.keys.filter(k => !ks.includes(k));
+    for (const k of ks) { const a = this.P.no[k] || (this.P.no[k] = []); if (!a.includes(m.id)) a.push(m.id); }
+    if (m.cover && ks.includes(m.cover)) m.cover = null;
+    this.save(); this.changed();
+    toast(tx`Foto tirada de ${this.label(x)}. A foto continua no lugar.`);
+  },
+  async notThisAsk(x) {
+    const id = await this.pick(tx`Qual rosto não é de ${x.name || T("esta pessoa")}?`, "Toque no rosto que não deveria estar aqui. Ele sai do grupo e não volta.",
+      x.faces.slice().sort((a, b) => a.p.date - b.p.date).slice(0, 120).map(f => ({ v: f.k, face: f, s: dShort(f.p.date) })));
+    const f = id && x.faces.find(y => y.k === id); if (f) this.notThis(x, f.p);
+  },
+  hide(x) {
+    const m = this.man(x); m.hidden = !m.hidden; this.save(); this.changed();
+    toast(m.hidden ? tx`${this.label(x)} ficou escondida. Ela continua em “Pessoas escondidas”.` : tx`${this.label(x)} voltou a aparecer.`);
+  },
+  async coverAsk(x) {
+    const id = await this.pick(T("Escolher a foto de capa"), "Toque no rosto que vai aparecer no círculo.",
+      x.faces.slice().sort((a, b) => b.q - a.q).slice(0, 120).map(f => ({ v: f.k, face: f, s: dShort(f.p.date), on: f === x.cover })));
+    if (!id) return;
+    const m = this.man(x); m.cover = id; this.save(); this.changed(); toast(T("Capa trocada."));
+  },
+  /* janela com uma grade de rostos para escolher um (juntar, capa, tirar foto) */
+  pick(title, text, items) {
+    const d = $("#pplDlg");
+    $("#pplDlgT").textContent = title; $("#pplDlgP").textContent = T(text);
+    $("#pplDlgList").innerHTML = items.map(it => `<button class="pick${it.on ? " on" : ""}" type="submit" value="${esc(it.v)}"><span class="pface">${avatarHTML(it.face)}</span>${it.t ? `<b>${esc(it.t)}</b>` : ""}${it.s ? `<span>${esc(it.s)}</span>` : ""}</button>`).join("");
+    return new Promise(res => { d.onclose = () => res(d.returnValue && d.returnValue !== "no" ? d.returnValue : null); d.returnValue = ""; d.showModal(); });
   },
   progHTML() {
     return `<div class="progress pplprog" id="pplProg" role="status" hidden><span id="pplProgText"></span><div class="bar"><i id="pplProgBar"></i></div>
@@ -5097,6 +5211,29 @@ People.load();
 const fdist = (a, b) => { let s = 0; for (let j = 0; j < a.length; j++) { const d = a[j] - b[j]; s += d * d; } return Math.sqrt(s); };
 /* foto redonda de um rosto ({ f } de People.faces); sem recorte, um ícone */
 const avatarHTML = (x, cls = "") => { const u = x && faceURL(x.f); return u ? `<img class="av${cls ? " " + cls : ""}" src="${u}" alt="" loading="lazy" decoding="async">` : `<span class="av none${cls ? " " + cls : ""}">${ic("user-round")}</span>`; };
+
+/* ===== src/js/67-pessoas-menu.js ===== */
+/* PhotoView · Menu de cada pessoa (aba Pessoas): dar nome, juntar, não é esta pessoa, capa e esconder */
+const PplMenu = {
+  x: null,
+  open(btn, x) {
+    this.x = x; const el = $("#pplMenu");
+    const mi = (act, icon, t) => `<button class="mi" type="button" role="menuitem" data-ppl-act="${act}">${ic(icon)}${T(t)}</button>`;
+    el.innerHTML = `<b>${esc(People.label(x))}</b>` + mi("name", "user-pen", x.name ? "Mudar o nome" : "Dar nome") + mi("merge", "merge", "Juntar com…") +
+      (x.n > 1 ? mi("not", "user-x", "Não é esta pessoa…") : "") + mi("cover", "image", "Escolher a foto de capa") + mi("hide", x.hidden ? "eye" : "eye-off", x.hidden ? "Mostrar de novo" : "Esconder");
+    el.hidden = false;
+    const r = btn.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+    el.style.left = Math.max(10, Math.min(innerWidth - w - 10, r.right - w)) + "px";
+    el.style.top = (r.bottom + h + 8 < innerHeight ? r.bottom + 6 : Math.max(10, r.top - h - 6)) + "px";
+    const f = el.querySelector(".mi"); f && f.focus({ preventScroll: true });
+  },
+  close() { $("#pplMenu").hidden = true; },
+  act(a) {
+    const x = this.x; this.close(); if (!x) return;
+    if (a === "name") People.rename(x); else if (a === "merge") People.mergeAsk(x); else if (a === "not") People.notThisAsk(x);
+    else if (a === "cover") People.coverAsk(x); else if (a === "hide") People.hide(x);
+  }
+};
 
 /* ===== src/js/70-visualizador.js ===== */
 /* PhotoView · Visualizador de fotos */
@@ -5523,6 +5660,7 @@ document.addEventListener("keydown", e => {
   if (Menu.key(e)) return;
   if (!$("#show").hidden) { if (e.key === "Escape") Show.exit(); else if (e.key === "ArrowLeft") Show.go(-1); else if (e.key === "ArrowRight") Show.go(1); else if (e.key === " ") { e.preventDefault(); Show.toggle(); } Show.ui(false); return; }
   if (!$("#albMenu").hidden && e.key === "Escape") { AlbMenu.close(); return; }
+  if (!$("#pplMenu").hidden && e.key === "Escape") { PplMenu.close(); return; }
   if (!$("#retro").hidden && $("#lb").hidden) { if (e.key === "Escape") Retro.close(); return; }
   if (!$("#lb").hidden) { if (e.key === "Escape") LB.close(); else if (e.key === "ArrowLeft") LB.step(-1); else if (e.key === "ArrowRight") LB.step(1); else if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey) LB.toggleFav(); else if ((e.key === "l" || e.key === "L") && !e.ctrlKey && !e.metaKey) LB.playLive();
     else if ((e.key === "i" || e.key === "I") && !e.ctrlKey && !e.metaKey) LB.panel();
@@ -5573,6 +5711,8 @@ $("#pRec").onclick = () => TripVideo.toggle();
 $("#pplWipe").onclick = () => People.wipe();
 $("#pplBody").addEventListener("click", e => {
   if (e.target.closest("#pplOn")) People.enable();
+  const op = e.target.closest("[data-ppl-open]"); if (op) { People.open(op.dataset.pplOpen); return; }
+  const mn = e.target.closest("[data-ppl-menu]"); if (mn) { const x = People.get(mn.dataset.pplMenu); if (x) { e.stopPropagation(); if (!$("#pplMenu").hidden && PplMenu.x === x) PplMenu.close(); else PplMenu.open(mn, x); } return; }
   const pz = e.target.closest("#pplPause"); if (pz) { if (pz.dataset.act === "resume") Faces.resume(); else Faces.pause(); }
 });
 let thrT;
@@ -5592,6 +5732,8 @@ $("#albList").addEventListener("click", async e => {
 });
 $("#selFav").onclick = () => { const ps = [...state.sel].map(id => state.byId.get(id)).filter(Boolean); if (!ps.length) return; const on = !ps.every(p => Lib.isFav(p)); Lib.setFav(ps, on); updSel(); toast(on ? (ps.length > 1 ? tx`${plural(ps.length, "foto marcada", "fotos marcadas")} como favoritas.` : tx`${plural(ps.length, "foto marcada", "fotos marcadas")} como favorita.`) : T("Tiradas dos favoritos.")); };
 $("#selAlb").onclick = e => AlbMenu.open(e.currentTarget, [...state.sel].map(id => state.byId.get(id)).filter(Boolean));
+$("#pplMenu").addEventListener("click", e => { const b = e.target.closest("[data-ppl-act]"); if (b) PplMenu.act(b.dataset.pplAct); });
+document.addEventListener("click", e => { const m = $("#pplMenu"); if (!m.hidden && !m.contains(e.target) && !e.target.closest("[data-ppl-menu]")) PplMenu.close(); });
 document.addEventListener("click", e => { const m = $("#albMenu"); if (!m.hidden && !m.contains(e.target) && !e.target.closest("#lbAlb,#selAlb")) AlbMenu.close(); });
 $("#shPrev").onclick = () => Show.go(-1);
 $("#shNext").onclick = () => Show.go(1);

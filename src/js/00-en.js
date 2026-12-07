@@ -238,5 +238,15 @@ const EN = {
   "Procurando rostos nas suas fotos…": "Looking for faces in your photos…", "Outras pessoas": "Other people",
   "Rostos que aparecem em poucas fotos. Dê um nome para trazer alguém para cima.": "Faces that appear in only a few photos. Add a name to move someone up.",
   "Pessoas escondidas ({})": "Hidden people ({})", "Nenhum rosto encontrado": "No faces found",
-  "As pessoas aparecem aqui quando houver rostos nítidos nas fotos abertas.": "People show up here when the open photos have sharp faces."
+  "As pessoas aparecem aqui quando houver rostos nítidos nas fotos abertas.": "People show up here when the open photos have sharp faces.",
+  "Pessoa: {}": "Person: {}", "pessoa sem nome": "unnamed person", "Dar nome, juntar, capa e mais": "Name, merge, cover and more", "Opções da pessoa": "Person options",
+  "Ver as fotos de {}": "See the photos of {}", "Opções: {}": "Options: {}", "Mudar o nome": "Change the name", "Dar nome": "Add a name",
+  "O nome fica salvo só neste navegador.": "The name is saved only in this browser.", "Nome salvo: {}.": "Name saved: {}.", "Nome tirado.": "Name removed.",
+  "Já existe “{}”. Juntar as duas?": "“{}” already exists. Merge the two?", "As fotos das duas passam a ser de uma pessoa só.": "The photos of both become one person's.", "Juntar": "Merge",
+  "Juntado: agora é {}.": "Merged: now it's {}.", "Não há outra pessoa para juntar.": "There's no other person to merge with.", "esta pessoa": "this person",
+  "Juntar {} com…": "Merge {} with…", "Juntar com…": "Merge with…", "Escolha quem é a mesma pessoa. As fotos das duas passam a ficar juntas.": "Choose who is the same person. The photos of both will be together.",
+  "Não é esta pessoa…": "Not this person…", "Qual rosto não é de {}?": "Which face isn't {}?", "Toque no rosto que não deveria estar aqui. Ele sai do grupo e não volta.": "Tap the face that shouldn't be here. It leaves the group and won't come back.",
+  "Foto tirada de {}. A foto continua no lugar.": "Photo removed from {}. The photo stays where it is.",
+  "Esconder": "Hide", "Mostrar de novo": "Show again", "{} ficou escondida. Ela continua em “Pessoas escondidas”.": "{} is now hidden. It stays under “Hidden people”.", "{} voltou a aparecer.": "{} is showing again.",
+  "Escolher a foto de capa": "Choose the cover photo", "Toque no rosto que vai aparecer no círculo.": "Tap the face that will show in the circle.", "Capa trocada.": "Cover changed."
 };
