@@ -7,6 +7,10 @@ const CACHE = "photoview-app-" + VERSAO;
 const FONTES = "photoview-fontes";
 const APP = ["./", "manifest.webmanifest", "assets/icons/icon-32.png", "assets/icons/icon-192.png", "assets/icons/icon-512.png", "assets/icons/apple-touch-icon.png"];
 const LIBS = __LIBS__;
+/* modelos baixados só quando a pessoa ativa uma função (ex.: Pessoas): guardados na primeira vez, num cache
+   que não muda a cada versão do app */
+const MODELOS = __MODELOS__;
+const CACHE_MODELOS = "photoview-modelos";
 
 self.addEventListener("install", e => {
   e.waitUntil((async () => {
@@ -48,6 +52,13 @@ self.addEventListener("fetch", e => {
       const hit = await c.match(r, { ignoreVary: true });
       const net = fetch(r).then(res => { if (res && (res.ok || res.type === "opaque")) c.put(r, res.clone()); return res; }).catch(() => hit);
       return hit || net;
+    }));
+    return;
+  }
+  if (MODELOS.some(m => r.url.startsWith(m))) {
+    e.respondWith(caches.open(CACHE_MODELOS).then(async c => {
+      const hit = await c.match(r, { ignoreVary: true }); if (hit) return hit;
+      const res = await fetch(r); if (res && res.ok) c.put(r, res.clone()); return res;
     }));
     return;
   }

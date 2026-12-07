@@ -683,6 +683,10 @@ body.selecting .toasts{bottom:calc(150px + var(--nav) + env(safe-area-inset-bott
 .pplpriv li b{color:var(--text);font-weight:600}
 .pplpriv li svg.i{color:var(--accent);margin-top:2px}
 .pplintro .acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:4px}
+.pplprog{grid-template-columns:minmax(0,1fr) auto;align-items:center;margin:0 0 16px}
+.pplprog .btn{grid-column:2;grid-row:1/span 2}
+.pplfoot{display:flex;gap:8px;align-items:center;margin-top:28px}
+.pplfoot svg.i{width:15px;height:15px;color:var(--text-3)}
 
 @media (max-width:1180px){
   .maplayout{grid-template-columns:minmax(0,1fr) 300px}

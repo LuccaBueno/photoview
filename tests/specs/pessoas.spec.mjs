@@ -1,6 +1,18 @@
 // Pessoas: fotos agrupadas por rosto, tudo no navegador. Vem desligada; ativar e apagar tudo
 import { test, expect } from "@playwright/test";
-import { abrir, ir, semErros, toast } from "./ajuda.mjs";
+import { abrir, abrirPasta, ir, pasta, semErros, toast } from "./ajuda.mjs";
+import { detectorFalso } from "./rostos-falso.mjs";
+
+/* abre as fotos de Pessoas, ativa a função e espera a análise terminar */
+export async function analisar(page, { prefs = {}, aba = "pessoas" } = {}) {
+  const pedidos = await detectorFalso(page);
+  const erros = await abrir(page, { aba, prefs });
+  await abrirPasta(page, pasta("Pessoas"), 9);
+  if (!(await page.evaluate(() => People.on))) { await ir(page, "pessoas"); await page.click("#pplOn"); }
+  await page.waitForFunction(() => !Faces.busy && Faces.count().n === 9 && Faces.count().done === 9);
+  return { erros, pedidos };
+}
+const rostosPorFoto = page => page.evaluate(() => Object.fromEntries(state.photos.filter(p => p.faces).map(p => [p.name.slice(4, 17), p.faces.l.length])));
 
 test("vem desligada, explica a privacidade e não baixa nada até ativar", async ({ page }) => {
   const pedidos = [];
@@ -35,4 +47,66 @@ test("ativar fica salvo em pv-pessoas; apagar tudo limpa o navegador e desliga",
   await expect(page.locator(".pplintro")).toBeVisible();
   await expect(page.locator("#pplWipe")).toBeHidden();
   semErros(erros);
+});
+
+test("analisa cada foto no navegador e ignora rostos pequenos ou borrados", async ({ page }) => {
+  const { erros, pedidos } = await analisar(page);
+  expect(await rostosPorFoto(page)).toEqual({ "20250801_1000": 2, "20250801_1100": 1, "20250802_1000": 2, "20250802_1200": 2, "20250803_1000": 2, "20250803_1500": 1, "20250804_1000": 0, "20250804_1100": 0, "20250805_1000": 0 });
+  expect(pedidos).toEqual({ lib: 1, modelos: 0 });
+  expect(await page.evaluate(() => window.__rostos.modelos.sort())).toEqual(["landmarks", "recognition", "ssd"]);
+  // posição relativa, assinatura de 128 números e recorte para a foto redonda
+  const f = await page.evaluate(() => { const p = state.photos.find(p => p.name === "IMG_20250801_110000.jpg"), x = p.faces.l[0];
+    return { x: x.x, y: x.y, w: x.w, d: x.d.length, tipo: x.c.type, nit: x.b }; });
+  expect(f.x).toBeCloseTo(250 / 640, 2); expect(f.y).toBeCloseTo(160 / 480, 2); expect(f.w).toBeCloseTo(130 / 640, 2);
+  expect(f.d).toBe(128); expect(f.tipo).toBe("image/jpeg");
+  await expect(page.locator("#pplProg")).toBeHidden();
+  semErros(erros);
+});
+
+test("Pausar e Continuar; a análise segue de onde parou", async ({ page }) => {
+  await detectorFalso(page);
+  const erros = await abrir(page, { aba: "pessoas" });
+  await abrirPasta(page, pasta("Pessoas"), 9);
+  await page.evaluate(() => { window.__rostosAtraso = 400; });
+  await page.click("#pplOn");
+  await expect(page.locator("#pplProgText")).toContainText(/Analisando rostos: \d de 9/);
+  await page.waitForFunction(() => Faces.count().done >= 2);
+  await page.click("#pplPause");
+  await expect(page.locator("#pplProgText")).toContainText("Análise pausada");
+  await expect(page.locator("#pplPause")).toHaveText("Continuar");
+  const parou = await page.evaluate(() => Faces.count().done);
+  expect(parou).toBeLessThan(9);
+  await page.waitForTimeout(1200);
+  expect(await page.evaluate(() => [Faces.count().done, JSON.parse(localStorage.getItem("pv-pessoas")).paused])).toEqual([parou, true]);
+  const antes = await page.evaluate(() => window.__rostos.chamadas);
+  await page.evaluate(() => { window.__rostosAtraso = 0; });
+  await page.click("#pplPause");
+  await page.waitForFunction(() => !Faces.busy && Faces.count().done === 9);
+  // só as fotos que faltavam foram analisadas
+  expect(await page.evaluate(() => window.__rostos.chamadas) - antes).toBeLessThanOrEqual(9 - parou + 1);
+  semErros(erros);
+});
+
+test("rostos vão para o índice salvo, voltam ao reabrir sem nova análise e somem ao apagar tudo", async ({ page }) => {
+  const { erros } = await analisar(page);
+  const r = await page.evaluate(async () => {
+    for (const p of state.photos) { p.dirKey = "teste"; Idx.put(p); }
+    await Idx.flush();
+    const recs = await Idx.load("teste"), comRostos = recs.filter(r => r.fc && r.fc.l.length).length;
+    /* "reabrir": fotos criadas a partir do índice já vêm com os rostos e não são analisadas de novo */
+    const ps = recs.map(r => Idx.fromRec(r)), chamadas = window.__rostos.chamadas;
+    return { comRostos, recriadas: ps.filter(p => p.faces && p.faces.l.length).length, assinatura: ps.find(p => p.faces && p.faces.l.length).faces.l[0].d.length, chamadas };
+  });
+  expect(r).toEqual({ comRostos: 6, recriadas: 6, assinatura: 128, chamadas: r.chamadas });
+  await page.click("#pplWipe"); await page.click("#dlgOk");
+  await expect(toast(page)).toContainText("Dados de rostos apagados");
+  expect(await page.evaluate(async () => (await Idx.load("teste")).filter(r => r.fc).length)).toBe(0);
+  expect(await page.evaluate(() => state.photos.some(p => p.faces))).toBe(false);
+  semErros(erros);
+});
+
+test("ligada, sem fotos abertas, pede para abrir a pasta", async ({ page }) => {
+  await detectorFalso(page);
+  await abrir(page, { aba: "pessoas", prefs: { "pv-pessoas": { on: true } } });
+  await expect(page.locator("#pplBody .empty")).toContainText("Abra a pasta das suas fotos para encontrar as pessoas nelas.");
 });

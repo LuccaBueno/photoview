@@ -22,18 +22,20 @@ const Idx = {
   pending: new Map(), noThumbs: false, timer: null,
   rec(p) {
     return { dir: p.dirKey, path: p.path, name: p.name, size: p.size, mod: p.mod, date: +p.origDate, src: p.dateSource, exifDate: p.exifDate, make: p.make, model: p.model, lens: p.lens,
-      exp: p.exp, w: p.w, h: p.h, rot: p.rot, lat: p.lat, lon: p.lon, alt: p.alt, gs: p.gpsSrc, video: !!p.video, dur: p.dur, viewable: p.viewable, q: p.q || null, noThumb: !p.thumb && !p.needThumb, tb: this.noThumbs ? null : (p.tb || null) };
+      exp: p.exp, w: p.w, h: p.h, rot: p.rot, lat: p.lat, lon: p.lon, alt: p.alt, gs: p.gpsSrc, video: !!p.video, dur: p.dur, viewable: p.viewable, q: p.q || null, fc: this.faces(p), noThumb: !p.thumb && !p.needThumb, tb: this.noThumbs ? null : (p.tb || null) };
   },
   fromRec(r) {
     const p = { id: state.nextId++, name: r.name, path: r.path, size: r.size, mod: r.mod, exp: r.exp || {}, make: r.make, model: r.model, lens: r.lens, w: r.w, h: r.h, rot: r.rot,
       alt: r.alt, dur: r.dur, viewable: r.viewable, dirKey: r.dir, cached: true };
     if (r.video) p.video = true;
     if (r.lat != null) { p.lat = r.lat; p.lon = r.lon; p.place = placeOf(p.lat, p.lon); }
-    p.date = p.origDate = new Date(r.date); p.dateSource = r.src; p.exifDate = r.exifDate; if (r.gs) p.gpsSrc = r.gs; if (r.q && r.q.v === QUAL_V) p.q = r.q;
+    p.date = p.origDate = new Date(r.date); p.dateSource = r.src; p.exifDate = r.exifDate; if (r.gs) p.gpsSrc = r.gs; if (r.q && r.q.v === QUAL_V) p.q = r.q; if (r.fc && r.fc.v === FACE_V) p.faces = r.fc;
     if (r.tb) { p.tb = r.tb; p.thumb = URL.createObjectURL(r.tb); } else if (!r.noThumb) p.needThumb = true;
     const a = adj[adjKey(p)]; if (a != null) { p.date = new Date(a); p.edited = true; }
     return p;
   },
+  /* rostos da foto (Pessoas); sem espaço, ficam sem os recortes */
+  faces(p) { const f = p.faces; return !f ? null : this.noThumbs ? { ...f, l: f.l.map(({ c, ...x }) => x) } : f; },
   put(p) {
     if (!p.dirKey || p.sample) return;
     this.pending.set(p.dirKey + "\n" + p.path, p);

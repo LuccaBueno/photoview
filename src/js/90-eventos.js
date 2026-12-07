@@ -179,6 +179,7 @@ $("#pRec").onclick = () => TripVideo.toggle();
 $("#pplWipe").onclick = () => People.wipe();
 $("#pplBody").addEventListener("click", e => {
   if (e.target.closest("#pplOn")) People.enable();
+  const pz = e.target.closest("#pplPause"); if (pz) { if (pz.dataset.act === "resume") Faces.resume(); else Faces.pause(); }
 });
 $("#rvBody").addEventListener("click", e => {
   const m = e.target.closest("[data-rv-more]"); if (m) { Review.more[m.dataset.rvMore] = true; Review.render(); return; }

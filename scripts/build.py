@@ -62,10 +62,12 @@ def build():
 
     # service worker: guarda as bibliotecas da página; a versão muda sempre que algo muda
     libs = sorted(set(re.findall(r'<script src="(https://[^"]+)"', html)) | set(re.findall(r'const \w+_LIB = "(https://[^"]+)"', html)))
+    # modelos (ex.: reconhecimento de rostos): o service worker guarda na primeira vez que a página pede
+    models = sorted(set(re.findall(r'const \w+_MODELS = "(https://[^"]+)"', html)))
     sw_src, manifest = read("src/sw.js"), read("src/manifest.webmanifest")
     json.loads(manifest)
     version = hashlib.sha256((site + sw_src + manifest).encode("utf-8")).hexdigest()[:12]
-    write("sw.js", sw_src.replace("__VERSAO__", version).replace("__LIBS__", json.dumps(libs, indent=2)))
+    write("sw.js", sw_src.replace("__VERSAO__", version).replace("__LIBS__", json.dumps(libs, indent=2)).replace("__MODELOS__", json.dumps(models, indent=2)))
     write("manifest.webmanifest", manifest)
 
     size = len(html.encode("utf-8")) / 1_048_576

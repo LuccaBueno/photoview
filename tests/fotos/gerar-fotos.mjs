@@ -40,12 +40,39 @@ function caixa(px, w, h, r) {
     let s = 0, n = 0; for (let d = -r; d <= r; d++) { const yy = y + d; if (yy >= 0 && yy < h) { s += tmp[(yy * w + x) * 4 + k]; n++; } } px[(y * w + x) * 4 + k] = s / n; }
 }
 
+/* "rostos" para os testes de Pessoas: não dá para desenhar rostos reais por script, então cada pessoa é um
+   quadrado de uma cor (com olhos e boca, para ficar nítido). O detector de teste (specs/rostos-falso.mjs)
+   acha esses quadrados e dá a mesma assinatura para a mesma cor. */
+export const CORES_ROSTO = [[220, 40, 40], [40, 190, 70], [40, 90, 225], [235, 200, 30]];   // Ana, João, Bia, Duda
+function rostos(seed, lista, w = 640, h = 480) {
+  const R = rng(seed), px = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const v = 110 + 40 * (y / h) + (R() - .5) * 14, i = (y * w + x) * 4;
+    px[i] = v; px[i + 1] = v + 4; px[i + 2] = v + 10; px[i + 3] = 255;
+  }
+  for (const { cor, x, y, s, blur } of lista) {
+    const c = CORES_ROSTO[cor];
+    for (let yy = y; yy < y + s; yy++) for (let xx = x; xx < x + s; xx++) {
+      const u = (xx - x) / s, v = (yy - y) / s, i = (yy * w + xx) * 4;
+      let k = c;
+      if (v > .28 && v < .42 && ((u > .2 && u < .38) || (u > .62 && u < .8))) k = [15, 15, 20];   // olhos
+      else if (v > .66 && v < .76 && u > .3 && u < .7) k = [245, 245, 245];                          // boca
+      px[i] = k[0]; px[i + 1] = k[1]; px[i + 2] = k[2];
+    }
+    if (blur) { const sub = new Uint8Array(s * s * 4);
+      for (let yy = 0; yy < s; yy++) sub.set(px.subarray(((y + yy) * w + x) * 4, ((y + yy) * w + x + s) * 4), yy * s * 4);
+      for (let r = 0; r < blur; r++) caixa(sub, s, s, 7);
+      for (let yy = 0; yy < s; yy++) px.set(sub.subarray(yy * s * 4, (yy + 1) * s * 4), ((y + yy) * w + x) * 4); }
+  }
+  return { data: px, width: w, height: h };
+}
+
 /* ---------- EXIF ---------- */
 const p2 = n => String(n).padStart(2, "0");
 const exifData = d => `${d.getFullYear()}:${p2(d.getMonth() + 1)}:${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
 const dms = v => { v = Math.abs(v); const d = Math.floor(v), m = Math.floor((v - d) * 60), s = Math.round(((v - d) * 60 - m) * 60 * 100); return [[d, 1], [m, 1], [s, 100]]; };
-function jpg({ seed, data, lat, lon, make = "Samsung", model = "Galaxy Teste", ...op }) {
-  const img = jpeg.encode(cena(seed, op), 85).data;
+function jpg({ seed, data, lat, lon, make = "Samsung", model = "Galaxy Teste", rostos: rs, ...op }) {
+  const img = jpeg.encode(rs ? rostos(seed, rs) : cena(seed, op), 90).data;
   if (!data && lat == null) return img;
   const ex = { "0th": { [piexif.ImageIFD.Make]: make, [piexif.ImageIFD.Model]: model }, Exif: {}, GPS: {} };
   if (data) { ex.Exif[piexif.ExifIFD.DateTimeOriginal] = exifData(data); ex.Exif[piexif.ExifIFD.ExposureTime] = [1, 250]; ex.Exif[piexif.ExifIFD.FNumber] = [18, 10]; }
@@ -109,6 +136,18 @@ export const FOTOS = [
   { arq: "Brasil/IMG_20240720_100000.jpg", seed: 61, data: "2024-07-20T10:00:00", gps: [-23.2223, -45.3108] },   // praça de São Luiz do Paraitinga
   { arq: "Brasil/IMG_20240721_100000.jpg", seed: 62, data: "2024-07-21T10:00:00", gps: [-22.8625, -46.0405] },   // Monte Verde (distrito de Camanducaia)
   { arq: "Brasil/IMG_20240722_100000.jpg", seed: 63, data: "2024-07-22T10:00:00", gps: [-28.1888, -49.2237] },   // Grão-Pará
+  // Pessoas: Ana (vermelho), João (verde) e Bia (azul) em 3 fotos cada; Duda (amarelo) numa só;
+  // um rosto pequeno demais, um borrado e uma foto sem ninguém (nenhum dos três conta)
+  ...[["2025-08-01T10:00:00", [{ cor: 0, x: 90, y: 120, s: 110 }, { cor: 1, x: 380, y: 140, s: 100 }]],
+      ["2025-08-01T11:00:00", [{ cor: 0, x: 250, y: 160, s: 130 }]],
+      ["2025-08-02T10:00:00", [{ cor: 0, x: 60, y: 90, s: 95 }, { cor: 2, x: 400, y: 180, s: 105 }]],
+      ["2025-08-02T12:00:00", [{ cor: 1, x: 120, y: 200, s: 100 }, { cor: 2, x: 420, y: 100, s: 115 }]],
+      ["2025-08-03T10:00:00", [{ cor: 1, x: 300, y: 60, s: 120 }, { cor: 2, x: 80, y: 260, s: 100 }]],
+      ["2025-08-03T15:00:00", [{ cor: 3, x: 260, y: 150, s: 120 }]],
+      ["2025-08-04T10:00:00", [{ cor: 0, x: 300, y: 200, s: 22 }]],
+      ["2025-08-04T11:00:00", [{ cor: 1, x: 250, y: 150, s: 120, blur: 3 }]],
+      ["2025-08-05T10:00:00", []]]
+    .map(([d, rs], i) => ({ arq: `Pessoas/IMG_${d.slice(0, 10).replace(/-/g, "")}_${d.slice(11, 13)}0000.jpg`, seed: 70 + i, data: d, gps: CASA, op: { rostos: rs } })),
   // cópia idêntica de uma foto, em outra pasta e com outra data de modificação
   { arq: "Copias/IMG_20250310_11.jpg", copia: "Viagem/roma/IMG_20250310_11.jpg", mtime: "2020-01-01T12:00:00" },
 ];

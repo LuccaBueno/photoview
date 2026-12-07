@@ -227,5 +227,10 @@ const EN = {
   "Nada é enviado.": "Nothing is uploaded.", "Nenhuma foto, rosto ou nome sai do seu computador.": "No photo, face or name leaves your computer.",
   "Os dados ficam no navegador.": "The data stays in the browser.", "Você pode apagar tudo quando quiser, com um botão.": "You can delete it all whenever you want, with one button.",
   "Na primeira vez, o navegador baixa os modelos de reconhecimento (cerca de 13 MB).": "The first time, the browser downloads the recognition models (about 13 MB).", "Depois, funciona sem internet.": "After that, it works offline.",
-  "Ativar Pessoas": "Turn on People"
+  "Ativar Pessoas": "Turn on People",
+  "Não foi possível baixar os modelos de reconhecimento. Verifique a internet e toque em Continuar.": "Couldn't download the recognition models. Check your internet connection and tap Continue.",
+  "Baixando os modelos de reconhecimento…": "Downloading the recognition models…", "Análise pausada: {} de {} fotos": "Analysis paused: {} of {} photos", "Analisando rostos: {} de {}": "Analyzing faces: {} of {}",
+  "Nenhum rosto encontrado ainda.": "No faces found yet.", "{} em {}.": "{} in {}.", "rosto encontrado": "face found", "rostos encontrados": "faces found",
+  "O reconhecimento roda só neste computador. Nenhuma foto, rosto ou nome é enviado.": "Recognition runs only on this computer. No photo, face or name is uploaded.",
+  "Abra a pasta das suas fotos para encontrar as pessoas nelas.": "Open your photo folder to find the people in it."
 };

@@ -2,11 +2,12 @@
    Guarda o app e as bibliotecas para abrir sem internet. Gerado por scripts/build.py:
    a cada versão nova o número abaixo muda, o navegador baixa a versão nova em segundo plano
    e a página mostra "Nova versão disponível · Atualizar". Fotos nunca passam por aqui. */
-const VERSAO = "bcb2db1ea95c";
+const VERSAO = "81d342cb56b0";
 const CACHE = "photoview-app-" + VERSAO;
 const FONTES = "photoview-fontes";
 const APP = ["./", "manifest.webmanifest", "assets/icons/icon-32.png", "assets/icons/icon-192.png", "assets/icons/icon-512.png", "assets/icons/apple-touch-icon.png"];
 const LIBS = [
+  "https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js",
   "https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js",
   "https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js",
   "https://cdn.jsdelivr.net/npm/leaflet.heat@0.2.0/dist/leaflet-heat.js",
@@ -16,6 +17,12 @@ const LIBS = [
   "https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js",
   "https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"
 ];
+/* modelos baixados só quando a pessoa ativa uma função (ex.: Pessoas): guardados na primeira vez, num cache
+   que não muda a cada versão do app */
+const MODELOS = [
+  "https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model/"
+];
+const CACHE_MODELOS = "photoview-modelos";
 
 self.addEventListener("install", e => {
   e.waitUntil((async () => {
@@ -57,6 +64,13 @@ self.addEventListener("fetch", e => {
       const hit = await c.match(r, { ignoreVary: true });
       const net = fetch(r).then(res => { if (res && (res.ok || res.type === "opaque")) c.put(r, res.clone()); return res; }).catch(() => hit);
       return hit || net;
+    }));
+    return;
+  }
+  if (MODELOS.some(m => r.url.startsWith(m))) {
+    e.respondWith(caches.open(CACHE_MODELOS).then(async c => {
+      const hit = await c.match(r, { ignoreVary: true }); if (hit) return hit;
+      const res = await fetch(r); if (res && res.ok) c.put(r, res.clone()); return res;
     }));
     return;
   }

@@ -40,6 +40,7 @@ function renderAll() {
   if (state.view === "revisar") Review.show(); else Review.res = null;
   MapView.sel = null; MapTime.stop(); MapTime.pos = -1; MapView.updArea(); MapView.render(true);
   if (state.view === "viagem") Trip.render(); else { Trip.buildScope(); Trip.compute(); }
+  People.after();
   observeThumbs();
 }
 /* avisos no canto: somem sozinhos; os "fixos" (ex.: nova versão) ficam até a pessoa tocar */
