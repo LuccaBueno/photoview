@@ -5,3 +5,4 @@ Thumbs.db
 tests/.fotos/
 tests/test-results/
 tests/playwright-report/
+tests/.rostos-reais/

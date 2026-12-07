@@ -57,7 +57,7 @@ Pronto: o PhotoView aparece no menu Iniciar (no Mac, no Launchpad) e na área de
 ## O que ele faz
 
 - **Linha do tempo** por anos, meses, dias ou momentos (como no Google Fotos), rápida mesmo com 50 mil fotos
-- **Busca única**: digite um lugar, mês, ano, câmera ou nome de arquivo (ex.: `roma`, `julho 2022`, `galaxy`)
+- **Busca única**: digite um lugar, pessoa, mês, ano, câmera ou nome de arquivo (ex.: `roma`, `ana`, `julho 2022`, `galaxy`)
 - **Filtros** por hora do dia, dia da semana, viagem, vários lugares, fotos em pé ou deitadas e tamanho do arquivo. Os filtros ligados aparecem como etiquetas: toque no **×** para tirar
 - **Mapa** com todas as fotos, nomes de países e cidades, busca e vários estilos
   - **Ver só as fotos desta área**: filtra o app inteiro pela parte do mapa que está na tela
@@ -71,6 +71,7 @@ Pronto: o PhotoView aparece no menu Iniciar (no Mac, no Launchpad) e na área de
 - **Fotos HEIC do iPhone** abertas em tamanho real (convertidas no navegador, só na hora de mostrar)
 - **Google Takeout**: a data e o local que estão no arquivo `.json` ao lado de cada foto são usados quando a foto não tem essas informações
 - **Retrospectiva do ano**: números, lugares, viagens e as melhores fotos do ano numa página bonita, que pode ser salva como imagem (PNG)
+- **Pessoas** (vem desligada): junta as fotos de cada pessoa pelo rosto. Dê nomes, junte duas pessoas, tire uma foto do grupo, esconda alguém e escolha a foto de capa. Depois filtre por uma ou várias pessoas ("fotos com Ana e João"), busque pelo nome, veja os nomes no visualizador e as pessoas que mais apareceram na Retrospectiva. O reconhecimento roda só no seu computador; nada é enviado
 - **Revisar**: sequências de fotos quase iguais e fotos borradas ou escuras, para você escolher a melhor. Nada é apagado; dá para baixar a lista
 - **Favoritos e álbuns**, guardados só no seu navegador (as fotos não são copiadas)
 - **Apresentação** em tela cheia, com música opcional escolhida entre as suas próprias músicas
@@ -91,6 +92,9 @@ Suas fotos **nunca são alteradas, copiadas ou enviadas**. Tudo acontece dentro 
 
 **Minhas fotos vão para algum servidor?**
 Não. O navegador só deixa a página ler os arquivos que você escolher, e a leitura acontece no seu computador.
+
+**Como funciona a aba Pessoas? Meus rostos vão para a internet?**
+Não. A função vem desligada e só liga quando você toca em **Ativar Pessoas**. Na primeira vez o navegador baixa os modelos de reconhecimento (cerca de 13 MB, só os modelos, nenhuma foto); depois funciona sem internet. Cada foto é analisada no seu computador, uma por vez (dá para **Pausar** e continuar depois). Os rostos, os nomes e os ajustes ficam só neste navegador, e o botão **Apagar todos os dados de rostos** apaga tudo e desliga a função. Se a mesma pessoa aparecer em vários grupos, use **Precisão** ("mais junto") ou **Juntar com…**; o que você corrige à mão vale mais que o agrupamento automático.
 
 **Funciona com pastas dentro de pastas?**
 Sim. Todas as subpastas são lidas.
@@ -161,6 +165,12 @@ npx playwright test
 
 O GitHub Actions roda os mesmos testes a cada envio e confere se o `index.html` do commit está atualizado.
 
+Os testes de **Pessoas** trocam a biblioteca de rostos por um detector de teste (`tests/specs/rostos-falso.mjs`), que acha quadrados coloridos desenhados nas fotos de teste. A biblioteca real é testada à parte, com 3 retratos de domínio público baixados do Wikimedia Commons na hora (ficam em `tests/.rostos-reais/`, fora do git):
+
+```bash
+ROSTOS_REAIS=1 npx playwright test rostos-real     # PowerShell: $env:ROSTOS_REAIS=1; npx playwright test rostos-real
+```
+
 ### Idiomas
 
 Os textos ficam em português no código. `T("texto")` e ``tx`texto ${valor}` `` procuram a tradução em `src/js/00-en.js`, cuja chave é o próprio texto em português. Textos fixos que entram na página são traduzidos sozinhos. Para ver o que ainda falta traduzir: `node scripts/chaves-idioma.js`. O teste `tests/specs/idioma.spec.mjs` passa por todas as telas em inglês procurando sobras em português.
@@ -170,13 +180,14 @@ Para refazer os ícones do app depois de mudar `assets/logo.svg`: `npm i puppete
 ### Publicar uma nova versão
 
 1. Rode `python3 scripts/build.py` e faça o commit (o `index.html` atualiza o site).
-2. Crie uma tag: `git tag v1.4 && git push --tags`
+2. Crie uma tag: `git tag v1.5 && git push --tags`
 3. O GitHub Actions cria a página de Releases com o arquivo para baixar.
 
 ### Créditos
 
 - Mapas: [Leaflet](https://leafletjs.com), [Esri](https://www.esri.com) (Ruas, Claro, Escuro e Satélite), [OpenStreetMap](https://www.openstreetmap.org/copyright)
 - Cidades: [GeoNames](https://www.geonames.org) (CC BY 4.0), via `all-the-cities`; municípios do Brasil: [IBGE](https://www.ibge.gov.br) (Localidades do Brasil 2022 e estimativas de população)
+- Rostos: [face-api](https://github.com/vladmandic/face-api) (MIT), rodando no navegador
 - Contornos dos países: [Natural Earth](https://www.naturalearthdata.com), via `world-atlas`
 - Leitura de EXIF: [exifr](https://github.com/MikeKovarik/exifr) · HEIC: [heic2any](https://github.com/alexcorvi/heic2any) · gráficos: [d3](https://d3js.org) · ícones: [Lucide](https://lucide.dev) (ISC)
 

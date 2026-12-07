@@ -59,7 +59,7 @@ Done: PhotoView shows up in the Start menu (Launchpad on a Mac) and on the deskt
 ## What it does
 
 - **Timeline** by years, months, days or moments (like Google Photos), fast even with 50,000 photos
-- **One search box**: type a place, month, year, camera or file name (e.g. `rome`, `july 2022`, `galaxy`)
+- **One search box**: type a place, person, month, year, camera or file name (e.g. `rome`, `ana`, `july 2022`, `galaxy`)
 - **Filters** by time of day, day of the week, trip, several places, portrait or landscape and file size. Active filters show up as chips: tap **×** to remove one
 - **Map** with all your photos, country and city names, search and several styles
   - **Only photos in this area**: filters the whole app by the part of the map on screen
@@ -73,6 +73,7 @@ Done: PhotoView shows up in the Start menu (Launchpad on a Mac) and on the deskt
 - **iPhone HEIC photos** open at full size (converted in the browser, only when shown)
 - **Google Takeout**: the date and place stored in the `.json` file next to each photo are used when the photo itself doesn't have them
 - **Year in review**: stats, places, trips and the best photos of the year on a nice page that can be saved as an image (PNG)
+- **People** (off by default): groups each person's photos by their face. Add names, merge two people, remove a photo from a group, hide someone and choose the cover photo. Then filter by one or several people ("photos with Ana and João"), search by name, see the names in the photo viewer and the people who appeared the most in the Year in review. Recognition runs only on your computer; nothing is uploaded
 - **Review**: sequences of nearly identical photos and blurry or dark photos, so you can pick the best one. Nothing is deleted; you can download the list
 - **Favorites and albums**, kept only in your browser (photos are not copied)
 - **Slideshow** in full screen, with optional music chosen from your own songs
@@ -93,6 +94,9 @@ Your photos are **never changed, copied or uploaded**. Everything happens inside
 
 **Do my photos go to a server?**
 No. The browser only lets the page read the files you choose, and reading happens on your computer.
+
+**How does the People tab work? Do faces go to the internet?**
+No. It comes turned off and only starts when you tap **Turn on People**. The first time, the browser downloads the recognition models (about 13 MB, only the models, no photos); after that it works offline. Each photo is analyzed on your computer, one at a time (you can **Pause** and continue later). Faces, names and adjustments stay only in this browser, and the **Delete all face data** button erases everything and turns the feature off. If the same person shows up in several groups, use **Precision** ("more together") or **Merge with…**; what you correct by hand counts more than the automatic grouping.
 
 **Does it work with folders inside folders?**
 Yes. All subfolders are read.
@@ -163,6 +167,12 @@ npx playwright test
 
 GitHub Actions runs the same tests on every push and checks that the committed `index.html` is up to date.
 
+The **People** tests swap the face library for a test detector (`tests/specs/rostos-falso.mjs`) that finds colored squares drawn on the test photos. The real library is tested separately, with 3 public-domain portraits downloaded from Wikimedia Commons on the fly (kept in `tests/.rostos-reais/`, outside git):
+
+```bash
+ROSTOS_REAIS=1 npx playwright test rostos-real     # PowerShell: $env:ROSTOS_REAIS=1; npx playwright test rostos-real
+```
+
 ### Languages
 
 Texts are written in Portuguese in the code. `T("texto")` and ``tx`texto ${valor}` `` look up the translation in `src/js/00-en.js`, whose key is the Portuguese text itself. Fixed texts that enter the page are translated automatically. To see what still needs translating: `node scripts/chaves-idioma.js`. The test `tests/specs/idioma.spec.mjs` walks through every screen in English looking for leftover Portuguese.
@@ -170,13 +180,14 @@ Texts are written in Portuguese in the code. `T("texto")` and ``tx`texto ${valor
 ### Publishing a new version
 
 1. Run `python3 scripts/build.py` and commit (the `index.html` updates the website).
-2. Create a tag: `git tag v1.4 && git push --tags`
+2. Create a tag: `git tag v1.5 && git push --tags`
 3. GitHub Actions creates the Releases page with the file to download.
 
 ### Credits
 
 - Maps: [Leaflet](https://leafletjs.com), [Esri](https://www.esri.com) (Streets, Light, Dark and Satellite), [OpenStreetMap](https://www.openstreetmap.org/copyright)
 - Cities: [GeoNames](https://www.geonames.org) (CC BY 4.0), via `all-the-cities`; Brazilian municipalities: [IBGE](https://www.ibge.gov.br) (Localidades do Brasil 2022 and population estimates)
+- Faces: [face-api](https://github.com/vladmandic/face-api) (MIT), running in the browser
 - Country outlines: [Natural Earth](https://www.naturalearthdata.com), via `world-atlas`
 - EXIF reading: [exifr](https://github.com/MikeKovarik/exifr) · HEIC: [heic2any](https://github.com/alexcorvi/heic2any) · charts: [d3](https://d3js.org) · icons: [Lucide](https://lucide.dev) (ISC)
 
