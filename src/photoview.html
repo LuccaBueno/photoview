@@ -720,6 +720,20 @@ details.pplsec summary{cursor:pointer;font-weight:600;width:max-content}
 .pick b{font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pick span{color:var(--text-2);font-size:var(--t-xs)}
 .pick.on .av{box-shadow:0 0 0 3px var(--accent)}
+.mselbox label .av{width:24px;height:24px;flex:none}
+.mselbox label .av.none svg.i{width:14px;height:14px}
+.mselbox label span.pn{margin-left:0;font-size:var(--t-sm);color:var(--text)}
+.lbppl{display:grid;gap:6px}
+.lbface{display:flex;align-items:center;gap:10px;min-width:0;padding:2px;border-radius:var(--r-md)}
+.lbface:hover,.lbface:focus-within{background:var(--hover)}
+.lbface .pface{width:36px;flex:none}
+.lbface .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.lbface .nm .link{text-decoration:none;font-size:var(--t-sm)}
+.lbface .acts{display:flex;gap:2px;flex:none}
+.facebox{position:absolute;z-index:3;border:2px solid #fff;border-radius:8px;box-shadow:0 0 0 2px rgba(0,0,0,.45),0 0 0 9999px rgba(0,0,0,.18);pointer-events:none}
+.facebox b{position:absolute;left:-2px;top:calc(100% + 6px);white-space:nowrap;background:#fff;color:#14181f;font-size:var(--t-xs);font-weight:600;padding:2px 8px;border-radius:999px}
+.rtppl{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:14px 10px}
+.rtppl .pcard .pface{max-width:88px}
 .pplfoot svg.i{width:15px;height:15px;color:var(--text-3)}
 
 @media (max-width:1180px){
@@ -884,7 +898,7 @@ details.pplsec summary{cursor:pointer;font-weight:600;width:max-content}
   <div class="toolbar" id="toolbar">
     <div class="search fsearch">
       <i data-ic="search"></i>
-      <input type="search" id="fQ" placeholder="Buscar: lugar, mês, ano, câmera ou nome do arquivo" autocomplete="off" aria-label="Buscar nas fotos" aria-keyshortcuts="/">
+      <input type="search" id="fQ" placeholder="Buscar: lugar, pessoa, mês, ano, câmera ou arquivo" autocomplete="off" aria-label="Buscar nas fotos" aria-keyshortcuts="/">
     </div>
     <button class="btn" type="button" id="btnFilters" aria-expanded="false" aria-controls="filters" title="Filtros"><i data-ic="sliders-horizontal"></i><span class="lbl">Filtros</span><span class="badge" id="fBadge" hidden></span></button>
     <span class="tbsp"></span>
@@ -924,6 +938,12 @@ details.pplsec summary{cursor:pointer;font-weight:600;width:max-content}
           <div class="mselbox"><input type="search" id="fPlacesQ" placeholder="Procurar lugar" aria-label="Procurar lugar"><div class="opts" id="fPlacesOpts"></div>
             <button class="btn mini ghost" type="button" id="fPlacesNone">Desmarcar todos</button></div></details>
         <select id="fTrip" aria-label="Viagem"></select>
+      </div>
+      <div class="frow" id="fPeopleRow" hidden><span class="flab">Quem</span>
+        <details class="msel" id="fPeople"><summary id="fPeopleSum">Todas as pessoas</summary>
+          <div class="mselbox"><input type="search" id="fPeopleQ" placeholder="Procurar pessoa" aria-label="Procurar pessoa"><div class="opts" id="fPeopleOpts"></div>
+            <p class="note">Marque várias para ver as fotos em que todas aparecem juntas.</p>
+            <button class="btn mini ghost" type="button" id="fPeopleNone">Desmarcar todas</button></div></details>
       </div>
       <div class="frow"><span class="flab">Quando</span>
         <span class="rng">De <input type="date" id="fFrom" aria-label="De"> até <input type="date" id="fTo" aria-label="Até"></span>
@@ -1104,6 +1124,7 @@ details.pplsec summary{cursor:pointer;font-weight:600;width:max-content}
     <img id="lbImg" alt="">
     <video id="lbVid" controls playsinline hidden></video>
     <span class="stamp" id="lbStamp"></span>
+    <span class="facebox" id="lbFaceBox" hidden></span>
     <span class="lbnote" id="lbNote" role="status" hidden></span>
     <button class="btn mini livebtn" type="button" id="lbLive" aria-pressed="false" title="Tocar o movimento desta Live Photo (tecla L)" hidden><i data-ic="circle-dot"></i>Live · Tocar movimento</button>
     <button class="btn ghost icon paneltog" type="button" id="lbPanel" aria-controls="lbAside" aria-expanded="true"></button>

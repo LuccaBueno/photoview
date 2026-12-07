@@ -51,11 +51,15 @@ $("#filters").addEventListener("change", e => {
   if (t.dataset.per) tog("per");
   else if (t.dataset.wd) tog("wd");
   else if (t.dataset.place) tog("places");
+  else if (t.dataset.people) tog("people");
   else if (FMAP[t.id]) f[FMAP[t.id]] = t.type === "checkbox" ? t.checked : t.value;
   else return;
   applyFilters();
 });
 $("#fPlacesQ").addEventListener("input", renderPlaceOpts);
+$("#fPeopleQ").addEventListener("input", renderPeopleOpts);
+$("#fPeopleNone").onclick = () => { state.filter.people = []; renderPeopleOpts(); applyFilters(); };
+document.addEventListener("click", e => { const d = $("#fPeople"); if (d.open && !d.contains(e.target)) d.open = false; });
 $("#fPlacesNone").onclick = () => { state.filter.places = []; renderPlaceOpts(); applyFilters(); };
 document.addEventListener("click", e => { const d = $("#fPlaces"); if (d.open && !d.contains(e.target)) d.open = false; });
 let qT;
@@ -101,6 +105,7 @@ $("#adjReset").onclick = () => {
 };
 document.addEventListener("click", e => {
   const tr = e.target.closest("[data-trip]"); if (tr) { Retro.close(); Trip.playTrip(+tr.dataset.trip); return; }
+  const po = e.target.closest("#rtPage [data-ppl-open]"); if (po) { Retro.close(); People.open(po.dataset.pplOpen); return; }
   const ry = e.target.closest("[data-retro]"); if (ry) { Retro.open(+ry.dataset.retro); return; }
   const gy = e.target.closest("[data-goto-year]"); if (gy) { setGroup("mes"); scrollToEl("y" + gy.dataset.gotoYear); return; }
   const gm = e.target.closest("[data-goto]"); if (gm) { const [y, m] = gm.dataset.goto.split("-"); setGroup("dia"); scrollToEl(`m${y}-${m}`); return; }
@@ -219,6 +224,15 @@ document.addEventListener("fullscreenchange", () => { if (!document.fullscreenEl
 $("#lb").addEventListener("click", e => { if (e.target.classList.contains("pic") && !Zoom.moved && Zoom.s <= 1.01) LB.close(); });
 Zoom.init();
 $("#lbPanel").onclick = () => LB.panel();
+/* rostos no painel do visualizador: abrir a pessoa, dar nome, não é esta pessoa; passar o mouse marca o rosto na foto */
+$("#lbMeta").addEventListener("click", e => {
+  const p = LB.list[LB.i]; if (!p) return;
+  const o = e.target.closest("[data-ppl-open]"); if (o) { LB.close(); People.open(o.dataset.pplOpen); return; }
+  const n = e.target.closest("[data-lb-name]"); if (n) { const x = People.get(n.dataset.lbName); if (x) People.rename(x); return; }
+  const x = e.target.closest("[data-lb-not]"); if (x) { const pr = People.get(x.dataset.lbNot); if (pr) People.notThis(pr, p); }
+});
+for (const ev of ["mouseover", "focusin"]) $("#lbMeta").addEventListener(ev, e => { const f = e.target.closest("[data-face]"); LB.faceBox(f ? +f.dataset.face : -1); });
+for (const ev of ["mouseout", "focusout"]) $("#lbMeta").addEventListener(ev, e => { if (!e.relatedTarget || !e.relatedTarget.closest || !e.relatedTarget.closest("[data-face]")) LB.faceBox(-1); });
 $("#lbMini").onclick = () => $("#lbMap").click();
 /* mapa */
 $("#btnCfg").onclick = () => toggleCfg($("#mapCfg").hidden);

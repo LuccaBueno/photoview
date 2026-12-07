@@ -54,6 +54,7 @@ test("em inglês, todas as telas e janelas ficam sem português", async ({ page 
   await ir(page, "numeros"); await junta("números");
   await page.click("#btnRetro"); await page.waitForFunction(() => Retro.data); await junta("retrospectiva"); await page.keyboard.press("Escape");
   await ir(page, "revisar"); await page.waitForFunction(() => !Review.busy && Review.res); await junta("revisar");
+  await ir(page, "pessoas"); await junta("pessoas");
   await page.evaluate(() => Show.start(state.V)); await page.mouse.move(300, 300); await junta("apresentação"); await page.keyboard.press("Escape");
   await page.fill("#fQ", "zzzz"); await page.keyboard.press("Enter"); await ir(page, "linha"); await junta("vazio");
   expect(await faltando(page), "textos sem tradução").toEqual([]);

@@ -1399,6 +1399,20 @@ details.pplsec summary{cursor:pointer;font-weight:600;width:max-content}
 .pick b{font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pick span{color:var(--text-2);font-size:var(--t-xs)}
 .pick.on .av{box-shadow:0 0 0 3px var(--accent)}
+.mselbox label .av{width:24px;height:24px;flex:none}
+.mselbox label .av.none svg.i{width:14px;height:14px}
+.mselbox label span.pn{margin-left:0;font-size:var(--t-sm);color:var(--text)}
+.lbppl{display:grid;gap:6px}
+.lbface{display:flex;align-items:center;gap:10px;min-width:0;padding:2px;border-radius:var(--r-md)}
+.lbface:hover,.lbface:focus-within{background:var(--hover)}
+.lbface .pface{width:36px;flex:none}
+.lbface .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.lbface .nm .link{text-decoration:none;font-size:var(--t-sm)}
+.lbface .acts{display:flex;gap:2px;flex:none}
+.facebox{position:absolute;z-index:3;border:2px solid #fff;border-radius:8px;box-shadow:0 0 0 2px rgba(0,0,0,.45),0 0 0 9999px rgba(0,0,0,.18);pointer-events:none}
+.facebox b{position:absolute;left:-2px;top:calc(100% + 6px);white-space:nowrap;background:#fff;color:#14181f;font-size:var(--t-xs);font-weight:600;padding:2px 8px;border-radius:999px}
+.rtppl{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:14px 10px}
+.rtppl .pcard .pface{max-width:88px}
 .pplfoot svg.i{width:15px;height:15px;color:var(--text-3)}
 
 @media (max-width:1180px){
@@ -1563,7 +1577,7 @@ details.pplsec summary{cursor:pointer;font-weight:600;width:max-content}
   <div class="toolbar" id="toolbar">
     <div class="search fsearch">
       <i data-ic="search"></i>
-      <input type="search" id="fQ" placeholder="Buscar: lugar, mês, ano, câmera ou nome do arquivo" autocomplete="off" aria-label="Buscar nas fotos" aria-keyshortcuts="/">
+      <input type="search" id="fQ" placeholder="Buscar: lugar, pessoa, mês, ano, câmera ou arquivo" autocomplete="off" aria-label="Buscar nas fotos" aria-keyshortcuts="/">
     </div>
     <button class="btn" type="button" id="btnFilters" aria-expanded="false" aria-controls="filters" title="Filtros"><i data-ic="sliders-horizontal"></i><span class="lbl">Filtros</span><span class="badge" id="fBadge" hidden></span></button>
     <span class="tbsp"></span>
@@ -1603,6 +1617,12 @@ details.pplsec summary{cursor:pointer;font-weight:600;width:max-content}
           <div class="mselbox"><input type="search" id="fPlacesQ" placeholder="Procurar lugar" aria-label="Procurar lugar"><div class="opts" id="fPlacesOpts"></div>
             <button class="btn mini ghost" type="button" id="fPlacesNone">Desmarcar todos</button></div></details>
         <select id="fTrip" aria-label="Viagem"></select>
+      </div>
+      <div class="frow" id="fPeopleRow" hidden><span class="flab">Quem</span>
+        <details class="msel" id="fPeople"><summary id="fPeopleSum">Todas as pessoas</summary>
+          <div class="mselbox"><input type="search" id="fPeopleQ" placeholder="Procurar pessoa" aria-label="Procurar pessoa"><div class="opts" id="fPeopleOpts"></div>
+            <p class="note">Marque várias para ver as fotos em que todas aparecem juntas.</p>
+            <button class="btn mini ghost" type="button" id="fPeopleNone">Desmarcar todas</button></div></details>
       </div>
       <div class="frow"><span class="flab">Quando</span>
         <span class="rng">De <input type="date" id="fFrom" aria-label="De"> até <input type="date" id="fTo" aria-label="Até"></span>
@@ -1783,6 +1803,7 @@ details.pplsec summary{cursor:pointer;font-weight:600;width:max-content}
     <img id="lbImg" alt="">
     <video id="lbVid" controls playsinline hidden></video>
     <span class="stamp" id="lbStamp"></span>
+    <span class="facebox" id="lbFaceBox" hidden></span>
     <span class="lbnote" id="lbNote" role="status" hidden></span>
     <button class="btn mini livebtn" type="button" id="lbLive" aria-pressed="false" title="Tocar o movimento desta Live Photo (tecla L)" hidden><i data-ic="circle-dot"></i>Live · Tocar movimento</button>
     <button class="btn ghost icon paneltog" type="button" id="lbPanel" aria-controls="lbAside" aria-expanded="true"></button>
@@ -2148,7 +2169,7 @@ const EN = {
   "Pessoas ativada. Tudo acontece neste computador.": "People turned on. Everything happens on this computer.",
   "Pessoas está ativada. O reconhecimento roda só neste computador e nada é enviado.": "People is on. Recognition runs only on this computer and nothing is uploaded.",
   "Encontre as pessoas nas suas fotos": "Find the people in your photos",
-  "O PhotoView pode juntar as fotos de cada pessoa pelo rosto. Depois é só dar um nome para ver todas as fotos da Ana ou do João de uma vez.": "PhotoView can group each person's photos by their face. Then just add a name to see all of Ana's or João's photos at once.",
+  "O PhotoView pode juntar as fotos de cada pessoa pelo rosto. Depois é só dar um nome para ver todas as fotos da Ana ou do Pedro de uma vez.": "PhotoView can group each person's photos by their face. Then just add a name to see all of Ana's or Pedro's photos at once.",
   "Roda só neste computador.": "Runs only on this computer.", "O reconhecimento acontece dentro do navegador, sem servidor.": "Recognition happens inside the browser, with no server.",
   "Nada é enviado.": "Nothing is uploaded.", "Nenhuma foto, rosto ou nome sai do seu computador.": "No photo, face or name leaves your computer.",
   "Os dados ficam no navegador.": "The data stays in the browser.", "Você pode apagar tudo quando quiser, com um botão.": "You can delete it all whenever you want, with one button.",
@@ -2174,7 +2195,11 @@ const EN = {
   "Não é esta pessoa…": "Not this person…", "Qual rosto não é de {}?": "Which face isn't {}?", "Toque no rosto que não deveria estar aqui. Ele sai do grupo e não volta.": "Tap the face that shouldn't be here. It leaves the group and won't come back.",
   "Foto tirada de {}. A foto continua no lugar.": "Photo removed from {}. The photo stays where it is.",
   "Esconder": "Hide", "Mostrar de novo": "Show again", "{} ficou escondida. Ela continua em “Pessoas escondidas”.": "{} is now hidden. It stays under “Hidden people”.", "{} voltou a aparecer.": "{} is showing again.",
-  "Escolher a foto de capa": "Choose the cover photo", "Toque no rosto que vai aparecer no círculo.": "Tap the face that will show in the circle.", "Capa trocada.": "Cover changed."
+  "Escolher a foto de capa": "Choose the cover photo", "Toque no rosto que vai aparecer no círculo.": "Tap the face that will show in the circle.", "Capa trocada.": "Cover changed.",
+  "Quem": "Who", "Todas as pessoas": "All people", "Procurar pessoa": "Find person", "Nenhuma pessoa com esse nome.": "No person with that name.", "Desmarcar todas": "Clear all",
+  "Marque várias para ver as fotos em que todas aparecem juntas.": "Check several to see the photos where they all appear together.", "{} pessoas juntas": "{} people together",
+  "Buscar: lugar, pessoa, mês, ano, câmera ou arquivo": "Search: place, person, month, year, camera or file",
+  "Não é {}: tirar esta foto do grupo": "Not {}: remove this photo from the group", "Não é {}": "Not {}", "Pessoas que mais apareceram": "People who appeared the most"
 };
 
 /* ===== src/js/00-idioma.js ===== */
@@ -3221,6 +3246,17 @@ function buildFilterOptions(prim) {
   $("#fTrip").hidden = !ts.length;
   if (!ts.some(t => t.key === f.trip)) f.trip = "";
   buildAlbumOpts();
+  renderPeopleOpts();
+}
+/* filtro Quem: pessoas com rosto encontrado (Pessoas ligada) */
+function renderPeopleOpts() {
+  const all = People.list.filter(x => !x.hidden);
+  $("#fPeopleRow").hidden = !all.length;
+  const q = norm($("#fPeopleQ").value.trim()), sel = new Set(state.filter.people);
+  const list = all.filter(x => !q || norm(People.label(x)).includes(q)).slice(0, 300);
+  $("#fPeopleOpts").innerHTML = list.length ? list.map(x => { const id = x.man ? x.man.id : x.id;
+    return `<label><input type="checkbox" data-people="${esc(id)}"${sel.has(id) || sel.has(x.id) ? " checked" : ""}>${avatarHTML(x.cover)}<span class="pn">${x.name ? esc(x.name) : `<i>${T("Sem nome")}</i>`}</span><span>${fNum.format(x.n)}</span></label>`; }).join("")
+    : `<p class="note" style="padding:4px 6px">${T("Nenhuma pessoa com esse nome.")}</p>`;
 }
 function renderPlaceOpts() {
   const q = norm($("#fPlacesQ").value.trim()), sel = new Set(state.filter.places);
@@ -3231,7 +3267,8 @@ function renderPlaceOpts() {
 function hay(p) {
   if (p._h) return p._h;
   const l = loc(p), d = p.date, mm = String(d.getMonth() + 1).padStart(2, "0");
-  return p._h = norm([l ? [l.place.label, l.place.city, l.place.country, l.place.uf].join(" ") : T("sem localização"), camName(p), p.make || "", p.path,
+  const names = p.ppl ? p.ppl.filter(x => x.name).map(x => x.name).join(" ") : "";
+  return p._h = norm([names, l ? [l.place.label, l.place.city, l.place.country, l.place.uf].join(" ") : T("sem localização"), camName(p), p.make || "", p.path,
     fMonth.format(d), MES[d.getMonth()], `${mm}/${d.getFullYear()}`, `${d.getMonth() + 1}/${d.getFullYear()}`, p.video ? "vídeo video" : "foto photo"].join(" | "));
 }
 function matchQ(p, toks) {
@@ -3319,6 +3356,9 @@ function syncFilterUI() {
   document.querySelectorAll("#filters [data-wd]").forEach(c => c.checked = f.wd.includes(c.dataset.wd));
   document.querySelectorAll("#fPlacesOpts [data-place]").forEach(c => c.checked = f.places.includes(c.dataset.place));
   const n = f.places.length;
+  const np = f.people.length, p1 = np === 1 && People.get(f.people[0]);
+  $("#fPeopleSum").textContent = !np ? T("Todas as pessoas") : p1 ? People.label(p1) : tx`${fNum.format(np)} pessoas juntas`;
+  document.querySelectorAll("#fPeopleOpts [data-people]").forEach(c => c.checked = f.people.includes(c.dataset.people));
   $("#fPlacesSum").textContent = !n ? T("Todos os lugares") : n === 1 ? (f.places[0] === NONE ? T("Sem localização") : f.places[0]) : plural(n, "lugar", "lugares");
 }
 function applyFilters() { Trip.stop(); Trip.i = 0; renderAll(); }
@@ -4769,7 +4809,7 @@ const Retro = {
     for (const p of ok.filter(p => !used.has(p.id)).sort((a, b) => score(b) - score(a))) { if (best.length >= 9) break; best.push(p); used.add(p.id); }
     best.sort((a, b) => score(b) - score(a));
     const hero = best[0] || null; best.sort((a, b) => a.date - b.date);
-    return { y, ps, n: ps.length, nPhotos: photos.length, nVideos: ps.length - photos.length, days, km: Math.round(km), places, countries, trips, months, best, hero,
+    return { y, ps, n: ps.length, people: People.top(ps, 6), nPhotos: photos.length, nVideos: ps.length - photos.length, days, km: Math.round(km), places, countries, trips, months, best, hero,
       first: ps[0] && ps[0].date, last: ps[ps.length - 1] && ps[ps.length - 1].date };
   },
   async render() {
@@ -4788,6 +4828,8 @@ const Retro = {
       <div class="kpis rtkpis">${kpi(fNum.format(d.nPhotos), d.nPhotos === 1 ? "foto" : "fotos")}${kpi(fNum.format(d.nVideos), d.nVideos === 1 ? "vídeo" : "vídeos")}${kpi(fNum.format(d.days), "dias com fotos")}
         ${kpi(fNum.format(d.places.length), d.places.length === 1 ? "lugar" : "lugares")}${kpi(fNum.format(d.countries.length), d.countries.length === 1 ? "país" : "países")}${kpi(fNum.format(d.km), "km entre as fotos")}</div>
       <section class="rtsec"><h3>Melhores fotos</h3>${d.best.length ? `<div class="rtbest" data-list="${d.best.map(p => p.id).join(",")}">${d.best.map(p => tileHTML(p)).join("")}</div>` : '<p class="muted">Sem fotos para escolher neste ano.</p>'}</section>
+      ${d.people.length ? `<section class="rtsec" id="rtPeople"><h3>${T("Pessoas que mais apareceram")}</h3><div class="rtppl">${d.people.map(({ x, c }) =>
+        `<article class="pcard"><button class="pface" type="button" data-ppl-open="${esc(x.id)}" aria-label="${esc(tx`Ver as fotos de ${x.name || T("pessoa sem nome")}`)}">${avatarHTML(x.cover)}</button><div class="pmeta"><b>${x.name ? esc(x.name) : `<span class="muted">${T("Sem nome")}</span>`}</b><span>${plural(c, "foto", "fotos")}</span></div></article>`).join("")}</div></section>` : ""}
       <div class="rtcols">
         <section class="rtsec panel"><h3>Lugares</h3><div class="hbars">${d.places.length ? d.places.slice(0, 6).map(([n, c]) => `<div class="hrow"><span class="lab">${esc(n)}</span><span class="val">${fNum.format(c)}</span><div class="track"><i style="width:${c / d.places[0][1] * 100}%"></i></div></div>`).join("") : '<p class="muted">Nenhuma foto com local.</p>'}</div></section>
         <section class="rtsec panel"><h3>Viagens</h3>${d.trips.length ? `<div class="triplist">${d.trips.slice().reverse().map(t => `<button type="button" data-trip="${t.i}"><b>${ic("route")}${esc(t.name)}</b><span>${esc(t.when)} · ${plural(t.ps.length, "item", "itens")} · ${T("toque para reproduzir")}</span></button>`).join("")}</div>` : '<p class="muted">Nenhuma viagem neste ano.</p>'}</section>
@@ -4809,7 +4851,10 @@ const Retro = {
       const imgs = await Promise.all(d.best.map(async p => { try { return await createImageBitmap(p.tb || await (await fetch(p.thumb)).blob()); } catch (e) { return null; } }));
       const nb = imgs.length, cols = 3, cell = (W - 2 * P - (cols - 1) * 12) / cols, gridH = nb ? Math.ceil(nb / cols) * (cell + 12) : 0;
       const places = d.places.slice(0, 5), trips = d.trips.slice().reverse().slice(0, 4);
-      const H = 470 + 300 + 70 + gridH + 70 + Math.max(places.length * 54, trips.length * 62, 60) + 140;
+      /* pessoas que mais apareceram: fotos redondas lado a lado */
+      const ppl = d.people.slice(0, 5), pims = await Promise.all(ppl.map(async o => { try { return o.x.cover.f.c ? await createImageBitmap(o.x.cover.f.c) : null; } catch (e) { return null; } }));
+      const pplH = ppl.length ? 260 : 0;
+      const H = 470 + 300 + 70 + gridH + pplH + 70 + Math.max(places.length * 54, trips.length * 62, 60) + 140;
       const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d");
       const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#0d1b33"); bg.addColorStop(.5, "#101521"); bg.addColorStop(1, "#0b0d12");
       g.fillStyle = bg; g.fillRect(0, 0, W, H);
@@ -4832,6 +4877,18 @@ const Retro = {
       g.fillStyle = "#fff"; g.font = `600 32px ${F}`; g.fillText(T("Melhores fotos"), P, y + 30); y += 60;
       imgs.forEach((im, i) => { const x = P + (i % cols) * (cell + 12), yy = y + Math.floor(i / cols) * (cell + 12); if (im) cover(im, x, yy, cell, cell, 16); else { g.fillStyle = "#1c2129"; rr(x, yy, cell, cell, 16); g.fill(); } });
       y += gridH + 30;
+      if (ppl.length) {
+        g.fillStyle = "#fff"; g.font = `600 32px ${F}`; g.fillText(T("Pessoas que mais apareceram"), P, y + 30);
+        const cw2 = (W - 2 * P) / 5, R = 64;
+        ppl.forEach((o, i) => { const cx = P + cw2 * i + cw2 / 2, cy = y + 70 + R, im = pims[i];
+          g.save(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.clip();
+          if (im) g.drawImage(im, cx - R, cy - R, 2 * R, 2 * R); else { g.fillStyle = "#1c2129"; g.fillRect(cx - R, cy - R, 2 * R, 2 * R); }
+          g.restore(); g.textAlign = "center";
+          const nm = o.x.name || T("Sem nome"); g.fillStyle = "#e8ebf1"; g.font = `600 24px ${F}`; g.fillText(nm.length > 14 ? nm.slice(0, 13) + "…" : nm, cx, cy + R + 36);
+          g.fillStyle = "#a4acba"; g.font = `500 20px ${F}`; g.fillText(plural(o.c, "foto", "fotos"), cx, cy + R + 64); g.textAlign = "left"; });
+        pims.forEach(im => im && im.close && im.close());
+        y += pplH;
+      }
       /* lugares e viagens lado a lado */
       const cw = (W - 2 * P - 32) / 2;
       g.fillStyle = "#fff"; g.font = `600 32px ${F}`; g.fillText(T("Lugares"), P, y + 30); g.fillText(T("Viagens"), P + cw + 32, y + 30);
@@ -5075,7 +5132,15 @@ const People = {
     const had = state.filter.people.length;
     this.compute();
     if (had || state.filter.q.trim()) renderAll();
+    renderPeopleOpts(); syncFilterUI(); renderChips();
     if (state.view === "pessoas" && $("#pplGrid")) { this.renderGrid(); this.count(); } else this.render();
+    if (!$("#lb").hidden && LB.list[LB.i]) LB.meta(LB.list[LB.i]);
+  },
+  /* pessoas que mais aparecem nestas fotos: [{ x, c }] */
+  top(ps, n = 6) {
+    const m = new Map();
+    for (const p of ps) if (p.ppl) for (const x of p.ppl) if (!x.hidden) m.set(x, (m.get(x) || 0) + 1);
+    return [...m].map(([x, c]) => ({ x, c })).filter(o => o.c > 1 || o.x.name).sort((a, b) => b.c - a.c || (!!b.x.name - !!a.x.name)).slice(0, n);
   },
   count() {
     const n = this.list.filter(x => !x.hidden && (x.name || x.n >= this.MIN)).length;
@@ -5197,7 +5262,7 @@ const People = {
     const li = (icon, b, t) => `<li>${ic(icon)}<span><b>${T(b)}</b> ${T(t)}</span></li>`;
     return `<div class="pplintro"><span class="ei">${ic("scan-face")}</span>
       <h3>${T("Encontre as pessoas nas suas fotos")}</h3>
-      <p>${T("O PhotoView pode juntar as fotos de cada pessoa pelo rosto. Depois é só dar um nome para ver todas as fotos da Ana ou do João de uma vez.")}</p>
+      <p>${T("O PhotoView pode juntar as fotos de cada pessoa pelo rosto. Depois é só dar um nome para ver todas as fotos da Ana ou do Pedro de uma vez.")}</p>
       <ul class="pplpriv">
         ${li("shield-check", "Roda só neste computador.", "O reconhecimento acontece dentro do navegador, sem servidor.")}
         ${li("cloud-off", "Nada é enviado.", "Nenhuma foto, rosto ou nome sai do seu computador.")}
@@ -5248,7 +5313,7 @@ const LB = {
     $("#lbLive").setAttribute("aria-pressed", "false");
   },
   show() {
-    const p = this.list[this.i]; if (!p) return; this.rel(); $("#lbNote").hidden = true; Zoom.reset();
+    const p = this.list[this.i]; if (!p) return; this.rel(); $("#lbNote").hidden = true; $("#lbFaceBox").hidden = true; Zoom.reset();
     $("#lbLive").hidden = !p.live;
     if (!p.file && p.fh) getFile(p).then(f => { if (f && !$("#lb").hidden && this.list[this.i] === p) this.show(); });
     const img = $("#lbImg"), vid = $("#lbVid");
@@ -5288,6 +5353,7 @@ const LB = {
       p.live ? ["Live Photo", `${p.live.dur ? tx`foto com movimento de ${fmtDur(p.live.dur)}` : T("foto com movimento")}<br><code>${esc(p.live.path)}</code>`] : null,
       ["Câmera", esc([p.make, p.model].filter(Boolean).join(" ") || "—")], p.lens ? ["Lente", esc(p.lens)] : null, expo ? ["Exposição", esc(expo)] : null,
       ["Arquivo", `<code>${esc(p.path)}</code>`], ["Tamanho", (p.size ? fmtSize(p.size) : "") + (p.w ? ` · ${p.w}×${p.h}` : "")],
+      this.pplRow(p),
       p.copies && p.copies.length ? [tx`Cópias (${p.copies.length})`, p.copies.map(c => `<code>${esc(c.path)}</code>`).join("")] : null,
       p.heicFail ? ["Aviso", "Não foi possível converter esta foto HEIC (verifique a internet na primeira vez); mostrando a miniatura."]
         : !p.video && !isHeic(p) && p.viewable === false ? ["Aviso", "Seu navegador não abre este formato (ex.: DNG ou TIFF); mostrando a miniatura embutida."] : null
@@ -5296,6 +5362,27 @@ const LB = {
     $("#lbMap").hidden = !l;
     this.mini(p, l);
     this.favBtn(p);
+  },
+  /* rostos encontrados na foto (Pessoas), com o nome de cada pessoa */
+  pplRow(p) {
+    if (!People.on || !p.faces || !p.faces.l.length) return null;
+    const pk = adjKey(p);
+    return ["Pessoas", `<div class="lbppl">${p.faces.l.map((f, i) => {
+      const x = People.of.get(pk + "#" + i); if (!x) return "";
+      const lb = x.name || T("pessoa sem nome");
+      return `<div class="lbface" data-face="${i}"><span class="pface">${avatarHTML({ f })}</span>
+        <span class="nm">${x.name ? `<button class="link" type="button" data-ppl-open="${esc(x.id)}" title="${esc(tx`Ver as fotos de ${lb}`)}">${esc(x.name)}</button>` : `<span class="muted">${T("Sem nome")}</span>`}</span>
+        <span class="acts">${x.name ? "" : `<button class="btn mini ghost" type="button" data-lb-name="${esc(x.id)}">${ic("user-pen")}${T("Dar nome")}</button>`}${x.n > 1 ? `<button class="btn mini ghost icon" type="button" data-lb-not="${esc(x.id)}" title="${esc(tx`Não é ${lb}: tirar esta foto do grupo`)}" aria-label="${esc(tx`Não é ${lb}`)}">${ic("user-x")}</button>` : ""}</span></div>`;
+    }).join("")}</div>`];
+  },
+  /* marca o rosto i na foto (quadro com o nome) */
+  faceBox(i) {
+    const box = $("#lbFaceBox"), p = this.list[this.i], f = p && p.faces && p.faces.l[i], img = $("#lbImg");
+    if (!f || img.hidden || !img.naturalWidth) { box.hidden = true; return; }
+    const r = img.getBoundingClientRect(), pr = $("#lb .pic").getBoundingClientRect(), x = People.of.get(adjKey(p) + "#" + i);
+    box.style.left = (r.left - pr.left + f.x * r.width) + "px"; box.style.top = (r.top - pr.top + f.y * r.height) + "px";
+    box.style.width = f.w * r.width + "px"; box.style.height = f.h * r.height + "px";
+    box.innerHTML = `<b>${esc(x && x.name ? x.name : T("Sem nome"))}</b>`; box.hidden = false;
   },
   /* mini mapa no painel de informações (clique abre o mapa grande) */
   mini(p, l) {
@@ -5582,11 +5669,15 @@ $("#filters").addEventListener("change", e => {
   if (t.dataset.per) tog("per");
   else if (t.dataset.wd) tog("wd");
   else if (t.dataset.place) tog("places");
+  else if (t.dataset.people) tog("people");
   else if (FMAP[t.id]) f[FMAP[t.id]] = t.type === "checkbox" ? t.checked : t.value;
   else return;
   applyFilters();
 });
 $("#fPlacesQ").addEventListener("input", renderPlaceOpts);
+$("#fPeopleQ").addEventListener("input", renderPeopleOpts);
+$("#fPeopleNone").onclick = () => { state.filter.people = []; renderPeopleOpts(); applyFilters(); };
+document.addEventListener("click", e => { const d = $("#fPeople"); if (d.open && !d.contains(e.target)) d.open = false; });
 $("#fPlacesNone").onclick = () => { state.filter.places = []; renderPlaceOpts(); applyFilters(); };
 document.addEventListener("click", e => { const d = $("#fPlaces"); if (d.open && !d.contains(e.target)) d.open = false; });
 let qT;
@@ -5632,6 +5723,7 @@ $("#adjReset").onclick = () => {
 };
 document.addEventListener("click", e => {
   const tr = e.target.closest("[data-trip]"); if (tr) { Retro.close(); Trip.playTrip(+tr.dataset.trip); return; }
+  const po = e.target.closest("#rtPage [data-ppl-open]"); if (po) { Retro.close(); People.open(po.dataset.pplOpen); return; }
   const ry = e.target.closest("[data-retro]"); if (ry) { Retro.open(+ry.dataset.retro); return; }
   const gy = e.target.closest("[data-goto-year]"); if (gy) { setGroup("mes"); scrollToEl("y" + gy.dataset.gotoYear); return; }
   const gm = e.target.closest("[data-goto]"); if (gm) { const [y, m] = gm.dataset.goto.split("-"); setGroup("dia"); scrollToEl(`m${y}-${m}`); return; }
@@ -5750,6 +5842,15 @@ document.addEventListener("fullscreenchange", () => { if (!document.fullscreenEl
 $("#lb").addEventListener("click", e => { if (e.target.classList.contains("pic") && !Zoom.moved && Zoom.s <= 1.01) LB.close(); });
 Zoom.init();
 $("#lbPanel").onclick = () => LB.panel();
+/* rostos no painel do visualizador: abrir a pessoa, dar nome, não é esta pessoa; passar o mouse marca o rosto na foto */
+$("#lbMeta").addEventListener("click", e => {
+  const p = LB.list[LB.i]; if (!p) return;
+  const o = e.target.closest("[data-ppl-open]"); if (o) { LB.close(); People.open(o.dataset.pplOpen); return; }
+  const n = e.target.closest("[data-lb-name]"); if (n) { const x = People.get(n.dataset.lbName); if (x) People.rename(x); return; }
+  const x = e.target.closest("[data-lb-not]"); if (x) { const pr = People.get(x.dataset.lbNot); if (pr) People.notThis(pr, p); }
+});
+for (const ev of ["mouseover", "focusin"]) $("#lbMeta").addEventListener(ev, e => { const f = e.target.closest("[data-face]"); LB.faceBox(f ? +f.dataset.face : -1); });
+for (const ev of ["mouseout", "focusout"]) $("#lbMeta").addEventListener(ev, e => { if (!e.relatedTarget || !e.relatedTarget.closest || !e.relatedTarget.closest("[data-face]")) LB.faceBox(-1); });
 $("#lbMini").onclick = () => $("#lbMap").click();
 /* mapa */
 $("#btnCfg").onclick = () => toggleCfg($("#mapCfg").hidden);

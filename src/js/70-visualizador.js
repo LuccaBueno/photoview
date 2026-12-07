@@ -10,7 +10,7 @@ const LB = {
     $("#lbLive").setAttribute("aria-pressed", "false");
   },
   show() {
-    const p = this.list[this.i]; if (!p) return; this.rel(); $("#lbNote").hidden = true; Zoom.reset();
+    const p = this.list[this.i]; if (!p) return; this.rel(); $("#lbNote").hidden = true; $("#lbFaceBox").hidden = true; Zoom.reset();
     $("#lbLive").hidden = !p.live;
     if (!p.file && p.fh) getFile(p).then(f => { if (f && !$("#lb").hidden && this.list[this.i] === p) this.show(); });
     const img = $("#lbImg"), vid = $("#lbVid");
@@ -50,6 +50,7 @@ const LB = {
       p.live ? ["Live Photo", `${p.live.dur ? tx`foto com movimento de ${fmtDur(p.live.dur)}` : T("foto com movimento")}<br><code>${esc(p.live.path)}</code>`] : null,
       ["Câmera", esc([p.make, p.model].filter(Boolean).join(" ") || "—")], p.lens ? ["Lente", esc(p.lens)] : null, expo ? ["Exposição", esc(expo)] : null,
       ["Arquivo", `<code>${esc(p.path)}</code>`], ["Tamanho", (p.size ? fmtSize(p.size) : "") + (p.w ? ` · ${p.w}×${p.h}` : "")],
+      this.pplRow(p),
       p.copies && p.copies.length ? [tx`Cópias (${p.copies.length})`, p.copies.map(c => `<code>${esc(c.path)}</code>`).join("")] : null,
       p.heicFail ? ["Aviso", "Não foi possível converter esta foto HEIC (verifique a internet na primeira vez); mostrando a miniatura."]
         : !p.video && !isHeic(p) && p.viewable === false ? ["Aviso", "Seu navegador não abre este formato (ex.: DNG ou TIFF); mostrando a miniatura embutida."] : null
@@ -58,6 +59,27 @@ const LB = {
     $("#lbMap").hidden = !l;
     this.mini(p, l);
     this.favBtn(p);
+  },
+  /* rostos encontrados na foto (Pessoas), com o nome de cada pessoa */
+  pplRow(p) {
+    if (!People.on || !p.faces || !p.faces.l.length) return null;
+    const pk = adjKey(p);
+    return ["Pessoas", `<div class="lbppl">${p.faces.l.map((f, i) => {
+      const x = People.of.get(pk + "#" + i); if (!x) return "";
+      const lb = x.name || T("pessoa sem nome");
+      return `<div class="lbface" data-face="${i}"><span class="pface">${avatarHTML({ f })}</span>
+        <span class="nm">${x.name ? `<button class="link" type="button" data-ppl-open="${esc(x.id)}" title="${esc(tx`Ver as fotos de ${lb}`)}">${esc(x.name)}</button>` : `<span class="muted">${T("Sem nome")}</span>`}</span>
+        <span class="acts">${x.name ? "" : `<button class="btn mini ghost" type="button" data-lb-name="${esc(x.id)}">${ic("user-pen")}${T("Dar nome")}</button>`}${x.n > 1 ? `<button class="btn mini ghost icon" type="button" data-lb-not="${esc(x.id)}" title="${esc(tx`Não é ${lb}: tirar esta foto do grupo`)}" aria-label="${esc(tx`Não é ${lb}`)}">${ic("user-x")}</button>` : ""}</span></div>`;
+    }).join("")}</div>`];
+  },
+  /* marca o rosto i na foto (quadro com o nome) */
+  faceBox(i) {
+    const box = $("#lbFaceBox"), p = this.list[this.i], f = p && p.faces && p.faces.l[i], img = $("#lbImg");
+    if (!f || img.hidden || !img.naturalWidth) { box.hidden = true; return; }
+    const r = img.getBoundingClientRect(), pr = $("#lb .pic").getBoundingClientRect(), x = People.of.get(adjKey(p) + "#" + i);
+    box.style.left = (r.left - pr.left + f.x * r.width) + "px"; box.style.top = (r.top - pr.top + f.y * r.height) + "px";
+    box.style.width = f.w * r.width + "px"; box.style.height = f.h * r.height + "px";
+    box.innerHTML = `<b>${esc(x && x.name ? x.name : T("Sem nome"))}</b>`; box.hidden = false;
   },
   /* mini mapa no painel de informações (clique abre o mapa grande) */
   mini(p, l) {

@@ -213,3 +213,107 @@ test("Não é esta pessoa, Esconder e capa; correções valem mais que a Precis�
   expect(await page.locator(`[data-pid="${pidBia}"] img.av`).getAttribute("src")).not.toBe(antes);
   semErros(erros);
 });
+
+test("filtro Quem com várias pessoas e busca pelo nome", async ({ page }) => {
+  const { erros } = await analisar(page);
+  const joao = await idDe(page, "20250801_100000", "20250802_120000");
+  await darNome(page, await idDe(page, "20250801_110000"), "Ana");
+  await darNome(page, joao, "João");
+  await ir(page, "linha");
+  await page.click("#btnFilters");
+  await expect(page.locator("#fPeopleRow")).toBeVisible();
+  await page.click("#fPeopleSum");
+  await expect(page.locator("#fPeopleOpts label")).toHaveCount(4);
+  await page.check("#fPeopleOpts label:has-text('Ana') input");
+  await expect(page.locator("#fPeopleSum")).toHaveText("Ana");
+  expect(await page.evaluate(() => state.V.length)).toBe(3);
+  await page.check("#fPeopleOpts label:has-text('João') input");
+  await expect(page.locator("#fPeopleSum")).toHaveText("2 pessoas juntas");
+  // fotos com Ana e João
+  expect(await page.evaluate(() => state.V.map(p => p.name))).toEqual(["IMG_20250801_100000.jpg"]);
+  await expect(page.locator("#fChips")).toContainText("Pessoa: Ana");
+  await expect(page.locator("#fChips")).toContainText("Pessoa: João");
+  await page.click("#fPeopleNone");
+  await page.keyboard.press("Escape");
+  // busca única: o nome da pessoa também vale
+  await page.fill("#fQ", "joão"); await page.keyboard.press("Enter");
+  expect(await page.evaluate(() => state.V.map(p => p.name.slice(4, 17)).join(" "))).toBe(JOAO);
+  await page.fill("#fQ", "ana agosto"); await page.keyboard.press("Enter");
+  expect(await page.evaluate(() => state.V.map(p => p.name.slice(4, 17)).join(" "))).toBe(ANA);
+  semErros(erros);
+});
+
+test("visualizador mostra os rostos com nome, marca o rosto na foto e corrige dali", async ({ page }) => {
+  const { erros } = await analisar(page, { aba: "linha" });
+  await ir(page, "pessoas");
+  await darNome(page, await idDe(page, "20250801_110000"), "Ana");
+  await ir(page, "linha");
+  await page.evaluate(() => LB.open(state.photos.find(p => p.name === "IMG_20250801_100000.jpg").id, state.V));
+  await expect(page.locator("#lbMeta")).toContainText("Pessoas");
+  await expect(page.locator("#lbMeta .lbface")).toHaveCount(2);
+  await expect(page.locator("#lbMeta .lbface >> nth=0")).toContainText("Ana");
+  await expect(page.locator("#lbMeta .lbface >> nth=1")).toContainText("Sem nome");
+  await page.hover("#lbMeta .lbface >> nth=0");
+  await expect(page.locator("#lbFaceBox")).toBeVisible();
+  await expect(page.locator("#lbFaceBox")).toHaveText("Ana");
+  // dar nome ao João pelo visualizador
+  await page.click("#lbMeta .lbface >> nth=1 >> [data-lb-name]");
+  await page.fill("#dlgIn", "João"); await page.click("#dlgOk");
+  await expect(page.locator("#lbMeta .lbface >> nth=1")).toContainText("João");
+  // não é a Ana: a foto sai do grupo dela
+  await page.click("#lbMeta .lbface >> nth=0 >> [data-lb-not]");
+  await expect(toast(page)).toContainText("Foto tirada de Ana");
+  expect(await fotosDe(page, "Ana")).toBe("20250801_1100 20250802_1000");
+  await expect(page.locator("#lbMeta .lbface >> nth=0")).toContainText("Sem nome");
+  // tocar no nome abre a pessoa na linha do tempo
+  await page.click("#lbMeta [data-ppl-open]");
+  await expect(page.locator("#lb")).toBeHidden();
+  await expect(page.locator("#fChips")).toContainText("Pessoa: João");
+  semErros(erros);
+});
+
+test("Retrospectiva mostra as pessoas que mais apareceram no ano", async ({ page }) => {
+  const { erros } = await analisar(page);
+  await darNome(page, await idDe(page, "20250801_110000"), "Ana");
+  await page.evaluate(() => Retro.open(2025));
+  await page.waitForFunction(() => Retro.data);
+  await expect(page.locator("#rtPeople h3")).toHaveText("Pessoas que mais apareceram");
+  await expect(page.locator("#rtPeople .pcard")).toHaveCount(3);
+  await expect(page.locator("#rtPeople .pcard >> nth=0")).toContainText("Ana");
+  await expect(page.locator("#rtPeople .pcard >> nth=0")).toContainText("3 fotos");
+  const [down] = await Promise.all([page.waitForEvent("download"), page.click("#rtPng")]);
+  expect(down.suggestedFilename()).toBe("photoview-retrospectiva-2025.png");
+  await page.click("#rtPeople .pface >> nth=0");
+  await expect(page.locator("#retro")).toBeHidden();
+  await expect(page.locator("#fChips")).toContainText("Pessoa: Ana");
+  semErros(erros);
+});
+
+test("apagar tudo tira o filtro e os nomes da busca", async ({ page }) => {
+  await analisar(page);
+  await darNome(page, await idDe(page, "20250801_110000"), "Ana");
+  await page.click("#pplMain .pcard >> nth=0 >> .pface");
+  expect(await page.evaluate(() => state.V.length)).toBe(3);
+  await ir(page, "pessoas");
+  await page.click("#pplWipe"); await page.click("#dlgOk");
+  await expect(toast(page)).toContainText("Dados de rostos apagados");
+  expect(await page.evaluate(() => [state.filter.people.length, state.V.length, People.list.length])).toEqual([0, 9, 0]);
+  await page.fill("#fQ", "ana"); await page.keyboard.press("Enter");
+  expect(await page.evaluate(() => state.V.length)).toBe(0);
+  await expect(page.locator("#fPeopleRow")).toBeHidden();
+});
+
+test("em inglês, a aba, o filtro e o visualizador ficam sem português", async ({ page }) => {
+  const { erros } = await analisar(page, { prefs: { "pv-idioma": "en" } });
+  await expect(page.locator("#tab-pessoas .long")).toHaveText("People");
+  await page.evaluate(() => i18nMiss.clear());   /* nomes de lugares das fotos de exemplo, vistos antes */
+  await ir(page, "linha"); await ir(page, "pessoas");
+  await expect(page.locator("#pplOthers h3")).toHaveText("Other people");
+  await page.click("#pplMain .pcard >> nth=0 >> .pmore"); await page.keyboard.press("Escape");
+  await ir(page, "linha"); await page.click("#btnFilters"); await page.click("#fPeopleSum"); await page.keyboard.press("Escape");
+  await page.evaluate(() => LB.open(state.photos.find(p => p.name === "IMG_20250801_100000.jpg").id, state.V));
+  await expect(page.locator("#lbMeta")).toContainText("People");
+  await expect(page.locator("#lbMeta .lbface >> nth=0")).toContainText("No name");
+  expect(await page.evaluate(() => [...i18nMiss])).toEqual([]);
+  semErros(erros);
+});

@@ -86,7 +86,15 @@ const People = {
     const had = state.filter.people.length;
     this.compute();
     if (had || state.filter.q.trim()) renderAll();
+    renderPeopleOpts(); syncFilterUI(); renderChips();
     if (state.view === "pessoas" && $("#pplGrid")) { this.renderGrid(); this.count(); } else this.render();
+    if (!$("#lb").hidden && LB.list[LB.i]) LB.meta(LB.list[LB.i]);
+  },
+  /* pessoas que mais aparecem nestas fotos: [{ x, c }] */
+  top(ps, n = 6) {
+    const m = new Map();
+    for (const p of ps) if (p.ppl) for (const x of p.ppl) if (!x.hidden) m.set(x, (m.get(x) || 0) + 1);
+    return [...m].map(([x, c]) => ({ x, c })).filter(o => o.c > 1 || o.x.name).sort((a, b) => b.c - a.c || (!!b.x.name - !!a.x.name)).slice(0, n);
   },
   count() {
     const n = this.list.filter(x => !x.hidden && (x.name || x.n >= this.MIN)).length;
@@ -208,7 +216,7 @@ const People = {
     const li = (icon, b, t) => `<li>${ic(icon)}<span><b>${T(b)}</b> ${T(t)}</span></li>`;
     return `<div class="pplintro"><span class="ei">${ic("scan-face")}</span>
       <h3>${T("Encontre as pessoas nas suas fotos")}</h3>
-      <p>${T("O PhotoView pode juntar as fotos de cada pessoa pelo rosto. Depois é só dar um nome para ver todas as fotos da Ana ou do João de uma vez.")}</p>
+      <p>${T("O PhotoView pode juntar as fotos de cada pessoa pelo rosto. Depois é só dar um nome para ver todas as fotos da Ana ou do Pedro de uma vez.")}</p>
       <ul class="pplpriv">
         ${li("shield-check", "Roda só neste computador.", "O reconhecimento acontece dentro do navegador, sem servidor.")}
         ${li("cloud-off", "Nada é enviado.", "Nenhuma foto, rosto ou nome sai do seu computador.")}

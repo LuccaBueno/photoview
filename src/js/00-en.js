@@ -222,7 +222,7 @@ const EN = {
   "Pessoas ativada. Tudo acontece neste computador.": "People turned on. Everything happens on this computer.",
   "Pessoas está ativada. O reconhecimento roda só neste computador e nada é enviado.": "People is on. Recognition runs only on this computer and nothing is uploaded.",
   "Encontre as pessoas nas suas fotos": "Find the people in your photos",
-  "O PhotoView pode juntar as fotos de cada pessoa pelo rosto. Depois é só dar um nome para ver todas as fotos da Ana ou do João de uma vez.": "PhotoView can group each person's photos by their face. Then just add a name to see all of Ana's or João's photos at once.",
+  "O PhotoView pode juntar as fotos de cada pessoa pelo rosto. Depois é só dar um nome para ver todas as fotos da Ana ou do Pedro de uma vez.": "PhotoView can group each person's photos by their face. Then just add a name to see all of Ana's or Pedro's photos at once.",
   "Roda só neste computador.": "Runs only on this computer.", "O reconhecimento acontece dentro do navegador, sem servidor.": "Recognition happens inside the browser, with no server.",
   "Nada é enviado.": "Nothing is uploaded.", "Nenhuma foto, rosto ou nome sai do seu computador.": "No photo, face or name leaves your computer.",
   "Os dados ficam no navegador.": "The data stays in the browser.", "Você pode apagar tudo quando quiser, com um botão.": "You can delete it all whenever you want, with one button.",
@@ -248,5 +248,9 @@ const EN = {
   "Não é esta pessoa…": "Not this person…", "Qual rosto não é de {}?": "Which face isn't {}?", "Toque no rosto que não deveria estar aqui. Ele sai do grupo e não volta.": "Tap the face that shouldn't be here. It leaves the group and won't come back.",
   "Foto tirada de {}. A foto continua no lugar.": "Photo removed from {}. The photo stays where it is.",
   "Esconder": "Hide", "Mostrar de novo": "Show again", "{} ficou escondida. Ela continua em “Pessoas escondidas”.": "{} is now hidden. It stays under “Hidden people”.", "{} voltou a aparecer.": "{} is showing again.",
-  "Escolher a foto de capa": "Choose the cover photo", "Toque no rosto que vai aparecer no círculo.": "Tap the face that will show in the circle.", "Capa trocada.": "Cover changed."
+  "Escolher a foto de capa": "Choose the cover photo", "Toque no rosto que vai aparecer no círculo.": "Tap the face that will show in the circle.", "Capa trocada.": "Cover changed.",
+  "Quem": "Who", "Todas as pessoas": "All people", "Procurar pessoa": "Find person", "Nenhuma pessoa com esse nome.": "No person with that name.", "Desmarcar todas": "Clear all",
+  "Marque várias para ver as fotos em que todas aparecem juntas.": "Check several to see the photos where they all appear together.", "{} pessoas juntas": "{} people together",
+  "Buscar: lugar, pessoa, mês, ano, câmera ou arquivo": "Search: place, person, month, year, camera or file",
+  "Não é {}: tirar esta foto do grupo": "Not {}: remove this photo from the group", "Não é {}": "Not {}", "Pessoas que mais apareceram": "People who appeared the most"
 };

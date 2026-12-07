@@ -36,7 +36,7 @@ const Retro = {
     for (const p of ok.filter(p => !used.has(p.id)).sort((a, b) => score(b) - score(a))) { if (best.length >= 9) break; best.push(p); used.add(p.id); }
     best.sort((a, b) => score(b) - score(a));
     const hero = best[0] || null; best.sort((a, b) => a.date - b.date);
-    return { y, ps, n: ps.length, nPhotos: photos.length, nVideos: ps.length - photos.length, days, km: Math.round(km), places, countries, trips, months, best, hero,
+    return { y, ps, n: ps.length, people: People.top(ps, 6), nPhotos: photos.length, nVideos: ps.length - photos.length, days, km: Math.round(km), places, countries, trips, months, best, hero,
       first: ps[0] && ps[0].date, last: ps[ps.length - 1] && ps[ps.length - 1].date };
   },
   async render() {
@@ -55,6 +55,8 @@ const Retro = {
       <div class="kpis rtkpis">${kpi(fNum.format(d.nPhotos), d.nPhotos === 1 ? "foto" : "fotos")}${kpi(fNum.format(d.nVideos), d.nVideos === 1 ? "vídeo" : "vídeos")}${kpi(fNum.format(d.days), "dias com fotos")}
         ${kpi(fNum.format(d.places.length), d.places.length === 1 ? "lugar" : "lugares")}${kpi(fNum.format(d.countries.length), d.countries.length === 1 ? "país" : "países")}${kpi(fNum.format(d.km), "km entre as fotos")}</div>
       <section class="rtsec"><h3>Melhores fotos</h3>${d.best.length ? `<div class="rtbest" data-list="${d.best.map(p => p.id).join(",")}">${d.best.map(p => tileHTML(p)).join("")}</div>` : '<p class="muted">Sem fotos para escolher neste ano.</p>'}</section>
+      ${d.people.length ? `<section class="rtsec" id="rtPeople"><h3>${T("Pessoas que mais apareceram")}</h3><div class="rtppl">${d.people.map(({ x, c }) =>
+        `<article class="pcard"><button class="pface" type="button" data-ppl-open="${esc(x.id)}" aria-label="${esc(tx`Ver as fotos de ${x.name || T("pessoa sem nome")}`)}">${avatarHTML(x.cover)}</button><div class="pmeta"><b>${x.name ? esc(x.name) : `<span class="muted">${T("Sem nome")}</span>`}</b><span>${plural(c, "foto", "fotos")}</span></div></article>`).join("")}</div></section>` : ""}
       <div class="rtcols">
         <section class="rtsec panel"><h3>Lugares</h3><div class="hbars">${d.places.length ? d.places.slice(0, 6).map(([n, c]) => `<div class="hrow"><span class="lab">${esc(n)}</span><span class="val">${fNum.format(c)}</span><div class="track"><i style="width:${c / d.places[0][1] * 100}%"></i></div></div>`).join("") : '<p class="muted">Nenhuma foto com local.</p>'}</div></section>
         <section class="rtsec panel"><h3>Viagens</h3>${d.trips.length ? `<div class="triplist">${d.trips.slice().reverse().map(t => `<button type="button" data-trip="${t.i}"><b>${ic("route")}${esc(t.name)}</b><span>${esc(t.when)} · ${plural(t.ps.length, "item", "itens")} · ${T("toque para reproduzir")}</span></button>`).join("")}</div>` : '<p class="muted">Nenhuma viagem neste ano.</p>'}</section>
@@ -76,7 +78,10 @@ const Retro = {
       const imgs = await Promise.all(d.best.map(async p => { try { return await createImageBitmap(p.tb || await (await fetch(p.thumb)).blob()); } catch (e) { return null; } }));
       const nb = imgs.length, cols = 3, cell = (W - 2 * P - (cols - 1) * 12) / cols, gridH = nb ? Math.ceil(nb / cols) * (cell + 12) : 0;
       const places = d.places.slice(0, 5), trips = d.trips.slice().reverse().slice(0, 4);
-      const H = 470 + 300 + 70 + gridH + 70 + Math.max(places.length * 54, trips.length * 62, 60) + 140;
+      /* pessoas que mais apareceram: fotos redondas lado a lado */
+      const ppl = d.people.slice(0, 5), pims = await Promise.all(ppl.map(async o => { try { return o.x.cover.f.c ? await createImageBitmap(o.x.cover.f.c) : null; } catch (e) { return null; } }));
+      const pplH = ppl.length ? 260 : 0;
+      const H = 470 + 300 + 70 + gridH + pplH + 70 + Math.max(places.length * 54, trips.length * 62, 60) + 140;
       const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d");
       const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#0d1b33"); bg.addColorStop(.5, "#101521"); bg.addColorStop(1, "#0b0d12");
       g.fillStyle = bg; g.fillRect(0, 0, W, H);
@@ -99,6 +104,18 @@ const Retro = {
       g.fillStyle = "#fff"; g.font = `600 32px ${F}`; g.fillText(T("Melhores fotos"), P, y + 30); y += 60;
       imgs.forEach((im, i) => { const x = P + (i % cols) * (cell + 12), yy = y + Math.floor(i / cols) * (cell + 12); if (im) cover(im, x, yy, cell, cell, 16); else { g.fillStyle = "#1c2129"; rr(x, yy, cell, cell, 16); g.fill(); } });
       y += gridH + 30;
+      if (ppl.length) {
+        g.fillStyle = "#fff"; g.font = `600 32px ${F}`; g.fillText(T("Pessoas que mais apareceram"), P, y + 30);
+        const cw2 = (W - 2 * P) / 5, R = 64;
+        ppl.forEach((o, i) => { const cx = P + cw2 * i + cw2 / 2, cy = y + 70 + R, im = pims[i];
+          g.save(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.clip();
+          if (im) g.drawImage(im, cx - R, cy - R, 2 * R, 2 * R); else { g.fillStyle = "#1c2129"; g.fillRect(cx - R, cy - R, 2 * R, 2 * R); }
+          g.restore(); g.textAlign = "center";
+          const nm = o.x.name || T("Sem nome"); g.fillStyle = "#e8ebf1"; g.font = `600 24px ${F}`; g.fillText(nm.length > 14 ? nm.slice(0, 13) + "…" : nm, cx, cy + R + 36);
+          g.fillStyle = "#a4acba"; g.font = `500 20px ${F}`; g.fillText(plural(o.c, "foto", "fotos"), cx, cy + R + 64); g.textAlign = "left"; });
+        pims.forEach(im => im && im.close && im.close());
+        y += pplH;
+      }
       /* lugares e viagens lado a lado */
       const cw = (W - 2 * P - 32) / 2;
       g.fillStyle = "#fff"; g.font = `600 32px ${F}`; g.fillText(T("Lugares"), P, y + 30); g.fillText(T("Viagens"), P + cw + 32, y + 30);

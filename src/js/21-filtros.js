@@ -23,6 +23,17 @@ function buildFilterOptions(prim) {
   $("#fTrip").hidden = !ts.length;
   if (!ts.some(t => t.key === f.trip)) f.trip = "";
   buildAlbumOpts();
+  renderPeopleOpts();
+}
+/* filtro Quem: pessoas com rosto encontrado (Pessoas ligada) */
+function renderPeopleOpts() {
+  const all = People.list.filter(x => !x.hidden);
+  $("#fPeopleRow").hidden = !all.length;
+  const q = norm($("#fPeopleQ").value.trim()), sel = new Set(state.filter.people);
+  const list = all.filter(x => !q || norm(People.label(x)).includes(q)).slice(0, 300);
+  $("#fPeopleOpts").innerHTML = list.length ? list.map(x => { const id = x.man ? x.man.id : x.id;
+    return `<label><input type="checkbox" data-people="${esc(id)}"${sel.has(id) || sel.has(x.id) ? " checked" : ""}>${avatarHTML(x.cover)}<span class="pn">${x.name ? esc(x.name) : `<i>${T("Sem nome")}</i>`}</span><span>${fNum.format(x.n)}</span></label>`; }).join("")
+    : `<p class="note" style="padding:4px 6px">${T("Nenhuma pessoa com esse nome.")}</p>`;
 }
 function renderPlaceOpts() {
   const q = norm($("#fPlacesQ").value.trim()), sel = new Set(state.filter.places);
@@ -33,7 +44,8 @@ function renderPlaceOpts() {
 function hay(p) {
   if (p._h) return p._h;
   const l = loc(p), d = p.date, mm = String(d.getMonth() + 1).padStart(2, "0");
-  return p._h = norm([l ? [l.place.label, l.place.city, l.place.country, l.place.uf].join(" ") : T("sem localização"), camName(p), p.make || "", p.path,
+  const names = p.ppl ? p.ppl.filter(x => x.name).map(x => x.name).join(" ") : "";
+  return p._h = norm([names, l ? [l.place.label, l.place.city, l.place.country, l.place.uf].join(" ") : T("sem localização"), camName(p), p.make || "", p.path,
     fMonth.format(d), MES[d.getMonth()], `${mm}/${d.getFullYear()}`, `${d.getMonth() + 1}/${d.getFullYear()}`, p.video ? "vídeo video" : "foto photo"].join(" | "));
 }
 function matchQ(p, toks) {
@@ -121,6 +133,9 @@ function syncFilterUI() {
   document.querySelectorAll("#filters [data-wd]").forEach(c => c.checked = f.wd.includes(c.dataset.wd));
   document.querySelectorAll("#fPlacesOpts [data-place]").forEach(c => c.checked = f.places.includes(c.dataset.place));
   const n = f.places.length;
+  const np = f.people.length, p1 = np === 1 && People.get(f.people[0]);
+  $("#fPeopleSum").textContent = !np ? T("Todas as pessoas") : p1 ? People.label(p1) : tx`${fNum.format(np)} pessoas juntas`;
+  document.querySelectorAll("#fPeopleOpts [data-people]").forEach(c => c.checked = f.people.includes(c.dataset.people));
   $("#fPlacesSum").textContent = !n ? T("Todos os lugares") : n === 1 ? (f.places[0] === NONE ? T("Sem localização") : f.places[0]) : plural(n, "lugar", "lugares");
 }
 function applyFilters() { Trip.stop(); Trip.i = 0; renderAll(); }
