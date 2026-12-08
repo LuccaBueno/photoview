@@ -83,8 +83,8 @@ test("Pausar e Continuar; a análise segue de onde parou", async ({ page }) => {
   await page.evaluate(() => { window.__rostosAtraso = 0; window.__rostosTrava = false; });
   await page.click("#pplPause");
   await page.waitForFunction(() => !Faces.busy && Faces.count().done === 9);
-  // só as fotos que faltavam foram analisadas
-  expect(await page.evaluate(() => window.__rostos.chamadas) - antes).toBeLessThanOrEqual(9 - parou + 1);
+  // só as fotos que faltavam foram analisadas, uma vez cada (a que estava no meio quando pausou não é refeita)
+  expect(await page.evaluate(() => window.__rostos.chamadas) - antes).toBe(9 - parou);
   semErros(erros);
 });
 

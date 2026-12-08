@@ -10,7 +10,7 @@ const FACE_V = 1;
    BLUR: nitidez mínima do rosto (desvio do laplaciano num recorte de 64 px), calibrada em fotos reais e de teste */
 const FC = { SIDE: 800, MIN_PX: 36, SCORE: .5, BLUR: 4, CROP: 128 };
 const Faces = {
-  lib: null, ready: false, busy: false, gen: 0, err: null, last: 0,
+  lib: null, ready: false, busy: false, gen: 0, err: null, last: 0, doing: new Set(),   /* doing: fotos sendo analisadas agora (de uma rodada pausada, inclusive) */
   load() {
     if (!this.lib) this.lib = (async () => {
       if (!window.faceapi) await new Promise((res, rej) => {
@@ -80,7 +80,7 @@ const Faces = {
   /* analisa o que falta, uma foto por vez; continua de onde parou (as já analisadas têm p.faces) */
   async start() {
     if (this.busy || !People.on || People.P.paused) return;
-    const list = state.photos.filter(p => this.eligible(p) && !p.faces);
+    const list = state.photos.filter(p => this.eligible(p) && !p.faces && !this.doing.has(p));
     if (!list.length) { this.prog(); return; }
     this.busy = true; this.err = null; const gen = ++this.gen;
     this.prog();
@@ -92,10 +92,13 @@ const Faces = {
     }
     let lastUpd = performance.now(), changed = 0;
     while (list.length && gen === this.gen && People.on) {
-      const p = list.shift(); if (p.faces || !state.byId.has(p.id)) continue;
+      const p = list.shift(); if (p.faces || this.doing.has(p) || !state.byId.has(p.id)) continue;
+      this.doing.add(p);
       try { p.faces = await this.detect(p); }
       catch (e) { console.warn("Rostos", p.name, e); p.faces = { v: FACE_V, l: [], err: 1 }; }
-      if (gen !== this.gen || !People.on) { if (gen !== this.gen) delete p.faces; break; }
+      finally { this.doing.delete(p); }
+      /* pausou no meio desta foto: o resultado vale e fica guardado; só some se os dados de rostos foram apagados */
+      if (gen !== this.gen || !People.on) { if (People.on) Idx.put(p); else delete p.faces; break; }
       Idx.put(p); if (p.faces.l.length) changed++;
       if (performance.now() - lastUpd > 600) { lastUpd = performance.now(); this.prog(); }
       if (changed && performance.now() - this.last > 4000) { this.last = performance.now(); changed = 0; People.changed(); }
@@ -104,7 +107,7 @@ const Faces = {
     if (gen !== this.gen) return;
     this.busy = false; this.prog(); People.changed();
     /* fotos que chegaram durante a análise */
-    if (People.on && state.photos.some(p => this.eligible(p) && !p.faces)) setTimeout(() => this.start(), 0);
+    if (People.on && state.photos.some(p => this.eligible(p) && !p.faces && !this.doing.has(p))) setTimeout(() => this.start(), 0);
   },
   stop() { this.gen++; this.busy = false; },
   pause() { People.P.paused = true; People.save(); this.stop(); this.prog(); },
