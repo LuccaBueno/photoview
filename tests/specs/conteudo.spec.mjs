@@ -229,3 +229,17 @@ test("em inglês: painel traduzido e a busca vai direto para o modelo, sem o dic
   expect(await page.evaluate(() => [...Content.q.keys()])).toEqual(["a photo of beach"]);
   semErros(erros);
 });
+
+test("palavra fora do dicionário mostra uma dica discreta; em inglês vai direto para o modelo", async ({ page }) => {
+  const { erros } = await analisar(page);
+  await buscar(page, "lhama");
+  await expect(page.locator("#csHint")).toHaveText("Não conheço “lhama”. Tente uma palavra mais simples ou em inglês.");
+  await buscar(page, "cachorro");
+  await expect(page.locator("#csHint")).toHaveCount(0);
+  // em inglês, mesmo com a interface em português: sem dica e com resultado
+  await buscar(page, "dog");
+  await expect(page.locator("#csHint")).toHaveCount(0);
+  expect((await mostradas(page)).sort()).toEqual(["20240420_1000", "20240421_1000"]);
+  expect(await page.evaluate(() => Content.q.has("a photo of dog"))).toBe(true);
+  semErros(erros);
+});

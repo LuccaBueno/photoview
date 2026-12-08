@@ -250,17 +250,19 @@ const Content = {
   },
   /* barra acima dos resultados: quantos, ordem (mais parecidas ou por data) e "procurando…" */
   rankBar() {
-    const el = $("#rankBar"), on = state.view === "linha" && (state.ranked || (this.pending && !!state.filter.q.trim()));
+    const el = $("#rankBar"), on = state.view === "linha" && (state.ranked || this.unknown.length > 0 || (this.pending && !!state.filter.q.trim()));
     el.hidden = !on; if (!on) return;
     const n = state.V.length, by = state.rankBy;
     el.innerHTML = (state.ranked ? `<b>${state.filter.sim ? plural(n, "foto parecida", "fotos parecidas") : plural(n, "resultado", "resultados")}</b>
       <div class="seg" role="group" aria-label="${T("Ordem dos resultados")}"><button type="button" data-rank="sim" aria-pressed="${by !== "data"}">${T("Mais parecidas primeiro")}</button><button type="button" data-rank="data" aria-pressed="${by === "data"}">${T("Por data")}</button></div>` : "")
-      + (this.pending ? `<span>${T("Procurando pelo conteúdo das fotos…")}</span>` : "");
+      + (this.pending ? `<span>${T("Procurando pelo conteúdo das fotos…")}</span>` : "")
+      + (this.unknown.length ? `<span class="cshint" id="csHint">${ic("info")}${tx`Não conheço “${this.unknown.join(" ")}”. Tente uma palavra mais simples ou em inglês.`}</span>` : "");
   },
   /* plano da busca: palavras que são ano, palavras conhecidas (lugar, pessoa, câmera, mês) e o que sobra,
      que vai para a busca por conteúdo. "praia 2024 ana" = conteúdo "praia" + ano 2024 + Ana */
+  unknown: [],
   plan(raw) {
-    this.pending = false;
+    this.pending = false; this.unknown = [];
     const words = raw.trim().split(/\s+/).filter(Boolean), stop = ["de", "do", "da", "em"];
     const toks = words.map(norm).filter(t => t && !stop.includes(t));
     const years = toks.filter(t => /^(19|20)\d\d$/.test(t)), rest = toks.filter(t => !years.includes(t));
@@ -273,6 +275,8 @@ const Content = {
     if (!want.length) return out;
     const kept = words.filter(w => { const n = norm(w); return !years.includes(n) && !need.includes(n); });
     const text = (LANG === "en" ? kept.join(" ") : csTranslate(kept.join(" "))).trim();
+    /* palavra em português que o dicionário não conhece: segue como foi escrita (serve se for inglês) e aparece uma dica */
+    if (LANG !== "en") this.unknown = csUnknown(kept.join(" "));
     if (text) out.cs = { text, need, vec: this.vec(CS_TPL + text) };
     this.pending = !!(out.cs && !out.cs.vec);
     return out;

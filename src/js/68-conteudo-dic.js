@@ -97,3 +97,11 @@ function csTranslate(q) {
   }
   return out.map(x => x.en).join(" ").replace(/\s+/g, " ").trim();
 }
+/* palavras em inglês que o modelo entende: as do próprio dicionário e as de ligação. Quem digita em inglês não vê a dica */
+const CS_EN = new Set([...[...CS_DIC.values()].join(" ").replace(/\*/g, "").split(/\s+/), "the", "a", "an", "of", "in", "on", "at", "with", "and", "photo", "picture", "near", "under", "without", "some", "my", "our"]);
+/* palavras da busca que não estão no dicionário nem são inglês conhecido (para a dica "Não conheço…") */
+function csUnknown(q) {
+  return q.trim().split(/\s+/).filter(w => { const n = norm(w).replace(/[^\p{L}\p{N}'-]/gu, "");
+    return n && !/^\d+$/.test(n) && !csInDic(n) && !CS_OF.has(n) && !(n in CS_LINK) && !CS_EN.has(n) && !CS_EN.has(n.replace(/s$/, "")); })
+    .filter(w => !CS_DIC_TXT.includes("|" + norm(w) + " ") && !CS_DIC_TXT.includes(" " + norm(w) + "="));   /* parte de uma expressão ("pôr", "sol") */
+}
