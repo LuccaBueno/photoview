@@ -207,7 +207,7 @@ Texts are written in Portuguese in the code. `T("texto")` and ``tx`texto ${valor
 - Cities: [GeoNames](https://www.geonames.org) (CC BY 4.0), via `all-the-cities`; Brazilian municipalities: [IBGE](https://www.ibge.gov.br) (Localidades do Brasil 2022 and population estimates)
 - Faces: [face-api](https://github.com/vladmandic/face-api) (MIT), running in the browser
 - Content search: [Transformers.js](https://github.com/huggingface/transformers.js) (Apache 2.0) with Apple's [MobileCLIP-S0](https://github.com/apple/ml-mobileclip) model ([weights license](https://github.com/apple/ml-mobileclip/blob/main/LICENSE_weights_data)), converted by [Xenova](https://huggingface.co/Xenova/mobileclip_s0), running in the browser
-- Sample photos in the Content search screenshots: 12 photos from [Wikimedia Commons](https://commons.wikimedia.org), all **CC0** (public domain), picked and checked one by one at full size: only landscapes and animals, no identifiable people. Author of each:
+- Sample photos in the Content search screenshots (and in the `assets/social-preview.png` preview): 12 photos from [Wikimedia Commons](https://commons.wikimedia.org), all **CC0** (public domain), picked and checked one by one at full size: only landscapes and animals, no identifiable people. Author of each:
   - [Parasols, Evening, Beach, Rincon de la Victoria, Andalusia, Spain](https://commons.wikimedia.org/wiki/File:Parasols,_Evening,_Beach,_Rincon_de_la_Victoria,_Andalusia,_Spain.jpg), Jebulon
   - [Dominican Republic Beach Bavaro Tropics](https://commons.wikimedia.org/wiki/File:Dominican_Republic_Beach_Bavaro_Tropics.jpg), DEZALB
   - [Komos site baie Crète](https://commons.wikimedia.org/wiki/File:Komos_site_baie_Crète.jpg), Jebulon

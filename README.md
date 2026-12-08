@@ -207,7 +207,7 @@ Para refazer os ícones do app depois de mudar `assets/logo.svg`: `npm i puppete
 - Cidades: [GeoNames](https://www.geonames.org) (CC BY 4.0), via `all-the-cities`; municípios do Brasil: [IBGE](https://www.ibge.gov.br) (Localidades do Brasil 2022 e estimativas de população)
 - Rostos: [face-api](https://github.com/vladmandic/face-api) (MIT), rodando no navegador
 - Busca por conteúdo: [Transformers.js](https://github.com/huggingface/transformers.js) (Apache 2.0) com o modelo [MobileCLIP-S0](https://github.com/apple/ml-mobileclip) da Apple ([licença dos pesos](https://github.com/apple/ml-mobileclip/blob/main/LICENSE_weights_data)), convertido por [Xenova](https://huggingface.co/Xenova/mobileclip_s0), rodando no navegador
-- Fotos de exemplo das capturas da Busca por conteúdo: 12 fotos do [Wikimedia Commons](https://commons.wikimedia.org), todas **CC0** (domínio público), escolhidas e conferidas uma a uma em tamanho grande: só paisagens e animais, sem nenhuma pessoa identificável. Autor de cada uma:
+- Fotos de exemplo das capturas da Busca por conteúdo (e da prévia `assets/social-preview.png`): 12 fotos do [Wikimedia Commons](https://commons.wikimedia.org), todas **CC0** (domínio público), escolhidas e conferidas uma a uma em tamanho grande: só paisagens e animais, sem nenhuma pessoa identificável. Autor de cada uma:
   - [Parasols, Evening, Beach, Rincon de la Victoria, Andalusia, Spain](https://commons.wikimedia.org/wiki/File:Parasols,_Evening,_Beach,_Rincon_de_la_Victoria,_Andalusia,_Spain.jpg), Jebulon
   - [Dominican Republic Beach Bavaro Tropics](https://commons.wikimedia.org/wiki/File:Dominican_Republic_Beach_Bavaro_Tropics.jpg), DEZALB
   - [Komos site baie Crète](https://commons.wikimedia.org/wiki/File:Komos_site_baie_Crète.jpg), Jebulon
