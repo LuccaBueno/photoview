@@ -71,6 +71,7 @@ test("Pausar e Continuar; a análise segue de onde parou", async ({ page }) => {
   await page.click("#pplOn");
   await expect(page.locator("#pplProgText")).toContainText(/Analisando rostos: \d de 9/);
   await page.waitForFunction(() => Faces.count().done >= 2);
+  await page.evaluate(() => { window.__rostosTrava = true; });   /* segura a análise: numa máquina lenta ela poderia terminar antes do clique */
   await page.click("#pplPause");
   await expect(page.locator("#pplProgText")).toContainText("Análise pausada");
   await expect(page.locator("#pplPause")).toHaveText("Continuar");
@@ -79,7 +80,7 @@ test("Pausar e Continuar; a análise segue de onde parou", async ({ page }) => {
   await page.waitForTimeout(1200);
   expect(await page.evaluate(() => [Faces.count().done, JSON.parse(localStorage.getItem("pv-pessoas")).paused])).toEqual([parou, true]);
   const antes = await page.evaluate(() => window.__rostos.chamadas);
-  await page.evaluate(() => { window.__rostosAtraso = 0; });
+  await page.evaluate(() => { window.__rostosAtraso = 0; window.__rostosTrava = false; });
   await page.click("#pplPause");
   await page.waitForFunction(() => !Faces.busy && Faces.count().done === 9);
   // só as fotos que faltavam foram analisadas
@@ -147,7 +148,11 @@ test("Precisão: mais separado divide, mais junto volta a juntar; fica salva", a
 const idDe = (page, ...fotos) => page.evaluate(fs => { const x = People.list.find(x => fs.every(f => x.photos.some(p => p.name.includes(f)))); return x && x.id; }, fotos);
 const fotosDe = (page, nome) => page.evaluate(n => { const x = People.list.find(x => x.name === n); return x ? x.photos.map(p => p.name.slice(4, 17)).join(" ") : null; }, nome);
 async function menu(page, id, acao) { await page.click(`[data-ppl-menu="${id}"]`); await page.click(`#pplMenu [data-ppl-act="${acao}"]`); }
-async function darNome(page, id, nome) { await menu(page, id, "name"); await page.fill("#dlgIn", nome); await page.click("#dlgOk"); }
+/* o nome só é salvo quando a janela termina de fechar (evento assíncrono): espera o nome aparecer ou a pergunta "Já existe…" */
+async function darNome(page, id, nome) {
+  await menu(page, id, "name"); await page.fill("#dlgIn", nome); await page.click("#dlgOk");
+  await page.waitForFunction(n => People.list.some(x => x.name === n) || (document.getElementById("dlg").open && document.getElementById("dlgT").textContent.startsWith("Já existe")), nome);
+}
 
 test("dar nome e abrir a pessoa na linha do tempo", async ({ page }) => {
   const { erros } = await analisar(page);

@@ -44,10 +44,11 @@ export const FALSO = `(() => {
   window.faceapi = {
     nets: { ssdMobilenetv1: net("ssd"), faceLandmark68Net: net("landmarks"), faceRecognitionNet: net("recognition") },
     SsdMobilenetv1Options: function (o) { Object.assign(this, o); },
-    detectAllFaces: cv => ({ withFaceLandmarks: () => ({ withFaceDescriptors: async () => { if (window.__rostosAtraso) await new Promise(r => setTimeout(r, window.__rostosAtraso)); return achar(cv); } }) })
+    detectAllFaces: cv => ({ withFaceLandmarks: () => ({ withFaceDescriptors: async () => { if (window.__rostosAtraso) await new Promise(r => setTimeout(r, window.__rostosAtraso)); while (window.__rostosTrava) await new Promise(r => setTimeout(r, 50)); return achar(cv); } }) })
   };
 })();`;
 
+/* window.__rostosAtraso (ms) deixa cada análise mais lenta; window.__rostosTrava = true segura a análise até voltar a false */
 /* troca a biblioteca pelo detector de teste e conta os pedidos dos modelos reais (não deve haver nenhum) */
 export async function detectorFalso(page) {
   const pedidos = { lib: 0, modelos: 0 };
