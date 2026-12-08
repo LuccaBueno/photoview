@@ -23,6 +23,7 @@ function go(v, push = true) {
   if (v === "numeros") requestAnimationFrame(balanceStats);
   if (v === "revisar") Review.show();
   if (v === "pessoas") People.render();
+  Content.rankBar();
 }
 function renderAll() {
   state.V = visible(); state.moments = computeMoments(state.V); state.trips = tripsIn(state.V);
@@ -40,7 +41,7 @@ function renderAll() {
   if (state.view === "revisar") Review.show(); else Review.res = null;
   MapView.sel = null; MapTime.stop(); MapTime.pos = -1; MapView.updArea(); MapView.render(true);
   if (state.view === "viagem") Trip.render(); else { Trip.buildScope(); Trip.compute(); }
-  People.after();
+  People.after(); Content.after(); Content.rankBar(); Content.panel();
   observeThumbs();
 }
 /* avisos no canto: somem sozinhos; os "fixos" (ex.: nova versão) ficam até a pessoa tocar */

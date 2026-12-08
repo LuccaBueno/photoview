@@ -32,7 +32,18 @@ $("#btnKeys2").onclick = openKeys;
 document.addEventListener("click", e => {
   if (e.target.closest("[data-open-dir]")) openDir();
   else if (e.target.closest("[data-clear-filters]")) { state.filter = FILTER_DEF(); applyFilters(); }
+  else if (e.target.closest("[data-cs-open]")) Content.openPanel();
 });
+/* busca por conteúdo: botão na busca, item do menu ⋯, painel, Pausar/Continuar e ordem dos resultados */
+$("#csBtn").onclick = () => { Content.panel(true); Menu.toggle($("#csBtn"), $("#csPanel")); };
+$("#btnCs").onclick = e => { e.stopPropagation(); Menu.close(); Content.openPanel(); };
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-cs-act]"); if (!b) return;
+  const a = b.dataset.csAct;
+  if (a === "on") Content.enable(); else if (a === "wipe") { Menu.close(); Content.wipe(); } else if (a === "pause") Content.pause(); else if (a === "resume") Content.resume();
+});
+$("#rankBar").addEventListener("click", e => { const b = e.target.closest("[data-rank]"); if (!b || state.rankBy === b.dataset.rank) return; state.rankBy = b.dataset.rank; Content.rankBar(); renderTimeline(); observeThumbs(); scrollTo(0, 0); });
+$("#lbSim").onclick = () => { const p = LB.list[LB.i]; if (!p) return; LB.close(); Content.similar(p); };
 /* gráfico por mês */
 $("#histToggle").onclick = () => { LS.set("pv-histograma", !histOn()); syncHist(); renderHist(); Scrub.measure(); };
 $("#fileInput").onchange = e => { importFiles([...e.target.files]); e.target.value = ""; };
@@ -63,7 +74,7 @@ document.addEventListener("click", e => { const d = $("#fPeople"); if (d.open &&
 $("#fPlacesNone").onclick = () => { state.filter.places = []; renderPlaceOpts(); applyFilters(); };
 document.addEventListener("click", e => { const d = $("#fPlaces"); if (d.open && !d.contains(e.target)) d.open = false; });
 let qT;
-$("#fQ").addEventListener("input", e => { clearTimeout(qT); qT = setTimeout(() => { state.filter.q = e.target.value; applyFilters(); }, 300); });
+$("#fQ").addEventListener("input", e => { if (Menu.cur && Menu.cur.el.id === "csPanel") Menu.close(); clearTimeout(qT); qT = setTimeout(() => { state.filter.q = e.target.value; applyFilters(); }, 300); });
 $("#fQ").addEventListener("keydown", e => { if (e.key === "Enter") { clearTimeout(qT); state.filter.q = e.target.value; applyFilters(); } });
 $("#fChips").addEventListener("click", e => {
   const b = e.target.closest("[data-rmf]"); if (!b) return;
@@ -124,7 +135,7 @@ document.addEventListener("click", e => {
   const id = +t.dataset.open;
   if (state.selecting && t.closest("#timeline")) { state.sel.has(id) ? state.sel.delete(id) : state.sel.add(id); t.classList.toggle("sel", state.sel.has(id)); updSel(); return; }
   /* na linha do tempo, as setas percorrem tudo o que está sendo mostrado (com os filtros), na ordem da tela */
-  if (t.closest("#timeline")) { LB.open(id, ord(state.V)); return; }
+  if (t.closest("#timeline")) { LB.open(id, state.ranked && state.rankBy !== "data" ? rankedList() : ord(state.V)); return; }
   const gl = t.closest("[data-gl]"), holder = t.closest("[data-list]");
   LB.open(id, gl ? GL.get(gl.dataset.gl) : holder ? holder.dataset.list.split(",").map(Number).map(i => state.byId.get(i)).filter(Boolean) : null);
 });

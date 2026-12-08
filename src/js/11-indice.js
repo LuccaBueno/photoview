@@ -22,14 +22,14 @@ const Idx = {
   pending: new Map(), noThumbs: false, timer: null,
   rec(p) {
     return { dir: p.dirKey, path: p.path, name: p.name, size: p.size, mod: p.mod, date: +p.origDate, src: p.dateSource, exifDate: p.exifDate, make: p.make, model: p.model, lens: p.lens,
-      exp: p.exp, w: p.w, h: p.h, rot: p.rot, lat: p.lat, lon: p.lon, alt: p.alt, gs: p.gpsSrc, video: !!p.video, dur: p.dur, viewable: p.viewable, q: p.q || null, fc: this.faces(p), noThumb: !p.thumb && !p.needThumb, tb: this.noThumbs ? null : (p.tb || null) };
+      exp: p.exp, w: p.w, h: p.h, rot: p.rot, lat: p.lat, lon: p.lon, alt: p.alt, gs: p.gpsSrc, video: !!p.video, dur: p.dur, viewable: p.viewable, q: p.q || null, fc: this.faces(p), cv: p.cv || null, noThumb: !p.thumb && !p.needThumb, tb: this.noThumbs ? null : (p.tb || null) };
   },
   fromRec(r) {
     const p = { id: state.nextId++, name: r.name, path: r.path, size: r.size, mod: r.mod, exp: r.exp || {}, make: r.make, model: r.model, lens: r.lens, w: r.w, h: r.h, rot: r.rot,
       alt: r.alt, dur: r.dur, viewable: r.viewable, dirKey: r.dir, cached: true };
     if (r.video) p.video = true;
     if (r.lat != null) { p.lat = r.lat; p.lon = r.lon; p.place = placeOf(p.lat, p.lon); }
-    p.date = p.origDate = new Date(r.date); p.dateSource = r.src; p.exifDate = r.exifDate; if (r.gs) p.gpsSrc = r.gs; if (r.q && r.q.v === QUAL_V) p.q = r.q; if (r.fc && r.fc.v === FACE_V) p.faces = r.fc;
+    p.date = p.origDate = new Date(r.date); p.dateSource = r.src; p.exifDate = r.exifDate; if (r.gs) p.gpsSrc = r.gs; if (r.q && r.q.v === QUAL_V) p.q = r.q; if (r.fc && r.fc.v === FACE_V) p.faces = r.fc; if (r.cv && r.cv.v === CS_V && r.cv.m === CS_MODEL.id) p.cv = r.cv;
     if (r.tb) { p.tb = r.tb; p.thumb = URL.createObjectURL(r.tb); } else if (!r.noThumb) p.needThumb = true;
     const a = adj[adjKey(p)]; if (a != null) { p.date = new Date(a); p.edited = true; }
     return p;
@@ -74,6 +74,13 @@ const Idx = {
     try { const db = await openDB(), t = db.transaction("idx", "readwrite");
       t.objectStore("idx").openCursor().onsuccess = e => { const c = e.target.result; if (!c) return; if (c.value.fc) { const r = c.value; delete r.fc; c.update(r); } c.continue(); };
       await idbDone(t); } catch (e) { console.warn("Rostos não apagados do índice", e); }
+  },
+  /* apaga os vetores de conteúdo de todos os registros ("Apagar dados da busca por conteúdo") */
+  async dropContent() {
+    for (const p of this.pending.values()) delete p.cv;
+    try { const db = await openDB(), t = db.transaction("idx", "readwrite");
+      t.objectStore("idx").openCursor().onsuccess = e => { const c = e.target.result; if (!c) return; if (c.value.cv) { const r = c.value; delete r.cv; c.update(r); } c.continue(); };
+      await idbDone(t); } catch (e) { console.warn("Conteúdo não apagado do índice", e); }
   },
   async clearDir(dir) {
     try { const db = await openDB(), t = db.transaction("idx", "readwrite"), st = t.objectStore("idx");

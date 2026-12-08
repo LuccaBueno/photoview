@@ -62,7 +62,7 @@ function setLang(l) {
   if (!LANGS[l] || l === LANG) { langSync(); return; }
   LANG = l; LS.set("pv-idioma", l); langSync();
   initFormats(); initDN(); placeCache.clear(); CDB_N = null;
-  for (const p of state.photos) { if (p.lat != null) p.place = placeOf(p.lat, p.lon); p._h = null; }
+  for (const p of state.photos) { if (p.lat != null) p.place = placeOf(p.lat, p.lon); p._h = p._k = null; }
   translateDOM(document.body);
   /* textos que o código escreve uma vez só */
   $("#btnSelect span").textContent = T(state.selecting ? "Parar de selecionar" : "Selecionar fotos");

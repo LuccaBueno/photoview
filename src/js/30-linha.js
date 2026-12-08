@@ -9,7 +9,7 @@ const favIco = () => `<span class="fv" title="${T("Favorita")}">${ic("star")}</s
 function tileHTML(p, small, selectable) {
   const l = loc(p), fav = Lib.isFav(p), d = p.date;
   const pl = l ? `<span class="pl"><span class="pin${l.est ? " est" : ""}">${ic("map-pin")}</span>${esc(placeName(l))}</span>` : "";
-  const bd = (p.live ? `<span class="live" title="${T("Live Photo: foto com movimento")}">${ic("circle-dot")}Live</span>` : "") + (p.video ? `<span>${ic("play")}${fmtDur(p.dur)}</span>` : "") + (p.copies && p.copies.length ? `<span title="${tx`${p.copies.length + 1} arquivos iguais`}">×${p.copies.length + 1}</span>` : "");
+  const bd = (state.csOnly.has(p.id) ? `<span class="csb" title="${T("Achada pelo que aparece na foto")}">${ic("sparkles")}${T("por conteúdo")}</span>` : "") + (p.live ? `<span class="live" title="${T("Live Photo: foto com movimento")}">${ic("circle-dot")}Live</span>` : "") + (p.video ? `<span>${ic("play")}${fmtDur(p.dur)}</span>` : "") + (p.copies && p.copies.length ? `<span title="${tx`${p.copies.length + 1} arquivos iguais`}">×${p.copies.length + 1}</span>` : "");
   const lbl = `${cap(fLong.format(d))}, ${fTime.format(d)}${l ? ", " + l.place.label + (l.est ? T(" (local estimado)") : "") : ""}${p.video ? T(", vídeo") : ""}${p.live ? ", Live Photo" : ""}${fav ? T(", favorita") : ""}`;
   return `<button class="tile${small ? " sm" : ""}${state.sel.has(p.id) ? " sel" : ""}${fav ? " isfav" : ""}" type="button" data-open="${p.id}" aria-label="${esc(lbl)}">${thumbEl(p)}` +
     `<span class="ov" aria-hidden="true"><b>${dShort(d)}</b><span>${fTime.format(d)}</span>${small ? "" : pl}</span>` +
@@ -40,15 +40,18 @@ function renderTimeline() {
   document.querySelectorAll("[data-ord]").forEach(b => b.setAttribute("aria-checked", b.dataset.ord === state.order));
   VT.reset();
   if (!list.length) {
-    host.innerHTML = state.photos.length ? emptyHTML("search-x", "Nada com esses filtros", "Tente outra busca ou tire alguns filtros.", clearFiltersBtn())
+    host.innerHTML = state.photos.length ? (Content.pending && state.filter.q.trim() ? emptyHTML("sparkles", "Procurando pelo conteúdo das fotos…")
+      : emptyHTML("search-x", "Nada com esses filtros", "Tente outra busca ou tire alguns filtros.", clearFiltersBtn() + (!Content.on && state.filter.q.trim() ? `<button class="btn" type="button" data-cs-open>${ic("sparkles")}${T("Buscar pelo que aparece nas fotos")}</button>` : "")))
       : emptyHTML("images", "Nenhuma foto ainda", "Abra a pasta das suas fotos para vê-las aqui, em ordem de data.", openDirBtn());
     $("#histSvg").innerHTML = ""; $("#hist").hidden = true; Scrub.build(); return;
   }
   syncHist();
   const years = ord(d3.groups(list, p => p.date.getFullYear()));
-  if (g === "ano") host.innerHTML = renderYears(years);
+  /* resultados por semelhança: grade única, da mais parecida para a menos (em qualquer agrupamento) */
+  if (state.ranked && state.rankBy !== "data") { host.innerHTML = ""; VT.build(null, rankedList()); VT.paint(); }
+  else if (g === "ano") host.innerHTML = renderYears(years);
   else if (g === "mes") host.innerHTML = years.map(([y, ps]) => yearHead(y, ps) + `<div class="mcards">${ord(d3.groups(ps, p => p.date.getMonth())).map(([m, mp]) => monthCard(y, m, mp)).join("")}</div></div>`).join("");
-  else { host.innerHTML = ""; VT.build(years); VT.paint(); }
+  else { host.innerHTML = ""; VT.build(years, state.ranked && state.rankBy !== "data" ? rankedList() : null); VT.paint(); }
   renderHist();
   requestAnimationFrame(() => Scrub.build());
 }
@@ -84,7 +87,7 @@ const VT = {
     for (const k of GL.keys()) if (k[0] !== "x") GL.delete(k);
     $("#timeline").style.height = "";
   },
-  build(years) {
+  build(years, flat) {
     const host = $("#timeline"), G = this.GAP, mom = state.group === "momento";
     const W = this.W = Math.max(200, host.clientWidth || 900), base = (W < 600 ? TS_M : TS)[state.size];
     /* as miniaturas crescem um pouco para preencher a linha inteira, sem sobra à direita */
@@ -93,6 +96,12 @@ const VT = {
     const dmin = Math.min(W, state.selecting ? 250 : 150);
     const segs = this.segs = [], push = (h, o) => { o.y = y; o.h = h; segs.push(o); y += h; };
     let y = 0;
+    if (flat) {
+      const gr = { key: "rk", ps: flat }, rows = Math.ceil(flat.length / cols); GL.set("rk", flat);
+      for (let r = 0; r < rows; r += this.CH) { const rr = Math.min(this.CH, rows - r), last = r + rr >= rows;
+        push(rr * (s + G) + (last ? this.LG - G : 0), { k: "ck", gr, head: false, a: r * cols, b: Math.min(flat.length, (r + rr) * cols) }); }
+      this.H = y; host.style.height = y + "px"; this.on = true; return;
+    }
     for (const [Y, ps] of years) {
       this.anchors.set("y" + Y, y);
       push(this.YH, { k: "yr", Y, n: ps.length, nt: state.trips.filter(t => t.a.getFullYear() === Y || t.b.getFullYear() === Y).length });

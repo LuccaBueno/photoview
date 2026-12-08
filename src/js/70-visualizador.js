@@ -57,6 +57,7 @@ const LB = {
     ].filter(Boolean);
     $("#lbMeta").innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join("");
     $("#lbMap").hidden = !l;
+    $("#lbSim").hidden = !Content.on || !csOk(p);
     this.mini(p, l);
     this.favBtn(p);
   },

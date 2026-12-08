@@ -873,6 +873,26 @@ main{margin-left:var(--rail);padding:0 max(var(--pad),env(safe-area-inset-right,
 .search input:focus{background:var(--bg);border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .search input::placeholder{color:var(--text-3)}
 .fsearch{max-width:640px}
+/* busca por conteúdo: botão dentro da busca, painel com o aviso e a barra de progresso */
+.fsearch input{padding-right:44px}
+.csbtn{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:34px;height:32px;display:grid;place-items:center;border:0;border-radius:8px;background:none;color:var(--text-3)}
+.csbtn:hover,.csbtn[aria-expanded="true"]{background:var(--hover);color:var(--accent)}
+.csbtn.on{color:var(--accent)}
+.csbtn svg.i{width:18px;height:18px}
+.cspanel{position:absolute;left:0;top:calc(100% + 6px);z-index:60;width:min(460px,calc(100vw - 2 * var(--pad)));padding:18px;background:var(--pop);border:1px solid var(--line-2);border-radius:var(--r-lg);box-shadow:var(--sh-2);display:grid;gap:12px;animation:pop .14s ease-out;transform-origin:top left}
+.cspanel #csBody{display:grid;gap:12px}
+.cspanel h3{display:flex;align-items:center;gap:8px;font-size:var(--t-lg)}
+.cspanel h3 svg.i{color:var(--accent)}
+.cspanel p{margin:0;color:var(--text-2);font-size:var(--t-sm)}
+.cspanel .pplpriv{gap:9px;font-size:var(--t-sm)}
+.cspanel .acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cspanel .progress{margin:0}
+.csprog{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.csprog .btn{grid-column:2;grid-row:1/span 2}
+.rankbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 14px;font-size:var(--t-sm);color:var(--text-2)}
+.rankbar b{color:var(--text)}
+.rankbar .seg button{height:30px}
+.tile .bdg span.csb{font-family:var(--f-body);background:color-mix(in srgb,var(--accent) 82%,#000)}
 .toolbar .btn{height:40px}
 .toolbar .btn.icon{width:40px}
 .toolbar .seg button{height:34px}
@@ -1573,11 +1593,14 @@ details.pplsec summary{cursor:pointer;font-weight:600;width:max-content}
     <span id="progressText">Lendo arquivos…</span>
     <div class="bar"><i id="progressBar"></i></div>
   </div>
+  <div class="progress csprog" id="csProg" role="status" hidden><span id="csProgText"></span><div class="bar"><i id="csProgBar"></i></div><button class="btn mini" type="button" id="csPause" data-cs-act="pause"></button></div>
 
   <div class="toolbar" id="toolbar">
     <div class="search fsearch">
       <i data-ic="search"></i>
       <input type="search" id="fQ" placeholder="Buscar: lugar, pessoa, mês, ano, câmera ou arquivo" autocomplete="off" aria-label="Buscar nas fotos" aria-keyshortcuts="/">
+      <button class="csbtn" type="button" id="csBtn" aria-expanded="false" aria-controls="csPanel" aria-label="Busca por conteúdo" title="Busca por conteúdo: encontre fotos pelo que aparece nelas"><i data-ic="sparkles"></i></button>
+      <div class="cspanel" id="csPanel" role="dialog" aria-label="Busca por conteúdo" hidden><div id="csBody"></div></div>
     </div>
     <button class="btn" type="button" id="btnFilters" aria-expanded="false" aria-controls="filters" title="Filtros"><i data-ic="sliders-horizontal"></i><span class="lbl">Filtros</span><span class="badge" id="fBadge" hidden></span></button>
     <span class="tbsp"></span>
@@ -1592,6 +1615,7 @@ details.pplsec summary{cursor:pointer;font-weight:600;width:max-content}
       <button class="btn icon" type="button" id="btnMore" aria-haspopup="menu" aria-expanded="false" aria-controls="moreMenu" aria-label="Mais opções" title="Mais opções"><i data-ic="ellipsis"></i></button>
       <div class="menu" id="moreMenu" role="menu" aria-label="Mais opções" hidden>
         <button class="mi" type="button" role="menuitem" id="btnShow"><i data-ic="play"></i>Apresentação<kbd>P</kbd></button>
+        <button class="mi" type="button" role="menuitem" id="btnCs"><i data-ic="sparkles"></i>Busca por conteúdo…</button>
         <button class="mi" type="button" role="menuitem" id="btnCsv" title="Baixa uma planilha (CSV) com arquivo, data, local e caminho das fotos mostradas"><i data-ic="file-spreadsheet"></i>Baixar lista (planilha)</button>
         <div class="sep" role="separator" data-only-linha></div>
         <div class="mh" data-only-linha>Ordem</div>
@@ -1656,6 +1680,7 @@ details.pplsec summary{cursor:pointer;font-weight:600;width:max-content}
     <div class="hist" id="hist">
       <svg id="histSvg" aria-label="Quantidade de fotos por mês. Clique numa barra para ir até o mês."></svg>
     </div>
+    <div class="rankbar" id="rankBar" hidden></div>
     <div id="timeline"></div>
   </section>
 
@@ -1821,6 +1846,7 @@ details.pplsec summary{cursor:pointer;font-weight:600;width:max-content}
       <button class="btn primary" type="button" id="lbMap"><i data-ic="map-pin"></i>Ver no mapa</button>
       <button class="btn" type="button" id="lbTrip"><i data-ic="clapperboard"></i>Viajar a partir daqui</button>
       <button class="btn" type="button" id="lbShow"><i data-ic="play"></i>Apresentação daqui</button>
+      <button class="btn" type="button" id="lbSim" hidden><i data-ic="images"></i>Fotos parecidas com esta</button>
     </div>
   </aside>
 </div>
@@ -2199,7 +2225,8 @@ const EN = {
   "Quem": "Who", "Todas as pessoas": "All people", "Procurar pessoa": "Find person", "Nenhuma pessoa com esse nome.": "No person with that name.", "Desmarcar todas": "Clear all",
   "Marque várias para ver as fotos em que todas aparecem juntas.": "Check several to see the photos where they all appear together.", "{} pessoas juntas": "{} people together",
   "Buscar: lugar, pessoa, mês, ano, câmera ou arquivo": "Search: place, person, month, year, camera or file",
-  "Não é {}: tirar esta foto do grupo": "Not {}: remove this photo from the group", "Não é {}": "Not {}", "Pessoas que mais apareceram": "People who appeared the most"
+  "Não é {}: tirar esta foto do grupo": "Not {}: remove this photo from the group", "Não é {}": "Not {}", "Pessoas que mais apareceram": "People who appeared the most",
+  "Parecidas com a foto de {}": "Similar to the photo from {}", "Achada pelo que aparece na foto": "Found by what appears in the photo", "por conteúdo": "by content", "Buscar pelo que aparece nas fotos": "Search by what appears in the photos", "Procurando pelo conteúdo das fotos…": "Searching the content of the photos…", "Busca por conteúdo ativada. A análise roda só neste computador.": "Content search turned on. The analysis runs only on this computer.", "Dados da busca por conteúdo apagados. Suas fotos continuam no lugar.": "Content search data deleted. Your photos stay where they are.", "Não foi possível baixar o modelo de busca por conteúdo. Verifique a internet e toque em Continuar.": "Couldn't download the content search model. Check your internet and tap Continue.", "Preparando a busca por conteúdo…": "Preparing content search…", "Apagar dados da busca por conteúdo": "Delete content search data", "Busca por conteúdo": "Content search", "Encontre fotos pelo que aparece nelas: praia, cachorro, pôr do sol, bolo de aniversário…": "Find photos by what appears in them: beach, dog, sunset, birthday cake…", "Depois funciona sem internet.": "After that it works offline.", "A análise roda só neste computador.": "The analysis runs only on this computer.", "Cada foto é olhada dentro do navegador, sem servidor.": "Each photo is looked at inside the browser, with no server.", "Nenhuma foto é enviada.": "No photo is uploaded.", "Nem as fotos nem o que você busca saem do seu computador.": "Neither your photos nor what you search for leave your computer.", "Você pode apagar o modelo e o índice quando quiser, com um botão.": "You can delete the model and the index whenever you want, with one button.", "Ativar busca por conteúdo": "Turn on content search", "Escreva na busca o que aparece na foto: objetos, lugares, animais, comidas, cores, clima ou hora do dia. Ex.: praia, cachorro, pôr do sol, bolo de aniversário.": "Type in the search what appears in the photo: objects, places, animals, food, colors, weather or time of day. E.g.: beach, dog, sunset, birthday cake.", "A análise roda só neste computador. Nenhuma foto é enviada.": "The analysis runs only on this computer. No photo is uploaded.", "Usando a placa de vídeo (WebGPU).": "Using the graphics card (WebGPU).", "Usando o processador (WASM).": "Using the processor (WASM).", "Ordem dos resultados": "Order of results", "Mais parecidas primeiro": "Most similar first", "Por data": "By date", "Pronto: {}.": "Done: {}.", "Análise de conteúdo pausada: {} de {}": "Content analysis paused: {} of {}", "Baixando o modelo de busca por conteúdo: {} de {} MB": "Downloading the content search model: {} of {} MB", "Analisando conteúdo: {} de {}": "Analyzing content: {} of {}", "Baixa um modelo de IA de {} MB, uma única vez.": "Downloads a {} MB AI model, only once.", "foto analisada": "photo analyzed", "fotos analisadas": "photos analyzed", "foto parecida": "similar photo", "fotos parecidas": "similar photos", "resultado": "result", "resultados": "results", "Apagar dados da busca por conteúdo?": "Delete content search data?", "Apaga o modelo de IA baixado, o cache e o índice de conteúdo guardados neste navegador, e desliga a busca por conteúdo. Suas fotos não são tocadas.": "Deletes the downloaded AI model, the cache and the content index saved in this browser, and turns content search off. Your photos are not touched.", "Busca por conteúdo…": "Content search…", "Fotos parecidas com esta": "Photos similar to this one", "Busca por conteúdo: encontre fotos pelo que aparece nelas": "Content search: find photos by what appears in them"
 };
 
 /* ===== src/js/00-idioma.js ===== */
@@ -2267,7 +2294,7 @@ function setLang(l) {
   if (!LANGS[l] || l === LANG) { langSync(); return; }
   LANG = l; LS.set("pv-idioma", l); langSync();
   initFormats(); initDN(); placeCache.clear(); CDB_N = null;
-  for (const p of state.photos) { if (p.lat != null) p.place = placeOf(p.lat, p.lon); p._h = null; }
+  for (const p of state.photos) { if (p.lat != null) p.place = placeOf(p.lat, p.lon); p._h = p._k = null; }
   translateDOM(document.body);
   /* textos que o código escreve uma vez só */
   $("#btnSelect span").textContent = T(state.selecting ? "Parar de selecionar" : "Selecionar fotos");
@@ -2289,10 +2316,11 @@ const state = {
   photos: [], byId: new Map(), V: [], moments: [], trips: [], allTrips: [], sample: true, view: "linha", nextId: 1,
   filter: null,
   selecting: false, sel: new Set(),
+  rankBy: "sim",
   group: LS.get("pv-grupo", "dia"), size: LS.get("pv-tamanho", 3), order: LS.get("pv-ordem", "desc")
 };
 
-const FILTER_DEF = () => ({ q: "", type: "", places: [], cam: "", trip: "", from: "", to: "", per: [], wd: [], orient: "", size: "", noGps: false, est: false, noExif: false, dups: false, area: null, fav: false, album: "", people: [] });
+const FILTER_DEF = () => ({ q: "", type: "", places: [], cam: "", trip: "", from: "", to: "", per: [], wd: [], orient: "", size: "", noGps: false, est: false, noExif: false, dups: false, area: null, fav: false, album: "", people: [], sim: null });
 state.filter = FILTER_DEF();
 
 /* ---------- formatos ---------- */
@@ -2882,14 +2910,14 @@ const Idx = {
   pending: new Map(), noThumbs: false, timer: null,
   rec(p) {
     return { dir: p.dirKey, path: p.path, name: p.name, size: p.size, mod: p.mod, date: +p.origDate, src: p.dateSource, exifDate: p.exifDate, make: p.make, model: p.model, lens: p.lens,
-      exp: p.exp, w: p.w, h: p.h, rot: p.rot, lat: p.lat, lon: p.lon, alt: p.alt, gs: p.gpsSrc, video: !!p.video, dur: p.dur, viewable: p.viewable, q: p.q || null, fc: this.faces(p), noThumb: !p.thumb && !p.needThumb, tb: this.noThumbs ? null : (p.tb || null) };
+      exp: p.exp, w: p.w, h: p.h, rot: p.rot, lat: p.lat, lon: p.lon, alt: p.alt, gs: p.gpsSrc, video: !!p.video, dur: p.dur, viewable: p.viewable, q: p.q || null, fc: this.faces(p), cv: p.cv || null, noThumb: !p.thumb && !p.needThumb, tb: this.noThumbs ? null : (p.tb || null) };
   },
   fromRec(r) {
     const p = { id: state.nextId++, name: r.name, path: r.path, size: r.size, mod: r.mod, exp: r.exp || {}, make: r.make, model: r.model, lens: r.lens, w: r.w, h: r.h, rot: r.rot,
       alt: r.alt, dur: r.dur, viewable: r.viewable, dirKey: r.dir, cached: true };
     if (r.video) p.video = true;
     if (r.lat != null) { p.lat = r.lat; p.lon = r.lon; p.place = placeOf(p.lat, p.lon); }
-    p.date = p.origDate = new Date(r.date); p.dateSource = r.src; p.exifDate = r.exifDate; if (r.gs) p.gpsSrc = r.gs; if (r.q && r.q.v === QUAL_V) p.q = r.q; if (r.fc && r.fc.v === FACE_V) p.faces = r.fc;
+    p.date = p.origDate = new Date(r.date); p.dateSource = r.src; p.exifDate = r.exifDate; if (r.gs) p.gpsSrc = r.gs; if (r.q && r.q.v === QUAL_V) p.q = r.q; if (r.fc && r.fc.v === FACE_V) p.faces = r.fc; if (r.cv && r.cv.v === CS_V && r.cv.m === CS_MODEL.id) p.cv = r.cv;
     if (r.tb) { p.tb = r.tb; p.thumb = URL.createObjectURL(r.tb); } else if (!r.noThumb) p.needThumb = true;
     const a = adj[adjKey(p)]; if (a != null) { p.date = new Date(a); p.edited = true; }
     return p;
@@ -2934,6 +2962,13 @@ const Idx = {
     try { const db = await openDB(), t = db.transaction("idx", "readwrite");
       t.objectStore("idx").openCursor().onsuccess = e => { const c = e.target.result; if (!c) return; if (c.value.fc) { const r = c.value; delete r.fc; c.update(r); } c.continue(); };
       await idbDone(t); } catch (e) { console.warn("Rostos não apagados do índice", e); }
+  },
+  /* apaga os vetores de conteúdo de todos os registros ("Apagar dados da busca por conteúdo") */
+  async dropContent() {
+    for (const p of this.pending.values()) delete p.cv;
+    try { const db = await openDB(), t = db.transaction("idx", "readwrite");
+      t.objectStore("idx").openCursor().onsuccess = e => { const c = e.target.result; if (!c) return; if (c.value.cv) { const r = c.value; delete r.cv; c.update(r); } c.continue(); };
+      await idbDone(t); } catch (e) { console.warn("Conteúdo não apagado do índice", e); }
   },
   async clearDir(dir) {
     try { const db = await openDB(), t = db.transaction("idx", "readwrite"), st = t.objectStore("idx");
@@ -3150,7 +3185,7 @@ function derive() {
     for (const j of [gi[lo - 1], gi[lo]]) { if (j == null) continue; const q = prim[j], d = Math.abs(q.date - p.date); if (d < bd) { bd = d; best = q; } }
     if (best) p.est = { lat: best.lat, lon: best.lon, place: best.place, from: best.id, gap: bd };
   }
-  for (const p of state.photos) p._h = null;
+  for (const p of state.photos) p._h = p._k = null;
   state.allTrips = detectTrips(prim);
   People.compute();
   buildFilterOptions(prim);
@@ -3278,14 +3313,18 @@ function matchQ(p, toks) {
   }
   return true;
 }
+/* busca por conteúdo e "fotos parecidas": notas de semelhança da última busca (id → nota) e as fotos achadas só pelo conteúdo */
+state.score = new Map(); state.csOnly = new Set(); state.ranked = false;
 function visible() {
   const f = state.filter, from = f.from ? new Date(f.from + "T00:00") : null, to = f.to ? new Date(f.to + "T23:59:59") : null;
-  const toks = norm(f.q.trim()).split(/\s+/).filter(t => t && !["de", "do", "da", "em"].includes(t)), places = f.places.length ? new Set(f.places) : null;
+  const S = Content.plan(f.q), toks = S.toks, places = f.places.length ? new Set(f.places) : null;
+  const cs = S.cs && S.cs.vec, sim = f.sim && Content.on ? state.photos.find(p => adjKey(p) === f.sim.k && csOk(p)) : null;
+  const score = new Map(), only = new Set();
   const trip = f.trip ? state.allTrips.find(t => t.key === f.trip) : null, per = f.per.length ? new Set(f.per) : null, wd = f.wd.length ? new Set(f.wd.map(Number)) : null;
   const sz = f.size && SIZES[f.size], alb = f.album && Lib.get(f.album), albK = alb ? new Set(alb.keys) : null;
   /* pessoas: a foto precisa ter todas as escolhidas ("fotos com Ana e João") */
   const ppl = f.people.length ? f.people.map(id => People.get(id)) : null;
-  return state.photos.filter(p => {
+  const out = state.photos.filter(p => {
     if (f.fav && !Lib.fav.has(adjKey(p))) return false;
     if (albK && !albK.has(adjKey(p))) return false;
     if (hiddenItem(p)) return false;
@@ -3299,7 +3338,16 @@ function visible() {
     if (wd && !wd.has(p.date.getDay())) return false;
     if (f.orient && orientOf(p) !== f.orient) return false;
     if (sz && !(p.size >= sz[1] && p.size < sz[2])) return false;
-    if (toks.length && !matchQ(p, toks)) return false;
+    if (sim) { if (!csOk(p)) return false; const x = p === sim ? 1 : csDot2(sim.cv, p.cv); if (x < CS_THR.SIM) return false; score.set(p.id, x); }
+    if (toks.length) {
+      const sc = cs && csOk(p) ? csDot(cs, p.cv) : null;
+      if (!matchQ(p, toks)) {
+        /* sem o texto: vale pelo conteúdo, com o ano e as palavras conhecidas (lugar, pessoa) da busca */
+        if (sc == null || sc < CS_THR.MIN || !S.years.every(y => p.date.getFullYear() === +y) || !S.cs.need.every(t => hay(p).includes(t))) return false;
+        only.add(p.id);
+      }
+      if (sc != null) score.set(p.id, sc);
+    }
     if (from && p.date < from) return false;
     if (to && p.date > to) return false;
     if (f.noGps && p.lat != null) return false;
@@ -3309,6 +3357,20 @@ function visible() {
     if (f.area) { const l = loc(p); if (!l || !inBox(f.area, l.lat, l.lon)) return false; }
     return true;
   });
+  /* limite de relevância: as achadas só pelo conteúdo precisam ficar perto da melhor nota */
+  let res = out;
+  if (only.size) {
+    let top = 0; for (const id of only) top = Math.max(top, score.get(id));
+    res = out.filter(p => !only.has(p.id) || score.get(p.id) >= top - CS_THR.GAP);
+    for (const id of [...only]) if (score.get(id) < top - CS_THR.GAP) { only.delete(id); score.delete(id); }
+  }
+  state.score = score; state.csOnly = only; state.ranked = !!sim || only.size > 0;
+  return res;
+}
+/* resultados por semelhança: primeiro o que bate pelo texto (lugar, pessoa, arquivo), depois pela nota */
+function rankedList() {
+  const sc = state.score, only = state.csOnly, k = p => (only.has(p.id) ? 0 : 1) + (sc.get(p.id) ?? 0);
+  return state.V.slice().sort((a, b) => k(b) - k(a) || b.date - a.date);
 }
 /* retângulo {s,w,n,e}; a longitude pode passar de ±180 quando o mapa dá a volta no mundo */
 function inBox(b, lat, lon) {
@@ -3338,6 +3400,7 @@ function activeFilters() {
   if (f.fav) add(T("★ Só favoritos"), () => { f.fav = false; });
   for (const id of f.people) { const x = People.get(id); add(tx`Pessoa: ${x ? People.label(x) : "?"}`, () => { f.people = f.people.filter(y => y !== id); }); }
   if (f.album) { const a = Lib.get(f.album); add(tx`Álbum: ${a ? a.name : "?"}`, () => { f.album = ""; }); }
+  if (f.sim) add(tx`Parecidas com a foto de ${f.sim.when}`, () => { f.sim = null; });
   return out;
 }
 const filterCount = () => activeFilters().length;
@@ -3376,7 +3439,7 @@ const favIco = () => `<span class="fv" title="${T("Favorita")}">${ic("star")}</s
 function tileHTML(p, small, selectable) {
   const l = loc(p), fav = Lib.isFav(p), d = p.date;
   const pl = l ? `<span class="pl"><span class="pin${l.est ? " est" : ""}">${ic("map-pin")}</span>${esc(placeName(l))}</span>` : "";
-  const bd = (p.live ? `<span class="live" title="${T("Live Photo: foto com movimento")}">${ic("circle-dot")}Live</span>` : "") + (p.video ? `<span>${ic("play")}${fmtDur(p.dur)}</span>` : "") + (p.copies && p.copies.length ? `<span title="${tx`${p.copies.length + 1} arquivos iguais`}">×${p.copies.length + 1}</span>` : "");
+  const bd = (state.csOnly.has(p.id) ? `<span class="csb" title="${T("Achada pelo que aparece na foto")}">${ic("sparkles")}${T("por conteúdo")}</span>` : "") + (p.live ? `<span class="live" title="${T("Live Photo: foto com movimento")}">${ic("circle-dot")}Live</span>` : "") + (p.video ? `<span>${ic("play")}${fmtDur(p.dur)}</span>` : "") + (p.copies && p.copies.length ? `<span title="${tx`${p.copies.length + 1} arquivos iguais`}">×${p.copies.length + 1}</span>` : "");
   const lbl = `${cap(fLong.format(d))}, ${fTime.format(d)}${l ? ", " + l.place.label + (l.est ? T(" (local estimado)") : "") : ""}${p.video ? T(", vídeo") : ""}${p.live ? ", Live Photo" : ""}${fav ? T(", favorita") : ""}`;
   return `<button class="tile${small ? " sm" : ""}${state.sel.has(p.id) ? " sel" : ""}${fav ? " isfav" : ""}" type="button" data-open="${p.id}" aria-label="${esc(lbl)}">${thumbEl(p)}` +
     `<span class="ov" aria-hidden="true"><b>${dShort(d)}</b><span>${fTime.format(d)}</span>${small ? "" : pl}</span>` +
@@ -3407,15 +3470,18 @@ function renderTimeline() {
   document.querySelectorAll("[data-ord]").forEach(b => b.setAttribute("aria-checked", b.dataset.ord === state.order));
   VT.reset();
   if (!list.length) {
-    host.innerHTML = state.photos.length ? emptyHTML("search-x", "Nada com esses filtros", "Tente outra busca ou tire alguns filtros.", clearFiltersBtn())
+    host.innerHTML = state.photos.length ? (Content.pending && state.filter.q.trim() ? emptyHTML("sparkles", "Procurando pelo conteúdo das fotos…")
+      : emptyHTML("search-x", "Nada com esses filtros", "Tente outra busca ou tire alguns filtros.", clearFiltersBtn() + (!Content.on && state.filter.q.trim() ? `<button class="btn" type="button" data-cs-open>${ic("sparkles")}${T("Buscar pelo que aparece nas fotos")}</button>` : "")))
       : emptyHTML("images", "Nenhuma foto ainda", "Abra a pasta das suas fotos para vê-las aqui, em ordem de data.", openDirBtn());
     $("#histSvg").innerHTML = ""; $("#hist").hidden = true; Scrub.build(); return;
   }
   syncHist();
   const years = ord(d3.groups(list, p => p.date.getFullYear()));
-  if (g === "ano") host.innerHTML = renderYears(years);
+  /* resultados por semelhança: grade única, da mais parecida para a menos (em qualquer agrupamento) */
+  if (state.ranked && state.rankBy !== "data") { host.innerHTML = ""; VT.build(null, rankedList()); VT.paint(); }
+  else if (g === "ano") host.innerHTML = renderYears(years);
   else if (g === "mes") host.innerHTML = years.map(([y, ps]) => yearHead(y, ps) + `<div class="mcards">${ord(d3.groups(ps, p => p.date.getMonth())).map(([m, mp]) => monthCard(y, m, mp)).join("")}</div></div>`).join("");
-  else { host.innerHTML = ""; VT.build(years); VT.paint(); }
+  else { host.innerHTML = ""; VT.build(years, state.ranked && state.rankBy !== "data" ? rankedList() : null); VT.paint(); }
   renderHist();
   requestAnimationFrame(() => Scrub.build());
 }
@@ -3451,7 +3517,7 @@ const VT = {
     for (const k of GL.keys()) if (k[0] !== "x") GL.delete(k);
     $("#timeline").style.height = "";
   },
-  build(years) {
+  build(years, flat) {
     const host = $("#timeline"), G = this.GAP, mom = state.group === "momento";
     const W = this.W = Math.max(200, host.clientWidth || 900), base = (W < 600 ? TS_M : TS)[state.size];
     /* as miniaturas crescem um pouco para preencher a linha inteira, sem sobra à direita */
@@ -3460,6 +3526,12 @@ const VT = {
     const dmin = Math.min(W, state.selecting ? 250 : 150);
     const segs = this.segs = [], push = (h, o) => { o.y = y; o.h = h; segs.push(o); y += h; };
     let y = 0;
+    if (flat) {
+      const gr = { key: "rk", ps: flat }, rows = Math.ceil(flat.length / cols); GL.set("rk", flat);
+      for (let r = 0; r < rows; r += this.CH) { const rr = Math.min(this.CH, rows - r), last = r + rr >= rows;
+        push(rr * (s + G) + (last ? this.LG - G : 0), { k: "ck", gr, head: false, a: r * cols, b: Math.min(flat.length, (r + rr) * cols) }); }
+      this.H = y; host.style.height = y + "px"; this.on = true; return;
+    }
     for (const [Y, ps] of years) {
       this.anchors.set("y" + Y, y);
       push(this.YH, { k: "yr", Y, n: ps.length, nt: state.trips.filter(t => t.a.getFullYear() === Y || t.b.getFullYear() === Y).length });
@@ -5069,7 +5141,7 @@ const People = {
   async wipe() {
     if (!await ask("Apagar todos os dados de rostos?", { text: "Apaga os rostos encontrados, as assinaturas, os nomes e os ajustes guardados neste navegador, e desliga a função Pessoas. Suas fotos não são tocadas.", ok: "Apagar tudo", input: false })) return;
     Faces.stop(); localStorage.removeItem(PPL_KEY); this.load();
-    for (const p of state.photos) { delete p.faces; p._h = null; }
+    for (const p of state.photos) { delete p.faces; p._h = p._k = null; }
     await Idx.dropFaces();
     try { if (window.caches) await caches.delete("photoview-modelos"); } catch (e) {}
     this.compute(); renderAll(); this.render();
@@ -5089,7 +5161,7 @@ const People = {
      ficaram perto de outro são juntados (a ordem de chegada pode separar a mesma pessoa). */
   compute() {
     this.list = []; this.of.clear(); this.byId.clear();
-    for (const p of state.photos) { p.ppl = null; p._h = null; }
+    for (const p of state.photos) { p.ppl = null; p._h = p._k = null; }
     if (!this.P.on) { state.filter.people = []; return; }
     const thr = this.thr(), no = this.P.no, faces = [], byKey = new Map();
     for (const p of state.photos) {
@@ -5303,6 +5375,396 @@ const PplMenu = {
   }
 };
 
+/* ===== src/js/68-conteudo-dic.js ===== */
+/* PhotoView · Busca por conteúdo: dicionário português → inglês
+   O modelo de busca por conteúdo (MobileCLIP) só entende inglês. Antes de procurar, as palavras em português
+   viram inglês por este dicionário: objetos, lugares, animais, comidas, eventos, cores, clima e hora do dia.
+   Expressões de várias palavras vêm primeiro ("pôr do sol" = "sunset"). Palavras que não estão aqui seguem
+   como foram escritas (servem para quem já busca em inglês). Chaves sem acento e em minúsculas.
+   Formato: "português=inglês" separados por "|"; um * no fim marca adjetivo (cor, tamanho), que vai antes do substantivo. */
+const CS_DIC_TXT = [
+  /* expressões */
+  "por do sol=sunset|nascer do sol=sunrise|ceu estrelado=starry night sky|via lactea=milky way|lua cheia=full moon|arco iris=rainbow|arco-iris=rainbow",
+  "bolo de aniversario=birthday cake|festa de aniversario=birthday party|aniversario=birthday|festa junina=brazilian june festival|fogos de artificio=fireworks|fogo de artificio=fireworks",
+  "arvore de natal=christmas tree|ceia de natal=christmas dinner|papai noel=santa claus|ovo de pascoa=easter egg|ovos de pascoa=easter eggs|dia das bruxas=halloween",
+  "festa de casamento=wedding party|vestido de noiva=wedding dress|bolo de casamento=wedding cake|formatura=graduation ceremony|cha de bebe=baby shower|batizado=baptism",
+  "roda gigante=ferris wheel|montanha russa=roller coaster|parque de diversoes=amusement park|torre eiffel=eiffel tower|estatua da liberdade=statue of liberty|cristo redentor=christ the redeemer statue",
+  "pao de acucar=sugarloaf mountain|campo de futebol=soccer field|jogo de futebol=soccer game|bola de futebol=soccer ball|piscina=swimming pool|quadra de tenis=tennis court",
+  "sorvete de casquinha=ice cream cone|cachorro quente=hot dog|cachorro-quente=hot dog|batata frita=french fries|batatas fritas=french fries|pao de queijo=cheese bread",
+  "cafe da manha=breakfast|frutos do mar=seafood|agua de coco=coconut water|suco de laranja=orange juice|taca de vinho=glass of wine|copo de cerveja=glass of beer",
+  "carro antigo=vintage car|onibus escolar=school bus|bicicleta eletrica=electric bicycle|barco a vela=sailboat|navio de cruzeiro=cruise ship|estacao de trem=train station",
+  "ar livre=outdoors|beira mar=seaside|fim de tarde=late afternoon|meio dia=noon|tempo ruim=bad weather|dia de chuva=rainy day|dia de sol=sunny day|ceu azul=blue sky",
+  "a noite=at night|de noite=at night|de dia=daytime|por dentro=interior|vista aerea=aerial view|vista de cima=aerial view|selfie=selfie|retrato=portrait",
+  /* lugares e paisagens */
+  "praia=beach|praias=beach|mar=sea|oceano=ocean|onda=wave|ondas=waves|areia=sand|litoral=coast|costa=coast|ilha=island|baia=bay|lago=lake|lagoa=lagoon|rio=river|riacho=stream",
+  "cachoeira=waterfall|cascata=waterfall|montanha=mountain|montanhas=mountains|serra=mountains|morro=hill|colina=hill|vale=valley|vulcao=volcano|caverna=cave|gruta=cave|penhasco=cliff",
+  "floresta=forest|mata=forest|selva=jungle|bosque=woods|arvore=tree|arvores=trees|campo=field|pasto=pasture|fazenda=farm|sitio=farm|deserto=desert|duna=dune|dunas=dunes",
+  "neve=snow|gelo=ice|geleira=glacier|trilha=hiking trail|estrada=road|rodovia=highway|rua=street|avenida=avenue|calcada=sidewalk|ponte=bridge|tunel=tunnel|porto=harbor|cais=pier|pier=pier",
+  "cidade=city|centro=downtown|predio=building|predios=buildings|arranha-ceu=skyscraper|arranha ceu=skyscraper|casa=house|apartamento=apartment|janela=window|porta=door|telhado=roof",
+  "igreja=church|catedral=cathedral|templo=temple|castelo=castle|palacio=palace|museu=museum|monumento=monument|estatua=statue|ruinas=ruins|farol=lighthouse|torre=tower|fonte=fountain",
+  "parque=park|jardim=garden|praca=town square|mercado=market|feira=street market|loja=shop|shopping=shopping mall|restaurante=restaurant|bar=bar|cafe=coffee|cafeteria=cafe|hotel=hotel",
+  "escola=school|aeroporto=airport|aviao=airplane|estacao=station|estadio=stadium|academia=gym|hospital=hospital|escritorio=office|cozinha=kitchen|sala=living room|quarto=bedroom|banheiro=bathroom",
+  "varanda=balcony|quintal=backyard|churrasqueira=barbecue grill|piscinas=swimming pool|palco=stage|show=concert|teatro=theater|cinema=cinema|biblioteca=library|zoologico=zoo|aquario=aquarium",
+  /* animais */
+  "cachorro=dog|cachorros=dogs|cao=dog|caes=dogs|cachorrinho=puppy|filhote=puppy|gato=cat|gatos=cats|gatinho=kitten|passaro=bird|passaros=birds|ave=bird|aves=birds|pombo=pigeon",
+  "papagaio=parrot|arara=macaw|tucano=toucan|beija-flor=hummingbird|beija flor=hummingbird|galinha=chicken|galo=rooster|pato=duck|ganso=goose|cisne=swan|coruja=owl|aguia=eagle|gaivota=seagull|pinguim=penguin",
+  "cavalo=horse|cavalos=horses|vaca=cow|vacas=cows|boi=ox|touro=bull|porco=pig|ovelha=sheep|cabra=goat|coelho=rabbit|hamster=hamster|tartaruga=turtle|jabuti=tortoise|peixe=fish|peixes=fish",
+  "macaco=monkey|leao=lion|tigre=tiger|elefante=elephant|girafa=giraffe|zebra=zebra|urso=bear|lobo=wolf|raposa=fox|veado=deer|capivara=capybara|jacare=alligator|cobra=snake|lagarto=lizard|sapo=frog",
+  "borboleta=butterfly|abelha=bee|formiga=ant|aranha=spider|joaninha=ladybug|golfinho=dolphin|baleia=whale|tubarao=shark|caranguejo=crab|polvo=octopus|estrela-do-mar=starfish|animal=animal|animais=animals",
+  /* comidas e bebidas */
+  "comida=food|prato=dish|almoco=lunch|jantar=dinner|lanche=snack|bolo=cake|bolos=cakes|torta=pie|doce=dessert|doces=sweets|brigadeiro=chocolate truffles|chocolate=chocolate|sorvete=ice cream",
+  "pizza=pizza|hamburguer=hamburger|sanduiche=sandwich|pao=bread|queijo=cheese|ovo=egg|ovos=eggs|salada=salad|sopa=soup|macarrao=pasta|massa=pasta|arroz=rice|feijao=beans|feijoada=feijoada black bean stew",
+  "churrasco=barbecue|carne=meat|frango=chicken meat|peixe assado=grilled fish|sushi=sushi|camarao=shrimp|batata=potato|milho=corn|pipoca=popcorn|tapioca=tapioca|acai=acai bowl|coxinha=brazilian coxinha snack",
+  "fruta=fruit|frutas=fruits|banana=banana|maca=apple|laranja=orange|limao=lemon|morango=strawberry|uva=grapes|abacaxi=pineapple|melancia=watermelon|manga=mango|coco=coconut|legumes=vegetables|verduras=vegetables",
+  "bebida=drink|agua=water|suco=juice|cerveja=beer|vinho=wine|caipirinha=caipirinha cocktail|drinque=cocktail|refrigerante=soda|leite=milk|cha=tea|xicara=cup|garrafa=bottle|copo=glass",
+  /* objetos */
+  "carro=car|carros=cars|moto=motorcycle|motocicleta=motorcycle|bicicleta=bicycle|bike=bicycle|onibus=bus|caminhao=truck|trem=train|metro=subway|barco=boat|barcos=boats|veleiro=sailboat|navio=ship|lancha=speedboat",
+  "helicoptero=helicopter|balao=balloon|baloes=balloons|bola=ball|brinquedo=toy|brinquedos=toys|boneca=doll|livro=book|livros=books|celular=phone|computador=computer|notebook=laptop|televisao=television|tv=television",
+  "camera=camera|relogio=clock|oculos=glasses|chapeu=hat|bone=cap|mochila=backpack|mala=suitcase|guarda-chuva=umbrella|guarda chuva=umbrella|cadeira=chair|mesa=table|sofa=sofa|cama=bed|vela=candle|velas=candles",
+  "presente=gift|presentes=gifts|flor=flower|flores=flowers|rosa=rose|girassol=sunflower|planta=plant|plantas=plants|cacto=cactus|folha=leaf|folhas=leaves|grama=grass|pedra=rock|pedras=rocks|concha=seashell",
+  "barraca=tent|fogueira=campfire|lareira=fireplace|bandeira=flag|placa=sign|grafite=graffiti|pintura=painting|desenho=drawing|escultura=sculpture|instrumento=musical instrument|violao=guitar|guitarra=electric guitar|piano=piano",
+  "documento=document|papel=paper|recibo=receipt|nota fiscal=receipt|captura de tela=screenshot|print=screenshot|tela=screen|mapa=map|ingresso=ticket|passaporte=passport|dinheiro=money|cartao=card",
+  /* pessoas e eventos (sem reconhecer quem: só o que aparece) */
+  "bebe=baby|crianca=child|criancas=children|menino=boy|menina=girl|familia=family|amigos=friends|grupo=group of people|multidao=crowd|casal=couple|noiva=bride|noivo=groom|casamento=wedding",
+  "festa=party|natal=christmas|reveillon=new year's eve|ano novo=new year|carnaval=carnival|pascoa=easter|viagem=travel|ferias=vacation|passeio=outing|piquenique=picnic|acampamento=camping|show de musica=music concert",
+  "futebol=soccer|esporte=sport|corrida=running race|natacao=swimming|surfe=surfing|surf=surfing|esqui=skiing|patins=roller skates|skate=skateboard|pescaria=fishing|pesca=fishing|danca=dance|jogo=game",
+  /* cores */
+  "vermelho=red*|vermelha=red*|azul=blue*|verde=green*|amarelo=yellow*|amarela=yellow*|laranja escuro=dark orange*|roxo=purple*|roxa=purple*|lilas=lilac*|rosa claro=light pink*|cor de rosa=pink*|rosado=pink*",
+  "preto=black*|preta=black*|branco=white*|branca=white*|cinza=gray*|marrom=brown*|dourado=golden*|dourada=golden*|prateado=silver*|bege=beige*|colorido=colorful*|colorida=colorful*|preto e branco=black and white*",
+  "japonesa=japanese*|japones=japanese*|italiana=italian*|italiano=italian*|brasileira=brazilian*|brasileiro=brazilian*|chinesa=chinese*|chines=chinese*|mexicana=mexican*|mexicano=mexican*|arabe=arabic*|caseira=homemade*|caseiro=homemade*",
+  "escuro=dark*|escura=dark*|claro=bright*|clara=bright*|grande=big*|pequeno=small*|pequena=small*|velho=old*|velha=old*|antigo=old*|antiga=old*|novo=new*|nova=new*|bonito=beautiful*|bonita=beautiful*",
+  /* clima e tempo */
+  "chuva=rain|chuvoso=rainy*|chovendo=raining|tempestade=storm|raio=lightning|relampago=lightning|nuvem=cloud|nuvens=clouds|nublado=cloudy*|neblina=fog|nevoa=mist|sol=sun|ensolarado=sunny*|calor=hot summer day",
+  "frio=cold winter day|inverno=winter|verao=summer|outono=autumn|primavera=spring|vento=wind|ceu=sky|lua=moon|estrelas=stars|estrela=star|arco-iris=rainbow|geada=frost|nevando=snowing",
+  /* hora do dia */
+  "noite=night|madrugada=night|manha=morning|tarde=afternoon|entardecer=dusk|anoitecer=dusk|amanhecer=dawn|alvorada=dawn|crepusculo=twilight|dia=day",
+].join("|");
+const CS_DIC = new Map(CS_DIC_TXT.split("|").map(s => s.split("=")));
+/* palavras de ligação: somem, viram "with"/"in"/"at" ou invertem a ordem ("bolo de chocolate" = "chocolate cake") */
+const CS_LINK = { com: "with", e: "and", na: "in the", no: "in the", nas: "in the", nos: "in the", em: "in", ao: "at the", a: "", o: "", os: "", as: "", um: "a", uma: "a", sem: "without", sobre: "on", perto: "near" };
+const CS_OF = new Set(["de", "do", "da", "dos", "das"]);
+/* formas no singular para procurar no dicionário ("cachorros" → "cachorro", "animais" → "animal") */
+const csSing = s => [s.replace(/oes$|aes$/, "ao"), s.replace(/is$/, "l"), s.replace(/ns$/, "m"), s.replace(/es$/, ""), s.replace(/s$/, "")];
+const csInDic = t => CS_DIC.has(t) || csSing(t).some(x => CS_DIC.has(x));
+/* português → inglês: "cachorro na praia" → "dog in the beach"; "carro vermelho" → "red car"; "bolo de chocolate" → "chocolate cake" */
+function csTranslate(q) {
+  const w = norm(q).replace(/[^\p{L}\p{N}\s'-]/gu, " ").split(/\s+/).filter(Boolean);
+  const out = [];   /* [{ en, adj, of }] */
+  let ofNext = false;
+  for (let i = 0; i < w.length;) {
+    let hit = null, n = 0;
+    for (let k = Math.min(4, w.length - i); k >= 1 && !hit; k--) {
+      const ph = w.slice(i, i + k).join(" ");
+      if (CS_DIC.has(ph)) { hit = CS_DIC.get(ph); n = k; }
+      else if (k === 1) for (const s of csSing(ph)) if (s !== ph && CS_DIC.has(s)) { hit = CS_DIC.get(s); n = 1; break; }
+    }
+    if (!hit) {
+      const x = w[i]; n = 1;
+      if (CS_OF.has(x)) { if (out.length) ofNext = true; i++; continue; }
+      if (x in CS_LINK) { if (CS_LINK[x]) out.push({ en: CS_LINK[x], link: true }); i++; continue; }
+      hit = x;
+    }
+    const adj = hit.endsWith("*"), en = adj ? hit.slice(0, -1) : hit;
+    const it = { en, adj };
+    /* "A de B" → "B A" */
+    if (ofNext && out.length && !adj) { let j = out.length - 1; while (j > 0 && out[j - 1].adj) j--; out.splice(j, 0, it); }
+    /* adjetivo depois do substantivo ("carro vermelho") vai para antes dele */
+    else if (adj && out.length && !out[out.length - 1].adj && !out[out.length - 1].link) out.splice(out.length - 1, 0, it);
+    else out.push(it);
+    ofNext = false; i += n;
+  }
+  return out.map(x => x.en).join(" ").replace(/\s+/g, " ").trim();
+}
+
+/* ===== src/js/69-conteudo.js ===== */
+/* PhotoView · Busca por conteúdo: encontra fotos pelo que aparece nelas (praia, cachorro, pôr do sol…)
+   Vem desligada. Ao ativar, o navegador baixa uma vez um modelo de IA (MobileCLIP-S0, do Hugging Face) e a
+   biblioteca Transformers.js; tudo fica no cache "photoview-conteudo" e funciona sem internet depois.
+   Cada miniatura vira um vetor de 512 números num Web Worker (WebGPU quando há, senão WASM). O vetor vai
+   comprimido (1 byte por número) para p.cv e para o índice salvo. A busca transforma o texto (traduzido
+   para inglês pelo dicionário de 68-conteudo-dic.js) num vetor do mesmo tipo e compara. Nada é enviado. */
+const CS_KEY = "pv-conteudo";
+const CS_LIB = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js";
+/* modelo com versão fixa (commit do Hugging Face); visão em fp32 (a versão reduzida da visão erra muito), texto em 8 bits */
+const CS_MODEL = { id: "Xenova/mobileclip_s0", rev: "757d59c9c6870a76a4b0306f05f5061bca15c39f", text: "q8", vision: "fp32" };
+const CS_MB = 113;   /* download total (modelo de imagem e de texto, biblioteca e ONNX Runtime), medido no teste do modelo real */
+const CS_CACHE = "photoview-conteudo";
+const CS_V = 1;
+/* limites de relevância (semelhança entre texto e foto, de 0 a 1), calibrados com fotos reais (CLAUDE.md):
+   MIN: nota mínima; GAP: no máximo isto abaixo da melhor foto; SIM: semelhança mínima entre duas fotos */
+const CS_THR = { MIN: .18, GAP: .08, SIM: .55 };
+/* o texto vai para o modelo dentro desta frase (melhora um pouco os resultados) */
+const CS_TPL = "a photo of ";
+
+/* código do Web Worker (vira um arquivo à parte na hora de criar o worker) */
+function csWorker() {
+  let T = null, M = {}, dev = "wasm", cfg = null, cache = null;
+  const norm = d => { let s = 0; for (let i = 0; i < d.length; i++) s += d[i] * d[i]; s = Math.sqrt(s) || 1; const o = new Float32Array(d.length); for (let i = 0; i < d.length; i++) o[i] = d[i] / s; return o; };
+  const mb = {};   /* bytes baixados por arquivo, para a barra de progresso */
+  const prog = x => { if (x && x.status === "progress" && x.total) { mb[x.file] = [x.loaded, x.total]; let a = 0, b = 0; for (const k in mb) { a += mb[k][0]; b += mb[k][1]; } postMessage({ t: "dl", a, b }); } };
+  async function part(name) {
+    if (M[name]) return M[name];
+    return M[name] = (async () => {
+      const id = cfg.model.id, base = { revision: cfg.model.rev, progress_callback: prog };
+      const mk = async d => name === "text"
+        ? { tok: await T.AutoTokenizer.from_pretrained(id, base), m: await T.CLIPTextModelWithProjection.from_pretrained(id, { ...base, dtype: cfg.model.text, device: d }) }
+        : { proc: await T.AutoProcessor.from_pretrained(id, base), m: await T.CLIPVisionModelWithProjection.from_pretrained(id, { ...base, dtype: cfg.model.vision, device: d }) };
+      let r;
+      try { r = await mk(dev); }
+      catch (e) { if (dev === "wasm") throw e; dev = "wasm"; postMessage({ t: "dev", dev }); r = await mk("wasm"); }   /* WebGPU falhou: usa WASM */
+      /* Transformers.js 4.3.2 confere tokenizer_config.json na revisão "main" (ignora a versão fixa) antes de carregar o
+         tokenizador; sem esse endereço no cache, a busca não funcionaria sem internet. Copia o arquivo da versão fixa. */
+      if (name === "text" && cache) try {
+        const hf = `https://huggingface.co/${id}/resolve/`, main = hf + "main/tokenizer_config.json";
+        if (!await cache.match(main)) { const c = await cache.match(hf + cfg.model.rev + "/tokenizer_config.json"); if (c) await cache.put(main, c); }
+      } catch (e) {}
+      return r;
+    })().catch(e => { M[name] = null; throw e; });
+  }
+  async function init(c) {
+    /* a biblioteca vem do cache (blob); no arquivo baixado (file://) o Chrome não aceita, e ela vem do CDN */
+    cfg = c; try { T = await import(c.lib); } catch (e) { T = await import(c.cdn); }
+    const env = T.env; env.allowLocalModels = false;
+    try { if (self.caches) { env.useBrowserCache = false; env.useCustomCache = true; env.customCache = cache = await caches.open(c.cache); } } catch (e) {}
+    try { if (self.navigator && navigator.gpu && await navigator.gpu.requestAdapter()) dev = "webgpu"; } catch (e) {}
+    return { dev };
+  }
+  async function img(bmp) {
+    const P = await part("vision"), cv = new OffscreenCanvas(bmp.width, bmp.height), g = cv.getContext("2d");
+    g.drawImage(bmp, 0, 0); bmp.close && bmp.close();
+    const d = g.getImageData(0, 0, cv.width, cv.height), im = new T.RawImage(d.data, cv.width, cv.height, 4);
+    const o = await P.m(await P.proc(im)); return norm(o.image_embeds.data);
+  }
+  async function txt(s) {
+    const P = await part("text"), o = await P.m(P.tok([s], { padding: "max_length", truncation: true }));
+    return norm(o.text_embeds.data);
+  }
+  self.onmessage = async e => {
+    const m = e.data;
+    try {
+      if (m.t === "init") postMessage({ id: m.id, ok: await init(m) });
+      else if (m.t === "warm") { await part(m.part); postMessage({ id: m.id, ok: { dev } }); }
+      else { const v = m.t === "img" ? await img(m.bmp) : await txt(m.text); postMessage({ id: m.id, ok: v, dev }, [v.buffer]); }
+    } catch (err) { postMessage({ id: m.id, err: String(err && err.message || err) }); }
+  };
+}
+
+/* vetor comprimido: 1 byte por número; s faz o vetor voltar a ter tamanho 1 */
+function csPack(f) {
+  let mx = 0; for (const x of f) mx = Math.max(mx, Math.abs(x));
+  const k = mx ? 127 / mx : 0, d = new Int8Array(f.length); let n = 0;
+  for (let i = 0; i < f.length; i++) { d[i] = Math.round(f[i] * k); n += d[i] * d[i]; }
+  return { v: CS_V, m: CS_MODEL.id, s: n ? 1 / Math.sqrt(n) : 0, d };
+}
+const csOk = p => !!(p.cv && p.cv.d && p.cv.d.length);
+/* semelhança (cosseno) entre um vetor de texto (Float32Array) e uma foto */
+function csDot(f, cv) { const d = cv.d; let s = 0; for (let i = 0; i < d.length; i++) s += f[i] * d[i]; return s * cv.s; }
+/* semelhança entre duas fotos */
+function csDot2(a, b) { const x = a.d, y = b.d; let s = 0; for (let i = 0; i < x.length; i++) s += x[i] * y[i]; return s * a.s * b.s; }
+
+const Content = {
+  P: null, w: null, wp: null, seq: 0, wait: new Map(), dev: "", dl: null,
+  busy: false, gen: 0, err: null, doing: new Set(), stats: { img: 0, txt: 0 },
+  q: new Map(),   /* texto da busca (em inglês) → vetor; null enquanto calcula */
+  load() { const v = LS.get(CS_KEY, null) || {}; this.P = { on: v.on === true, paused: v.paused === true }; },
+  save() { LS.set(CS_KEY, this.P); },
+  get on() { return this.P.on; },
+  hasData() { return this.P.on || state.photos.some(p => p.cv); },
+  enable() {
+    this.P.on = true; this.P.paused = false; this.save();
+    this.panel(); this.start();
+    toast(T("Busca por conteúdo ativada. A análise roda só neste computador."));
+  },
+  async wipe() {
+    if (!await ask("Apagar dados da busca por conteúdo?", { text: "Apaga o modelo de IA baixado, o cache e o índice de conteúdo guardados neste navegador, e desliga a busca por conteúdo. Suas fotos não são tocadas.", ok: "Apagar tudo", input: false })) return;
+    this.stop(); this.kill(); localStorage.removeItem(CS_KEY); this.load();
+    for (const p of state.photos) delete p.cv;
+    this.q.clear(); state.filter.sim = null;
+    await Idx.dropContent();
+    try { if (window.caches) await caches.delete(CS_CACHE); } catch (e) {}
+    renderAll(); this.panel(); this.prog();
+    toast(T("Dados da busca por conteúdo apagados. Suas fotos continuam no lugar."));
+  },
+  /* ---------- Web Worker ---------- */
+  /* a biblioteca vem do cache "photoview-conteudo" (ou da internet, na primeira vez) e entra no worker como blob */
+  async libURL() {
+    let c = null; try { if (window.caches) c = await caches.open(CS_CACHE); } catch (e) {}
+    let r = c && await c.match(CS_LIB);
+    if (!r) { r = await fetch(CS_LIB, { mode: "cors", credentials: "omit" }); if (!r.ok) throw new Error("biblioteca " + r.status); if (c) await c.put(CS_LIB, r.clone()); }
+    return URL.createObjectURL(new Blob([await r.blob()], { type: "text/javascript" }));
+  },
+  worker() {
+    if (!this.wp) this.wp = (async () => {
+      const lib = await this.libURL(), src = URL.createObjectURL(new Blob([`(${csWorker})();`], { type: "text/javascript" }));
+      const w = this.w = new Worker(src, { name: "photoview-conteudo" });
+      w.onmessage = e => {
+        const m = e.data;
+        if (m.t === "dl") { this.dl = { a: m.a, b: m.b }; this.prog(); return; }
+        if (m.t === "dev") { this.dev = m.dev; return; }
+        if (m.dev) this.dev = m.dev;
+        const p = this.wait.get(m.id); if (!p) return; this.wait.delete(m.id);
+        m.err ? p.rej(new Error(m.err)) : p.res(m.ok);
+      };
+      w.onerror = e => { e.preventDefault && e.preventDefault(); for (const p of this.wait.values()) p.rej(new Error(e.message || "worker")); this.wait.clear(); };
+      const r = await this.call({ t: "init", lib, cdn: CS_LIB, model: CS_MODEL, cache: CS_CACHE });
+      this.dev = r.dev; return w;
+    })().catch(e => { this.kill(); throw e; });
+    return this.wp;
+  },
+  call(m, tr = []) { const id = ++this.seq; return new Promise((res, rej) => { this.wait.set(id, { res, rej }); this.w.postMessage({ ...m, id }, tr); }); },
+  async ask(m, tr) { await this.worker(); return this.call(m, tr); },
+  kill() { if (this.w) this.w.terminate(); this.w = null; this.wp = null; for (const p of this.wait.values()) p.rej(new Error("parado")); this.wait.clear(); this.dl = null; },
+  /* ---------- análise ---------- */
+  /* entram fotos e vídeos com miniatura (sem cópias e sem os exemplos) */
+  eligible: p => !p.sample && !hiddenItem(p) && !!(p.tb || p.thumb || p.file || p.fh),
+  count() { let n = 0, done = 0; for (const p of state.photos) if (this.eligible(p)) { n++; if (p.cv) done++; } return { n, done }; },
+  /* a miniatura (até 320 px) como imagem; o modelo reduz para 256 px */
+  async image(p) {
+    if (!p.thumb && !p.tb) await loadThumb(p);
+    const b = p.tb || (p.thumb ? await (await fetch(p.thumb)).blob() : null);
+    return b ? createImageBitmap(b) : null;
+  },
+  after() {
+    if (!this.P.on || this.P.paused) return;
+    clearTimeout(this.at); this.at = setTimeout(() => this.start(), 500);
+  },
+  async start() {
+    if (this.busy || !this.P.on || this.P.paused) return;
+    const list = state.photos.filter(p => this.eligible(p) && !p.cv && !this.doing.has(p));
+    if (!list.length) { this.prog(); return; }
+    this.busy = true; this.err = null; const gen = ++this.gen;
+    this.prog();
+    try { await this.ask({ t: "warm", part: "vision" }); }
+    catch (e) {
+      console.warn("Conteúdo", e); this.busy = false; this.err = e;
+      if (gen === this.gen) { toast(T("Não foi possível baixar o modelo de busca por conteúdo. Verifique a internet e toque em Continuar.")); this.prog(); this.panel(); }
+      return;
+    }
+    this.dl = null;
+    let lastUpd = performance.now(), lastRender = performance.now();
+    while (list.length && gen === this.gen && this.P.on) {
+      const p = list.shift(); if (p.cv || this.doing.has(p) || !state.byId.has(p.id)) continue;
+      this.doing.add(p);
+      try { const bmp = await this.image(p); if (bmp) { const v = await this.ask({ t: "img", bmp }, [bmp]); this.stats.img++; p.cv = csPack(v); } else p.cv = { v: CS_V, m: CS_MODEL.id, none: 1 }; }
+      catch (e) { if (gen !== this.gen) { this.doing.delete(p); break; } console.warn("Conteúdo", p.name, e); p.cv = { v: CS_V, m: CS_MODEL.id, none: 1 }; }
+      finally { this.doing.delete(p); }
+      /* pausou no meio desta foto: o resultado vale e fica guardado; some só se os dados foram apagados */
+      if (gen !== this.gen || !this.P.on) { if (this.P.on) Idx.put(p); else delete p.cv; break; }
+      Idx.put(p);
+      if (performance.now() - lastUpd > 500) { lastUpd = performance.now(); this.prog(); }
+      /* com uma busca na tela, mostra as fotos novas que já entram nela */
+      if ((state.filter.q.trim() || state.filter.sim) && performance.now() - lastRender > 3000) { lastRender = performance.now(); renderAll(); }
+      await new Promise(r => setTimeout(r, 0));
+    }
+    if (gen !== this.gen) return;
+    this.busy = false; this.prog(); this.panel();
+    if (state.filter.q.trim() || state.filter.sim) renderAll();
+    if (this.P.on && state.photos.some(p => this.eligible(p) && !p.cv && !this.doing.has(p))) setTimeout(() => this.start(), 0);
+  },
+  stop() { this.gen++; this.busy = false; },
+  pause() { this.P.paused = true; this.save(); this.stop(); this.prog(); this.panel(); },
+  resume() { this.P.paused = false; this.save(); this.err = null; this.start(); this.prog(); this.panel(); },
+  status() {
+    const { n, done } = this.count(), paused = this.P.paused || !!this.err, mb = x => fNum.format(Math.round(x / 1048576));
+    if (!this.P.on || !n) return null;
+    if (done >= n && !this.busy) return { text: tx`Pronto: ${plural(done, "foto analisada", "fotos analisadas")}.`, done, n, end: true };
+    if (paused) return { text: tx`Análise de conteúdo pausada: ${fNum.format(done)} de ${fNum.format(n)}`, done, n, paused };
+    if (this.dl && this.dl.b) return { text: tx`Baixando o modelo de busca por conteúdo: ${mb(this.dl.a)} de ${mb(this.dl.b)} MB`, done: this.dl.a, n: this.dl.b };
+    if (this.busy && !this.w) return { text: T("Preparando a busca por conteúdo…"), done, n };
+    return { text: tx`Analisando conteúdo: ${fNum.format(done)} de ${fNum.format(n)}`, done, n };
+  },
+  /* barra de progresso abaixo do cabeçalho e no painel */
+  prog() {
+    const s = this.status(), el = $("#csProg");
+    el.hidden = !s || s.end;
+    for (const [t, b, btn] of [["#csProgText", "#csProgBar", "#csPause"], ["#cspText", "#cspBar", "#cspPause"]]) {
+      const te = $(t); if (!te) continue;
+      te.textContent = s ? s.text : ""; $(b).style.width = (s && s.n ? Math.min(100, s.done / s.n * 100) : 0) + "%";
+      const bt = $(btn); bt.hidden = !s || s.end;
+      bt.innerHTML = s && s.paused ? ic("play") + T("Continuar") : ic("pause") + T("Pausar"); bt.dataset.csAct = s && s.paused ? "resume" : "pause";
+    }
+    const pb = $("#cspProg"); if (pb) pb.hidden = !s;
+  },
+  /* ---------- busca ---------- */
+  /* vetor do texto; enquanto calcula, devolve null e a busca é refeita quando ele chegar */
+  vec(text) {
+    if (!text || !this.P.on) return null;
+    if (this.q.has(text)) return this.q.get(text);
+    this.q.set(text, null);
+    this.ask({ t: "txt", text }).then(v => { this.stats.txt++; this.q.set(text, v); if (state.filter.q.trim()) renderAll(); })
+      .catch(e => { console.warn("Conteúdo", e); this.q.delete(text); });
+    return null;
+  },
+  pending: false,
+  /* "Fotos parecidas com esta" (visualizador): mostra as fotos com vetor parecido, da mais parecida para a menos */
+  similar(p) {
+    if (!csOk(p)) return;
+    state.filter.sim = { k: adjKey(p), when: dShort(p.date) }; state.filter.q = ""; state.rankBy = "sim";
+    applyFilters(); go("linha");
+  },
+  /* painel da busca por conteúdo (botão na busca e menu ⋯): aviso, ativar, progresso e apagar */
+  openPanel() { this.panel(true); Menu.toggle($("#csBtn"), $("#csPanel"), true); },
+  panel(force) {
+    const el = $("#csBody"); $("#csBtn").classList.toggle("on", this.P.on);
+    if ($("#csPanel").hidden && !force) return;
+    const li = (icon, b, t) => `<li>${ic(icon)}<span><b>${b}</b> ${t}</span></li>`;
+    const wipe = this.hasData() ? `<button class="btn ghost danger mini" type="button" data-cs-act="wipe">${ic("trash-2")}${T("Apagar dados da busca por conteúdo")}</button>` : "";
+    const head = `<h3>${ic("sparkles")}${T("Busca por conteúdo")}</h3>`;
+    if (!this.P.on) {
+      el.innerHTML = head + `<p>${T("Encontre fotos pelo que aparece nelas: praia, cachorro, pôr do sol, bolo de aniversário…")}</p>
+        <ul class="pplpriv">
+          ${li("download", tx`Baixa um modelo de IA de ${fNum.format(CS_MB)} MB, uma única vez.`, T("Depois funciona sem internet."))}
+          ${li("shield-check", T("A análise roda só neste computador."), T("Cada foto é olhada dentro do navegador, sem servidor."))}
+          ${li("cloud-off", T("Nenhuma foto é enviada."), T("Nem as fotos nem o que você busca saem do seu computador."))}
+          ${li("hard-drive", T("Os dados ficam no navegador."), T("Você pode apagar o modelo e o índice quando quiser, com um botão."))}
+        </ul>
+        <div class="acts"><button class="btn primary" type="button" data-cs-act="on">${ic("sparkles")}${T("Ativar busca por conteúdo")}</button>${wipe}</div>`;
+      return;
+    }
+    el.innerHTML = head + `<div class="progress csprog" id="cspProg" role="status"><span id="cspText"></span><div class="bar"><i id="cspBar"></i></div><button class="btn mini" type="button" id="cspPause"></button></div>
+      <p>${T("Escreva na busca o que aparece na foto: objetos, lugares, animais, comidas, cores, clima ou hora do dia. Ex.: praia, cachorro, pôr do sol, bolo de aniversário.")}</p>
+      <p class="note">${ic("shield-check")} ${T("A análise roda só neste computador. Nenhuma foto é enviada.")}${this.dev ? " " + T(this.dev === "webgpu" ? "Usando a placa de vídeo (WebGPU)." : "Usando o processador (WASM).") : ""}</p>
+      <div class="acts">${wipe}</div>`;
+    this.prog();
+  },
+  /* barra acima dos resultados: quantos, ordem (mais parecidas ou por data) e "procurando…" */
+  rankBar() {
+    const el = $("#rankBar"), on = state.view === "linha" && (state.ranked || (this.pending && !!state.filter.q.trim()));
+    el.hidden = !on; if (!on) return;
+    const n = state.V.length, by = state.rankBy;
+    el.innerHTML = (state.ranked ? `<b>${state.filter.sim ? plural(n, "foto parecida", "fotos parecidas") : plural(n, "resultado", "resultados")}</b>
+      <div class="seg" role="group" aria-label="${T("Ordem dos resultados")}"><button type="button" data-rank="sim" aria-pressed="${by !== "data"}">${T("Mais parecidas primeiro")}</button><button type="button" data-rank="data" aria-pressed="${by === "data"}">${T("Por data")}</button></div>` : "")
+      + (this.pending ? `<span>${T("Procurando pelo conteúdo das fotos…")}</span>` : "");
+  },
+  /* plano da busca: palavras que são ano, palavras conhecidas (lugar, pessoa, câmera, mês) e o que sobra,
+     que vai para a busca por conteúdo. "praia 2024 ana" = conteúdo "praia" + ano 2024 + Ana */
+  plan(raw) {
+    this.pending = false;
+    const words = raw.trim().split(/\s+/).filter(Boolean), stop = ["de", "do", "da", "em"];
+    const toks = words.map(norm).filter(t => t && !stop.includes(t));
+    const years = toks.filter(t => /^(19|20)\d\d$/.test(t)), rest = toks.filter(t => !years.includes(t));
+    const out = { toks, years, rest, cs: null };
+    if (!this.P.on || !rest.length) return out;
+    const ps = state.photos.filter(p => !hiddenItem(p)), known = t => ps.some(p => known1(p).includes(t));
+    /* palavras conhecidas (lugar, pessoa, mês) viram exigência de texto; as do dicionário ("praia", mesmo existindo
+       Praia Grande) e as desconhecidas vão para o conteúdo. Só nomes ("roma", "ana") não usam o conteúdo. */
+    const dic = t => LANG !== "en" && csInDic(t), need = rest.filter(t => known(t) && !dic(t)), want = rest.filter(t => !need.includes(t));
+    if (!want.length) return out;
+    const kept = words.filter(w => { const n = norm(w); return !years.includes(n) && !need.includes(n); });
+    const text = (LANG === "en" ? kept.join(" ") : csTranslate(kept.join(" "))).trim();
+    if (text) out.cs = { text, need, vec: this.vec(CS_TPL + text) };
+    this.pending = !!(out.cs && !out.cs.vec);
+    return out;
+  }
+};
+Content.load();
+/* texto "conhecido" de uma foto (sem o caminho do arquivo): nomes de pessoas, lugar, país, câmera e mês */
+function known1(p) {
+  if (p._k) return p._k;
+  const l = loc(p), d = p.date, names = p.ppl ? p.ppl.filter(x => x.name).map(x => x.name).join(" ") : "";
+  return p._k = norm([names, l ? [l.place.label, l.place.city, l.place.country, l.place.uf].join(" ") : "", camName(p), p.make || "", fMonth.format(d), MES[d.getMonth()], p.video ? "vídeo video" : "foto photo"].join(" | "));
+}
+
 /* ===== src/js/70-visualizador.js ===== */
 /* PhotoView · Visualizador de fotos */
 /* ---------- visualizador ---------- */
@@ -5363,6 +5825,7 @@ const LB = {
     ].filter(Boolean);
     $("#lbMeta").innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join("");
     $("#lbMap").hidden = !l;
+    $("#lbSim").hidden = !Content.on || !csOk(p);
     this.mini(p, l);
     this.favBtn(p);
   },
@@ -5535,6 +5998,7 @@ function go(v, push = true) {
   if (v === "numeros") requestAnimationFrame(balanceStats);
   if (v === "revisar") Review.show();
   if (v === "pessoas") People.render();
+  Content.rankBar();
 }
 function renderAll() {
   state.V = visible(); state.moments = computeMoments(state.V); state.trips = tripsIn(state.V);
@@ -5552,7 +6016,7 @@ function renderAll() {
   if (state.view === "revisar") Review.show(); else Review.res = null;
   MapView.sel = null; MapTime.stop(); MapTime.pos = -1; MapView.updArea(); MapView.render(true);
   if (state.view === "viagem") Trip.render(); else { Trip.buildScope(); Trip.compute(); }
-  People.after();
+  People.after(); Content.after(); Content.rankBar(); Content.panel();
   observeThumbs();
 }
 /* avisos no canto: somem sozinhos; os "fixos" (ex.: nova versão) ficam até a pessoa tocar */
@@ -5654,7 +6118,18 @@ $("#btnKeys2").onclick = openKeys;
 document.addEventListener("click", e => {
   if (e.target.closest("[data-open-dir]")) openDir();
   else if (e.target.closest("[data-clear-filters]")) { state.filter = FILTER_DEF(); applyFilters(); }
+  else if (e.target.closest("[data-cs-open]")) Content.openPanel();
 });
+/* busca por conteúdo: botão na busca, item do menu ⋯, painel, Pausar/Continuar e ordem dos resultados */
+$("#csBtn").onclick = () => { Content.panel(true); Menu.toggle($("#csBtn"), $("#csPanel")); };
+$("#btnCs").onclick = e => { e.stopPropagation(); Menu.close(); Content.openPanel(); };
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-cs-act]"); if (!b) return;
+  const a = b.dataset.csAct;
+  if (a === "on") Content.enable(); else if (a === "wipe") { Menu.close(); Content.wipe(); } else if (a === "pause") Content.pause(); else if (a === "resume") Content.resume();
+});
+$("#rankBar").addEventListener("click", e => { const b = e.target.closest("[data-rank]"); if (!b || state.rankBy === b.dataset.rank) return; state.rankBy = b.dataset.rank; Content.rankBar(); renderTimeline(); observeThumbs(); scrollTo(0, 0); });
+$("#lbSim").onclick = () => { const p = LB.list[LB.i]; if (!p) return; LB.close(); Content.similar(p); };
 /* gráfico por mês */
 $("#histToggle").onclick = () => { LS.set("pv-histograma", !histOn()); syncHist(); renderHist(); Scrub.measure(); };
 $("#fileInput").onchange = e => { importFiles([...e.target.files]); e.target.value = ""; };
@@ -5685,7 +6160,7 @@ document.addEventListener("click", e => { const d = $("#fPeople"); if (d.open &&
 $("#fPlacesNone").onclick = () => { state.filter.places = []; renderPlaceOpts(); applyFilters(); };
 document.addEventListener("click", e => { const d = $("#fPlaces"); if (d.open && !d.contains(e.target)) d.open = false; });
 let qT;
-$("#fQ").addEventListener("input", e => { clearTimeout(qT); qT = setTimeout(() => { state.filter.q = e.target.value; applyFilters(); }, 300); });
+$("#fQ").addEventListener("input", e => { if (Menu.cur && Menu.cur.el.id === "csPanel") Menu.close(); clearTimeout(qT); qT = setTimeout(() => { state.filter.q = e.target.value; applyFilters(); }, 300); });
 $("#fQ").addEventListener("keydown", e => { if (e.key === "Enter") { clearTimeout(qT); state.filter.q = e.target.value; applyFilters(); } });
 $("#fChips").addEventListener("click", e => {
   const b = e.target.closest("[data-rmf]"); if (!b) return;
@@ -5746,7 +6221,7 @@ document.addEventListener("click", e => {
   const id = +t.dataset.open;
   if (state.selecting && t.closest("#timeline")) { state.sel.has(id) ? state.sel.delete(id) : state.sel.add(id); t.classList.toggle("sel", state.sel.has(id)); updSel(); return; }
   /* na linha do tempo, as setas percorrem tudo o que está sendo mostrado (com os filtros), na ordem da tela */
-  if (t.closest("#timeline")) { LB.open(id, ord(state.V)); return; }
+  if (t.closest("#timeline")) { LB.open(id, state.ranked && state.rankBy !== "data" ? rankedList() : ord(state.V)); return; }
   const gl = t.closest("[data-gl]"), holder = t.closest("[data-list]");
   LB.open(id, gl ? GL.get(gl.dataset.gl) : holder ? holder.dataset.list.split(",").map(Number).map(i => state.byId.get(i)).filter(Boolean) : null);
 });

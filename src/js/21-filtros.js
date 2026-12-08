@@ -55,14 +55,18 @@ function matchQ(p, toks) {
   }
   return true;
 }
+/* busca por conteúdo e "fotos parecidas": notas de semelhança da última busca (id → nota) e as fotos achadas só pelo conteúdo */
+state.score = new Map(); state.csOnly = new Set(); state.ranked = false;
 function visible() {
   const f = state.filter, from = f.from ? new Date(f.from + "T00:00") : null, to = f.to ? new Date(f.to + "T23:59:59") : null;
-  const toks = norm(f.q.trim()).split(/\s+/).filter(t => t && !["de", "do", "da", "em"].includes(t)), places = f.places.length ? new Set(f.places) : null;
+  const S = Content.plan(f.q), toks = S.toks, places = f.places.length ? new Set(f.places) : null;
+  const cs = S.cs && S.cs.vec, sim = f.sim && Content.on ? state.photos.find(p => adjKey(p) === f.sim.k && csOk(p)) : null;
+  const score = new Map(), only = new Set();
   const trip = f.trip ? state.allTrips.find(t => t.key === f.trip) : null, per = f.per.length ? new Set(f.per) : null, wd = f.wd.length ? new Set(f.wd.map(Number)) : null;
   const sz = f.size && SIZES[f.size], alb = f.album && Lib.get(f.album), albK = alb ? new Set(alb.keys) : null;
   /* pessoas: a foto precisa ter todas as escolhidas ("fotos com Ana e João") */
   const ppl = f.people.length ? f.people.map(id => People.get(id)) : null;
-  return state.photos.filter(p => {
+  const out = state.photos.filter(p => {
     if (f.fav && !Lib.fav.has(adjKey(p))) return false;
     if (albK && !albK.has(adjKey(p))) return false;
     if (hiddenItem(p)) return false;
@@ -76,7 +80,16 @@ function visible() {
     if (wd && !wd.has(p.date.getDay())) return false;
     if (f.orient && orientOf(p) !== f.orient) return false;
     if (sz && !(p.size >= sz[1] && p.size < sz[2])) return false;
-    if (toks.length && !matchQ(p, toks)) return false;
+    if (sim) { if (!csOk(p)) return false; const x = p === sim ? 1 : csDot2(sim.cv, p.cv); if (x < CS_THR.SIM) return false; score.set(p.id, x); }
+    if (toks.length) {
+      const sc = cs && csOk(p) ? csDot(cs, p.cv) : null;
+      if (!matchQ(p, toks)) {
+        /* sem o texto: vale pelo conteúdo, com o ano e as palavras conhecidas (lugar, pessoa) da busca */
+        if (sc == null || sc < CS_THR.MIN || !S.years.every(y => p.date.getFullYear() === +y) || !S.cs.need.every(t => hay(p).includes(t))) return false;
+        only.add(p.id);
+      }
+      if (sc != null) score.set(p.id, sc);
+    }
     if (from && p.date < from) return false;
     if (to && p.date > to) return false;
     if (f.noGps && p.lat != null) return false;
@@ -86,6 +99,20 @@ function visible() {
     if (f.area) { const l = loc(p); if (!l || !inBox(f.area, l.lat, l.lon)) return false; }
     return true;
   });
+  /* limite de relevância: as achadas só pelo conteúdo precisam ficar perto da melhor nota */
+  let res = out;
+  if (only.size) {
+    let top = 0; for (const id of only) top = Math.max(top, score.get(id));
+    res = out.filter(p => !only.has(p.id) || score.get(p.id) >= top - CS_THR.GAP);
+    for (const id of [...only]) if (score.get(id) < top - CS_THR.GAP) { only.delete(id); score.delete(id); }
+  }
+  state.score = score; state.csOnly = only; state.ranked = !!sim || only.size > 0;
+  return res;
+}
+/* resultados por semelhança: primeiro o que bate pelo texto (lugar, pessoa, arquivo), depois pela nota */
+function rankedList() {
+  const sc = state.score, only = state.csOnly, k = p => (only.has(p.id) ? 0 : 1) + (sc.get(p.id) ?? 0);
+  return state.V.slice().sort((a, b) => k(b) - k(a) || b.date - a.date);
 }
 /* retângulo {s,w,n,e}; a longitude pode passar de ±180 quando o mapa dá a volta no mundo */
 function inBox(b, lat, lon) {
@@ -115,6 +142,7 @@ function activeFilters() {
   if (f.fav) add(T("★ Só favoritos"), () => { f.fav = false; });
   for (const id of f.people) { const x = People.get(id); add(tx`Pessoa: ${x ? People.label(x) : "?"}`, () => { f.people = f.people.filter(y => y !== id); }); }
   if (f.album) { const a = Lib.get(f.album); add(tx`Álbum: ${a ? a.name : "?"}`, () => { f.album = ""; }); }
+  if (f.sim) add(tx`Parecidas com a foto de ${f.sim.when}`, () => { f.sim = null; });
   return out;
 }
 const filterCount = () => activeFilters().length;

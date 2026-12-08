@@ -2,11 +2,12 @@
    Guarda o app e as bibliotecas para abrir sem internet. Gerado por scripts/build.py:
    a cada versão nova o número abaixo muda, o navegador baixa a versão nova em segundo plano
    e a página mostra "Nova versão disponível · Atualizar". Fotos nunca passam por aqui. */
-const VERSAO = "92bc68e9715b";
+const VERSAO = "00db3983e07b";
 const CACHE = "photoview-app-" + VERSAO;
 const FONTES = "photoview-fontes";
 const APP = ["./", "manifest.webmanifest", "assets/icons/icon-32.png", "assets/icons/icon-192.png", "assets/icons/icon-512.png", "assets/icons/apple-touch-icon.png"];
 const LIBS = [
+  "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js",
   "https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js",
   "https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js",
   "https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js",

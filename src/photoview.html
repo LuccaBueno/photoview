@@ -194,6 +194,26 @@ main{margin-left:var(--rail);padding:0 max(var(--pad),env(safe-area-inset-right,
 .search input:focus{background:var(--bg);border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .search input::placeholder{color:var(--text-3)}
 .fsearch{max-width:640px}
+/* busca por conteúdo: botão dentro da busca, painel com o aviso e a barra de progresso */
+.fsearch input{padding-right:44px}
+.csbtn{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:34px;height:32px;display:grid;place-items:center;border:0;border-radius:8px;background:none;color:var(--text-3)}
+.csbtn:hover,.csbtn[aria-expanded="true"]{background:var(--hover);color:var(--accent)}
+.csbtn.on{color:var(--accent)}
+.csbtn svg.i{width:18px;height:18px}
+.cspanel{position:absolute;left:0;top:calc(100% + 6px);z-index:60;width:min(460px,calc(100vw - 2 * var(--pad)));padding:18px;background:var(--pop);border:1px solid var(--line-2);border-radius:var(--r-lg);box-shadow:var(--sh-2);display:grid;gap:12px;animation:pop .14s ease-out;transform-origin:top left}
+.cspanel #csBody{display:grid;gap:12px}
+.cspanel h3{display:flex;align-items:center;gap:8px;font-size:var(--t-lg)}
+.cspanel h3 svg.i{color:var(--accent)}
+.cspanel p{margin:0;color:var(--text-2);font-size:var(--t-sm)}
+.cspanel .pplpriv{gap:9px;font-size:var(--t-sm)}
+.cspanel .acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cspanel .progress{margin:0}
+.csprog{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.csprog .btn{grid-column:2;grid-row:1/span 2}
+.rankbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 14px;font-size:var(--t-sm);color:var(--text-2)}
+.rankbar b{color:var(--text)}
+.rankbar .seg button{height:30px}
+.tile .bdg span.csb{font-family:var(--f-body);background:color-mix(in srgb,var(--accent) 82%,#000)}
 .toolbar .btn{height:40px}
 .toolbar .btn.icon{width:40px}
 .toolbar .seg button{height:34px}
@@ -894,11 +914,14 @@ details.pplsec summary{cursor:pointer;font-weight:600;width:max-content}
     <span id="progressText">Lendo arquivos…</span>
     <div class="bar"><i id="progressBar"></i></div>
   </div>
+  <div class="progress csprog" id="csProg" role="status" hidden><span id="csProgText"></span><div class="bar"><i id="csProgBar"></i></div><button class="btn mini" type="button" id="csPause" data-cs-act="pause"></button></div>
 
   <div class="toolbar" id="toolbar">
     <div class="search fsearch">
       <i data-ic="search"></i>
       <input type="search" id="fQ" placeholder="Buscar: lugar, pessoa, mês, ano, câmera ou arquivo" autocomplete="off" aria-label="Buscar nas fotos" aria-keyshortcuts="/">
+      <button class="csbtn" type="button" id="csBtn" aria-expanded="false" aria-controls="csPanel" aria-label="Busca por conteúdo" title="Busca por conteúdo: encontre fotos pelo que aparece nelas"><i data-ic="sparkles"></i></button>
+      <div class="cspanel" id="csPanel" role="dialog" aria-label="Busca por conteúdo" hidden><div id="csBody"></div></div>
     </div>
     <button class="btn" type="button" id="btnFilters" aria-expanded="false" aria-controls="filters" title="Filtros"><i data-ic="sliders-horizontal"></i><span class="lbl">Filtros</span><span class="badge" id="fBadge" hidden></span></button>
     <span class="tbsp"></span>
@@ -913,6 +936,7 @@ details.pplsec summary{cursor:pointer;font-weight:600;width:max-content}
       <button class="btn icon" type="button" id="btnMore" aria-haspopup="menu" aria-expanded="false" aria-controls="moreMenu" aria-label="Mais opções" title="Mais opções"><i data-ic="ellipsis"></i></button>
       <div class="menu" id="moreMenu" role="menu" aria-label="Mais opções" hidden>
         <button class="mi" type="button" role="menuitem" id="btnShow"><i data-ic="play"></i>Apresentação<kbd>P</kbd></button>
+        <button class="mi" type="button" role="menuitem" id="btnCs"><i data-ic="sparkles"></i>Busca por conteúdo…</button>
         <button class="mi" type="button" role="menuitem" id="btnCsv" title="Baixa uma planilha (CSV) com arquivo, data, local e caminho das fotos mostradas"><i data-ic="file-spreadsheet"></i>Baixar lista (planilha)</button>
         <div class="sep" role="separator" data-only-linha></div>
         <div class="mh" data-only-linha>Ordem</div>
@@ -977,6 +1001,7 @@ details.pplsec summary{cursor:pointer;font-weight:600;width:max-content}
     <div class="hist" id="hist">
       <svg id="histSvg" aria-label="Quantidade de fotos por mês. Clique numa barra para ir até o mês."></svg>
     </div>
+    <div class="rankbar" id="rankBar" hidden></div>
     <div id="timeline"></div>
   </section>
 
@@ -1142,6 +1167,7 @@ details.pplsec summary{cursor:pointer;font-weight:600;width:max-content}
       <button class="btn primary" type="button" id="lbMap"><i data-ic="map-pin"></i>Ver no mapa</button>
       <button class="btn" type="button" id="lbTrip"><i data-ic="clapperboard"></i>Viajar a partir daqui</button>
       <button class="btn" type="button" id="lbShow"><i data-ic="play"></i>Apresentação daqui</button>
+      <button class="btn" type="button" id="lbSim" hidden><i data-ic="images"></i>Fotos parecidas com esta</button>
     </div>
   </aside>
 </div>

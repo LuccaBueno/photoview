@@ -40,7 +40,7 @@ function derive() {
     for (const j of [gi[lo - 1], gi[lo]]) { if (j == null) continue; const q = prim[j], d = Math.abs(q.date - p.date); if (d < bd) { bd = d; best = q; } }
     if (best) p.est = { lat: best.lat, lon: best.lon, place: best.place, from: best.id, gap: bd };
   }
-  for (const p of state.photos) p._h = null;
+  for (const p of state.photos) p._h = p._k = null;
   state.allTrips = detectTrips(prim);
   People.compute();
   buildFilterOptions(prim);

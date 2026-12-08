@@ -20,7 +20,7 @@ const People = {
   async wipe() {
     if (!await ask("Apagar todos os dados de rostos?", { text: "Apaga os rostos encontrados, as assinaturas, os nomes e os ajustes guardados neste navegador, e desliga a função Pessoas. Suas fotos não são tocadas.", ok: "Apagar tudo", input: false })) return;
     Faces.stop(); localStorage.removeItem(PPL_KEY); this.load();
-    for (const p of state.photos) { delete p.faces; p._h = null; }
+    for (const p of state.photos) { delete p.faces; p._h = p._k = null; }
     await Idx.dropFaces();
     try { if (window.caches) await caches.delete("photoview-modelos"); } catch (e) {}
     this.compute(); renderAll(); this.render();
@@ -40,7 +40,7 @@ const People = {
      ficaram perto de outro são juntados (a ordem de chegada pode separar a mesma pessoa). */
   compute() {
     this.list = []; this.of.clear(); this.byId.clear();
-    for (const p of state.photos) { p.ppl = null; p._h = null; }
+    for (const p of state.photos) { p.ppl = null; p._h = p._k = null; }
     if (!this.P.on) { state.filter.people = []; return; }
     const thr = this.thr(), no = this.P.no, faces = [], byKey = new Map();
     for (const p of state.photos) {
