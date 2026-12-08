@@ -137,7 +137,7 @@ test("Precisão: mais separado divide, mais junto volta a juntar; fica salva", a
   await definirPrecisao(page, "0.4");
   await page.waitForFunction(() => People.list.length === 10);
   await expect(page.locator("#pplMain .pcard")).toHaveCount(0);
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("pv-pessoas")).thr)).toBe(0.4);
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("pv-pessoas")).thr)).toBe(0.4);
   await definirPrecisao(page, "0.55");
   await page.waitForFunction(() => People.list.length === 4);
   expect((await grupos(page)).slice(0, 3).sort()).toEqual([ANA, JOAO, BIA]);
@@ -171,15 +171,15 @@ test("nome repetido junta as duas; Juntar com… une duas pessoas", async ({ pag
   await expect(page.locator("#dlgT")).toHaveText("Já existe “Ana”. Juntar as duas?");
   await page.click("#dlgOk");
   await expect(toast(page)).toContainText("Juntado: agora é Ana.");
-  expect(await fotosDe(page, "Ana")).toBe("20250801_1000 20250801_1100 20250802_1000 20250802_1200 20250803_1000");
+  await expect.poll(() => fotosDe(page, "Ana")).toBe("20250801_1000 20250801_1100 20250802_1000 20250802_1200 20250803_1000");
   // Duda (Outras pessoas) junto com João
   await darNome(page, joao, "João");
   await menu(page, await idDe(page, "20250803_150000"), "merge");
   await expect(page.locator("#pplDlgT")).toHaveText("Juntar esta pessoa com…");
   await page.click("#pplDlgList .pick:has-text('João')");
-  expect(await fotosDe(page, "João")).toBe("20250801_1000 20250802_1200 20250803_1000 20250803_1500");
+  await expect.poll(() => fotosDe(page, "João")).toBe("20250801_1000 20250802_1200 20250803_1000 20250803_1500");
   await expect(page.locator("#pplOthers")).toHaveCount(0);
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("pv-pessoas")).ppl.map(m => m.name).sort())).toEqual(["Ana", "João"]);
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("pv-pessoas")).ppl.map(m => m.name).sort())).toEqual(["Ana", "João"]);
   semErros(erros);
 });
 
@@ -189,13 +189,13 @@ test("Não é esta pessoa, Esconder e capa; correções valem mais que a Precis�
   await menu(page, await idDe(page, "20250801_110000"), "not");
   await page.click('#pplDlgList .pick[value*="20250801_110000"]');
   await expect(toast(page)).toContainText("Foto tirada de Ana");
-  expect(await fotosDe(page, "Ana")).toBe("20250801_1000 20250802_1000");
+  await expect.poll(() => fotosDe(page, "Ana")).toBe("20250801_1000 20250802_1000");
   // a foto tirada vira uma pessoa à parte, em Outras pessoas
   await expect(page.locator("#pplOthers .pcard")).toHaveCount(2);
   // mais junto não devolve a foto tirada nem desfaz o nome
   await definirPrecisao(page, "0.7");
   await page.waitForFunction(() => People.thr() === 0.7);
-  expect(await fotosDe(page, "Ana")).toBe("20250801_1000 20250802_1000");
+  await expect.poll(() => fotosDe(page, "Ana")).toBe("20250801_1000 20250802_1000");
   // esconder
   const joao = await idDe(page, "20250801_100000", "20250802_120000");
   await menu(page, joao, "hide");
@@ -263,7 +263,7 @@ test("visualizador mostra os rostos com nome, marca o rosto na foto e corrige da
   // não é a Ana: a foto sai do grupo dela
   await page.click("#lbMeta .lbface >> nth=0 >> [data-lb-not]");
   await expect(toast(page)).toContainText("Foto tirada de Ana");
-  expect(await fotosDe(page, "Ana")).toBe("20250801_1100 20250802_1000");
+  await expect.poll(() => fotosDe(page, "Ana")).toBe("20250801_1100 20250802_1000");
   await expect(page.locator("#lbMeta .lbface >> nth=0")).toContainText("Sem nome");
   // tocar no nome abre a pessoa na linha do tempo
   await page.click("#lbMeta [data-ppl-open]");

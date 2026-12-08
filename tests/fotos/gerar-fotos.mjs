@@ -67,12 +67,48 @@ function rostos(seed, lista, w = 640, h = 480) {
   return { data: px, width: w, height: h };
 }
 
+/* fotos de exemplo com pessoas ilustradas (desenhos, claramente fictícios), para as capturas do README.
+   A cor da pele de cada personagem é única: o detector de teste usa essa cor como "rosto". */
+export const CORES_ILUSTRADAS = [[248, 214, 186], [212, 150, 100], [120, 72, 48], [184, 116, 72], [228, 170, 140]];   // Lia, Tomás, Nina, Rui, Caio
+const CABELO = [[240, 200, 80], [60, 40, 30], [35, 25, 25], [150, 150, 155], [180, 70, 40]];
+const ROUPA = [[60, 90, 160], [240, 130, 60], [120, 80, 160], [40, 150, 150], [240, 240, 240]];
+function ilustrada(seed, lista, w = 960, h = 720) {
+  const R = rng(seed), px = new Uint8Array(w * h * 4), hz = h * (.55 + R() * .1), sx = w * (.15 + R() * .7);
+  const morro = x => hz - 40 - 50 * Math.sin(x / w * 5 + seed);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let c;
+    if (y < morro(x)) { const t = y / hz; c = [120 + 70 * t, 170 + 45 * t, 220 + 15 * t]; if ((x - sx) ** 2 + (y - h * .15) ** 2 < 45 ** 2) c = [255, 244, 200]; }
+    else if (y < hz) c = [90, 150, 110];
+    else { const t = (y - hz) / (h - hz); c = [110 - 20 * t, 170 - 30 * t, 90 - 20 * t]; }
+    const i = (y * w + x) * 4; px[i] = c[0]; px[i + 1] = c[1]; px[i + 2] = c[2]; px[i + 3] = 255;
+  }
+  const put = (x, y, c) => { if (x < 0 || y < 0 || x >= w || y >= h) return; const i = (y * w + x) * 4; px[i] = c[0]; px[i + 1] = c[1]; px[i + 2] = c[2]; };
+  for (const { cor, x: cx, y: cy, r } of lista) {
+    const pele = CORES_ILUSTRADAS[cor], cab = CABELO[cor], roupa = ROUPA[cor];
+    for (let y = Math.round(cy - 1.5 * r); y < h; y++) for (let x = Math.round(cx - 1.6 * r); x < cx + 1.6 * r; x++) {
+      const u = (x - cx) / r, v = (y - cy) / r;
+      if (v > 1.05 && Math.abs(u) < 1.15 + Math.min(.35, (v - 1.05) * .5)) put(x, y, roupa);                            // corpo
+      if ((u / 1.12) ** 2 + ((v + .12) / 1.22) ** 2 < 1) put(x, y, cab);                                                   // cabelo atrás
+      if (u * u + (v / 1.12) ** 2 < 1) {                                                                                    // rosto
+        let c = pele;
+        if (v < -.5 + .12 * Math.cos(u * 3)) c = cab;                                                                       // franja
+        const e = Math.min((u + .36) ** 2, (u - .36) ** 2) + (v + .05) ** 2;
+        if (e < .12 ** 2) c = e < .04 ** 2 && u < 0 === x < cx ? [255, 255, 255] : [25, 25, 30];                           // olhos
+        const d = Math.hypot(u, v - .12);
+        if (d > .36 && d < .45 && v > .32) c = [160, 50, 60];                                                               // sorriso
+        put(x, y, c);
+      }
+    }
+  }
+  return { data: px, width: w, height: h };
+}
+
 /* ---------- EXIF ---------- */
 const p2 = n => String(n).padStart(2, "0");
 const exifData = d => `${d.getFullYear()}:${p2(d.getMonth() + 1)}:${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
 const dms = v => { v = Math.abs(v); const d = Math.floor(v), m = Math.floor((v - d) * 60), s = Math.round(((v - d) * 60 - m) * 60 * 100); return [[d, 1], [m, 1], [s, 100]]; };
-function jpg({ seed, data, lat, lon, make = "Samsung", model = "Galaxy Teste", rostos: rs, ...op }) {
-  const img = jpeg.encode(rs ? rostos(seed, rs) : cena(seed, op), 90).data;
+function jpg({ seed, data, lat, lon, make = "Samsung", model = "Galaxy Teste", rostos: rs, ilustrada: il, ...op }) {
+  const img = jpeg.encode(il ? ilustrada(seed, il) : rs ? rostos(seed, rs) : cena(seed, op), 90).data;
   if (!data && lat == null) return img;
   const ex = { "0th": { [piexif.ImageIFD.Make]: make, [piexif.ImageIFD.Model]: model }, Exif: {}, GPS: {} };
   if (data) { ex.Exif[piexif.ExifIFD.DateTimeOriginal] = exifData(data); ex.Exif[piexif.ExifIFD.ExposureTime] = [1, 250]; ex.Exif[piexif.ExifIFD.FNumber] = [18, 10]; }
@@ -148,21 +184,50 @@ export const FOTOS = [
       ["2025-08-04T11:00:00", [{ cor: 1, x: 250, y: 150, s: 120, blur: 3 }]],
       ["2025-08-05T10:00:00", []]]
     .map(([d, rs], i) => ({ arq: `Pessoas/IMG_${d.slice(0, 10).replace(/-/g, "")}_${d.slice(11, 13)}0000.jpg`, seed: 70 + i, data: d, gps: CASA, op: { rostos: rs } })),
+  // Ilustradas: personagens fictícios desenhados (Lia, Tomás, Nina e Rui; Caio numa foto só), para as capturas do README
+  ...[["2025-01-12T10:30:00", [[0, 330, 330, 95], [1, 620, 320, 100]], [-23.4336, -45.0838]],
+      ["2025-01-12T16:10:00", [[0, 480, 330, 120]], [-23.4336, -45.0838]],
+      ["2025-02-02T11:00:00", [[2, 340, 320, 100], [3, 620, 300, 105]], CASA],
+      ["2025-03-15T09:40:00", [[0, 240, 340, 85], [1, 480, 310, 90], [2, 720, 340, 85]], [-22.7396, -45.5912]],
+      ["2025-04-20T15:20:00", [[1, 480, 320, 120]], CASA],
+      ["2025-05-01T12:00:00", [[2, 480, 330, 115]], CASA],
+      ["2025-06-08T17:30:00", [[0, 250, 340, 85], [2, 480, 330, 88], [3, 720, 320, 90]], [-23.2178, -44.7131]],
+      ["2025-07-19T10:00:00", [[3, 340, 310, 100], [1, 620, 330, 100]], [-22.9068, -43.1729]],
+      ["2025-08-30T14:45:00", [[0, 480, 320, 125]], [-22.9068, -43.1729]],
+      ["2025-09-10T19:10:00", [[4, 340, 330, 100], [1, 620, 320, 100]], CASA],
+      ["2025-10-05T11:15:00", [[0, 180, 360, 75], [1, 390, 320, 80], [2, 590, 350, 75], [3, 790, 320, 80]], [-27.5954, -48.548]],
+      ["2025-11-22T09:00:00", [[2, 340, 330, 100], [0, 620, 330, 100]], CASA]]
+    .map(([d, ps, gps], i) => ({ arq: `Ilustradas/IMG_${d.slice(0, 10).replace(/-/g, "")}_${d.slice(11, 13)}${d.slice(14, 16)}00.jpg`, seed: 90 + i, data: d, gps, op: { ilustrada: ps.map(([cor, x, y, r]) => ({ cor, x, y, r })) } })),
   // cópia idêntica de uma foto, em outra pasta e com outra data de modificação
   { arq: "Copias/IMG_20250310_11.jpg", copia: "Viagem/roma/IMG_20250310_11.jpg", mtime: "2020-01-01T12:00:00" },
 ];
 
+/* grava só o que mudou e nunca apaga a pasta inteira: assim duas execuções de testes ao mesmo tempo (ex.: o
+   teste da biblioteca real ao lado da suíte) não fazem as fotos sumirem no meio de um teste */
+function gravar(out, buf) {
+  try { if (fs.readFileSync(out).equals(buf)) return; } catch (e) {}
+  const tmp = out + ".tmp-" + process.pid;
+  fs.writeFileSync(tmp, buf); fs.renameSync(tmp, out);
+}
+function sobras(dir, quer) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const f = path.join(dir, e.name);
+    if (e.isDirectory()) { sobras(f, quer); if (!fs.readdirSync(f).length) fs.rmdirSync(f); }
+    else if (!quer.has(f) && !e.name.includes(".tmp-")) fs.rmSync(f, { force: true });
+  }
+}
 export function gerar(dir = SAIDA) {
-  fs.rmSync(dir, { recursive: true, force: true });
+  const quer = new Set();
   for (const f of FOTOS) {
-    const out = path.join(dir, f.arq); fs.mkdirSync(path.dirname(out), { recursive: true });
-    if (f.mov) { fs.writeFileSync(out, mov(new Date(f.data + (f.utc ? "Z" : "-03:00")), f.dur)); continue; }
-    if (f.json) { fs.writeFileSync(out, JSON.stringify(f.json, null, 2)); continue; }
-    if (f.heic) { fs.writeFileSync(out, Buffer.from("00000018667479706865696300000000686569636d696631" + "0000001066726565" + "00".repeat(8), "hex")); continue; }
-    if (f.copia) fs.copyFileSync(path.join(dir, f.copia), out);
-    else fs.writeFileSync(out, jpg({ seed: f.seed, data: f.data && new Date(f.data), lat: f.gps && f.gps[0], lon: f.gps && f.gps[1], ...(f.op || {}) }));
+    const out = path.join(dir, f.arq); fs.mkdirSync(path.dirname(out), { recursive: true }); quer.add(out);
+    if (f.mov) gravar(out, mov(new Date(f.data + (f.utc ? "Z" : "-03:00")), f.dur));
+    else if (f.json) gravar(out, Buffer.from(JSON.stringify(f.json, null, 2)));
+    else if (f.heic) gravar(out, Buffer.from("00000018667479706865696300000000686569636d696631" + "0000001066726565" + "00".repeat(8), "hex"));
+    else if (f.copia) gravar(out, fs.readFileSync(path.join(dir, f.copia)));
+    else gravar(out, Buffer.from(jpg({ seed: f.seed, data: f.data && new Date(f.data), lat: f.gps && f.gps[0], lon: f.gps && f.gps[1], ...(f.op || {}) })));
     if (f.mtime) fs.utimesSync(out, new Date(f.mtime), new Date(f.mtime));
   }
+  sobras(dir, quer);
   return dir;
 }
 
