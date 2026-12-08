@@ -4,6 +4,19 @@ O que mudou em cada versão, da mais nova para a mais antiga. Para baixar uma ve
 [Releases](https://github.com/LuccaBueno/photoview/releases). O site (https://luccabueno.github.io/photoview/)
 está sempre na versão mais nova.
 
+## v1.6 — 8 de dezembro de 2026
+
+- **Busca por conteúdo** (vem desligada): encontre fotos pelo que aparece nelas, como praia, cachorro, pôr do sol ou bolo de aniversário.
+  - Para ligar, toque no ✨ dentro da busca ou em **⋯ › Busca por conteúdo…**. O aviso explica tudo antes de ativar.
+  - Na primeira vez, o navegador baixa um modelo de IA de 113 MB, uma única vez. Depois funciona sem internet.
+  - A análise roda só no seu computador. Nenhuma foto é enviada, nem o que você busca.
+  - Mostra o progresso ("Analisando conteúdo: 1.240 de 5.000"), pode ser pausada e continua de onde parou quando você abre o PhotoView de novo. Só as fotos novas são analisadas.
+  - Os resultados aparecem da foto mais parecida para a menos parecida, com o selo **por conteúdo**, junto com o que a busca já achava (lugar, data, pessoa). Também dá para ver por data.
+  - Combina com a busca e com os filtros: "praia 2024 ana" mostra as fotos de praia de 2024 em que a Ana aparece.
+  - Fotos com nota baixa ficam de fora, para não trazer resultados ruins.
+  - No visualizador, o botão **Fotos parecidas com esta** mostra as fotos semelhantes.
+  - O botão **Apagar dados da busca por conteúdo** apaga o modelo, o cache e o índice e desliga a função.
+
 ## v1.5.1 — 8 de dezembro de 2026
 
 - **Pessoas**: se você pausar a análise de rostos bem no meio de uma foto, essa foto não é analisada de novo quando você tocar em **Continuar**.
