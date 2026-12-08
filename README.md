@@ -55,6 +55,10 @@ Pronto: o PhotoView aparece no menu Iniciar (no Mac, no Launchpad) e na área de
   <img src="assets/tela-pessoas.png" width="32%" alt="Pessoas: fotos agrupadas por rosto, com nomes (personagens ilustrados)">
   <img src="assets/tela-pessoas-filtro.png" width="32%" alt="Filtro por pessoa: fotos com Lia e Nina">
   <img src="assets/tela-pessoas-visualizador.png" width="32%" alt="Visualizador com o rosto marcado e o nome de cada pessoa">
+  <img src="assets/tela-conteudo-praia.png" width="49%" alt="Busca por conteúdo: praia">
+  <img src="assets/tela-conteudo-cachorro.png" width="49%" alt="Busca por conteúdo: cachorro">
+  <img src="assets/tela-conteudo-por-do-sol.png" width="49%" alt="Busca por conteúdo: pôr do sol">
+  <img src="assets/tela-conteudo-parecidas.png" width="49%" alt="Visualizador com o botão Fotos parecidas com esta">
 </p>
 
 ## O que ele faz
@@ -101,7 +105,7 @@ Não. O navegador só deixa a página ler os arquivos que você escolher, e a le
 Não. A função vem desligada e só liga quando você toca em **Ativar Pessoas**. Na primeira vez o navegador baixa os modelos de reconhecimento (cerca de 13 MB, só os modelos, nenhuma foto); depois funciona sem internet. Cada foto é analisada no seu computador, uma por vez (dá para **Pausar** e continuar depois). Os rostos, os nomes e os ajustes ficam só neste navegador, e o botão **Apagar todos os dados de rostos** apaga tudo e desliga a função. Se a mesma pessoa aparecer em vários grupos, use **Precisão** ("mais junto") ou **Juntar com…**; o que você corrige à mão vale mais que o agrupamento automático.
 
 **Como funciona a busca por conteúdo? Minhas fotos vão para a internet?**
-Não. A função vem desligada: toque no ✨ dentro da busca (ou em **⋯ › Busca por conteúdo…**) e em **Ativar busca por conteúdo**. Na primeira vez, o navegador baixa um modelo de IA de 113 MB (o MobileCLIP, da Apple, pelo Hugging Face), uma única vez; depois funciona sem internet. Cada foto é olhada no seu computador pela miniatura e vira uma "assinatura" de 512 números guardada no índice do navegador (cerca de meio KB por foto); só as fotos novas são analisadas, e dá para **Pausar** e continuar depois, até em outro dia. O modelo só entende inglês, então o PhotoView traduz a busca com um dicionário de palavras comuns (objetos, lugares, animais, comidas, festas, cores, clima e hora do dia). Palavras fora do dicionário seguem como foram escritas, por isso buscar em inglês também funciona. Resultados com nota baixa ficam de fora. **Apagar dados da busca por conteúdo** apaga o modelo, o cache e as assinaturas e desliga a função.
+Não. A função vem desligada: toque no ✨ dentro da busca (ou em **⋯ › Busca por conteúdo…**) e em **Ativar busca por conteúdo**. Na primeira vez, o navegador baixa um modelo de IA de 113 MB (o MobileCLIP, da Apple, pelo Hugging Face), uma única vez; depois funciona sem internet. Cada foto é olhada no seu computador pela miniatura e vira uma "assinatura" de 512 números guardada no índice do navegador (cerca de meio KB por foto); só as fotos novas são analisadas, e dá para **Pausar** e continuar depois, até em outro dia. O modelo só entende inglês, então o PhotoView traduz a busca com um dicionário de palavras comuns (objetos, lugares, animais, comidas, festas, cores, clima e hora do dia). Se uma palavra não estiver no dicionário, aparece a dica "Não conheço…" e ela segue como foi escrita, por isso buscar em inglês também funciona. Resultados com nota baixa ficam de fora. **Apagar dados da busca por conteúdo** apaga o modelo, o cache e as assinaturas e desliga a função.
 
 **Funciona com pastas dentro de pastas?**
 Sim. Todas as subpastas são lidas.
@@ -203,6 +207,19 @@ Para refazer os ícones do app depois de mudar `assets/logo.svg`: `npm i puppete
 - Cidades: [GeoNames](https://www.geonames.org) (CC BY 4.0), via `all-the-cities`; municípios do Brasil: [IBGE](https://www.ibge.gov.br) (Localidades do Brasil 2022 e estimativas de população)
 - Rostos: [face-api](https://github.com/vladmandic/face-api) (MIT), rodando no navegador
 - Busca por conteúdo: [Transformers.js](https://github.com/huggingface/transformers.js) (Apache 2.0) com o modelo [MobileCLIP-S0](https://github.com/apple/ml-mobileclip) da Apple ([licença dos pesos](https://github.com/apple/ml-mobileclip/blob/main/LICENSE_weights_data)), convertido por [Xenova](https://huggingface.co/Xenova/mobileclip_s0), rodando no navegador
+- Fotos de exemplo das capturas da Busca por conteúdo: 12 fotos do [Wikimedia Commons](https://commons.wikimedia.org), todas **CC0** (domínio público), escolhidas e conferidas uma a uma em tamanho grande: só paisagens e animais, sem nenhuma pessoa identificável. Autor de cada uma:
+  - [Parasols, Evening, Beach, Rincon de la Victoria, Andalusia, Spain](https://commons.wikimedia.org/wiki/File:Parasols,_Evening,_Beach,_Rincon_de_la_Victoria,_Andalusia,_Spain.jpg), Jebulon
+  - [Dominican Republic Beach Bavaro Tropics](https://commons.wikimedia.org/wiki/File:Dominican_Republic_Beach_Bavaro_Tropics.jpg), DEZALB
+  - [Komos site baie Crète](https://commons.wikimedia.org/wiki/File:Komos_site_baie_Crète.jpg), Jebulon
+  - [Mixed-breed dogs in Serles](https://commons.wikimedia.org/wiki/File:Mixed-breed_dogs_in_Serles.jpg), Wilfredo Rodríguez (Wilfredor)
+  - [Dog in Chacachacare](https://commons.wikimedia.org/wiki/File:Dog_in_Chacachacare.jpg), Wilfredo Rodríguez (Wilfredor)
+  - [Smithfield dog, NZ](https://commons.wikimedia.org/wiki/File:Smithfield_dog,_NZ.jpg), Jdfraser86
+  - [Dog on dirt road](https://commons.wikimedia.org/wiki/File:Dog_on_dirt_road.jpg), Arlo Barnes
+  - [Dog in a muzzle](https://commons.wikimedia.org/wiki/File:Dog_in_a_muzzle.jpg), Sobaki2016
+  - [Juan Griego Sunset](https://commons.wikimedia.org/wiki/File:Juan_Griego_Sunset.jpg), Wilfredo Rodríguez (Wilfredor)
+  - [Grand Canyon South Rim at Sunset](https://commons.wikimedia.org/wiki/File:Grand_Canyon_South_Rim_at_Sunset.jpg), Mgimelfarb
+  - [Backlit Margarita Island Sunset in Las Guevaras, Venezuela CaptureNX2](https://commons.wikimedia.org/wiki/File:Backlit_Margarita_Island_Sunset_in_Las_Guevaras,_Venezuela_CaptureNX2.jpg), Wilfredo Rodríguez (Wilfredor)
+  - [Sunset from Dresser Hill, Charlton MA 2026-05-10](https://commons.wikimedia.org/wiki/File:Sunset_from_Dresser_Hill,_Charlton_MA_2026-05-10.jpg), Peter Cooper Jr.
 - Contornos dos países: [Natural Earth](https://www.naturalearthdata.com), via `world-atlas`
 - Leitura de EXIF: [exifr](https://github.com/MikeKovarik/exifr) · HEIC: [heic2any](https://github.com/alexcorvi/heic2any) · gráficos: [d3](https://d3js.org) · ícones: [Lucide](https://lucide.dev) (ISC)
 

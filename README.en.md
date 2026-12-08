@@ -57,6 +57,10 @@ Done: PhotoView shows up in the Start menu (Launchpad on a Mac) and on the deskt
   <img src="assets/tela-pessoas.png" width="32%" alt="People: photos grouped by face, with names (illustrated characters)">
   <img src="assets/tela-pessoas-filtro.png" width="32%" alt="Filter by person: photos with Lia and Nina">
   <img src="assets/tela-pessoas-visualizador.png" width="32%" alt="Photo viewer with the face marked and each person's name">
+  <img src="assets/tela-conteudo-praia.png" width="49%" alt="Content search: beach (praia)">
+  <img src="assets/tela-conteudo-cachorro.png" width="49%" alt="Content search: dog (cachorro)">
+  <img src="assets/tela-conteudo-por-do-sol.png" width="49%" alt="Content search: sunset (pôr do sol)">
+  <img src="assets/tela-conteudo-parecidas.png" width="49%" alt="Photo viewer with the Photos similar to this one button">
 </p>
 
 ## What it does
@@ -103,7 +107,7 @@ No. The browser only lets the page read the files you choose, and reading happen
 No. It comes turned off and only starts when you tap **Turn on People**. The first time, the browser downloads the recognition models (about 13 MB, only the models, no photos); after that it works offline. Each photo is analyzed on your computer, one at a time (you can **Pause** and continue later). Faces, names and adjustments stay only in this browser, and the **Delete all face data** button erases everything and turns the feature off. If the same person shows up in several groups, use **Precision** ("more together") or **Merge with…**; what you correct by hand counts more than the automatic grouping.
 
 **How does content search work? Do my photos go to the internet?**
-No. It comes turned off: tap the ✨ inside the search box (or **⋯ › Content search…**) and then **Turn on content search**. The first time, the browser downloads a 113 MB AI model (Apple's MobileCLIP, from Hugging Face), only once; after that it works offline. Each photo is looked at on your computer through its thumbnail and becomes a 512-number "signature" saved in the browser's index (about half a KB per photo); only new photos are analyzed, and you can **Pause** and continue later, even on another day. The model only understands English: searches in the English interface go straight to it, and in Portuguese the PhotoView translates the words with a dictionary of common terms. Low-scoring results are left out. **Delete content search data** erases the model, the cache and the signatures and turns the feature off.
+No. It comes turned off: tap the ✨ inside the search box (or **⋯ › Content search…**) and then **Turn on content search**. The first time, the browser downloads a 113 MB AI model (Apple's MobileCLIP, from Hugging Face), only once; after that it works offline. Each photo is looked at on your computer through its thumbnail and becomes a 512-number "signature" saved in the browser's index (about half a KB per photo); only new photos are analyzed, and you can **Pause** and continue later, even on another day. The model only understands English: searches in the English interface go straight to it, and in Portuguese the PhotoView translates the words with a dictionary of common terms (a word missing from it shows a small "I don't know…" hint and is used as typed, so English words work too). Low-scoring results are left out. **Delete content search data** erases the model, the cache and the signatures and turns the feature off.
 
 **Does it work with folders inside folders?**
 Yes. All subfolders are read.
@@ -203,6 +207,19 @@ Texts are written in Portuguese in the code. `T("texto")` and ``tx`texto ${valor
 - Cities: [GeoNames](https://www.geonames.org) (CC BY 4.0), via `all-the-cities`; Brazilian municipalities: [IBGE](https://www.ibge.gov.br) (Localidades do Brasil 2022 and population estimates)
 - Faces: [face-api](https://github.com/vladmandic/face-api) (MIT), running in the browser
 - Content search: [Transformers.js](https://github.com/huggingface/transformers.js) (Apache 2.0) with Apple's [MobileCLIP-S0](https://github.com/apple/ml-mobileclip) model ([weights license](https://github.com/apple/ml-mobileclip/blob/main/LICENSE_weights_data)), converted by [Xenova](https://huggingface.co/Xenova/mobileclip_s0), running in the browser
+- Sample photos in the Content search screenshots: 12 photos from [Wikimedia Commons](https://commons.wikimedia.org), all **CC0** (public domain), picked and checked one by one at full size: only landscapes and animals, no identifiable people. Author of each:
+  - [Parasols, Evening, Beach, Rincon de la Victoria, Andalusia, Spain](https://commons.wikimedia.org/wiki/File:Parasols,_Evening,_Beach,_Rincon_de_la_Victoria,_Andalusia,_Spain.jpg), Jebulon
+  - [Dominican Republic Beach Bavaro Tropics](https://commons.wikimedia.org/wiki/File:Dominican_Republic_Beach_Bavaro_Tropics.jpg), DEZALB
+  - [Komos site baie Crète](https://commons.wikimedia.org/wiki/File:Komos_site_baie_Crète.jpg), Jebulon
+  - [Mixed-breed dogs in Serles](https://commons.wikimedia.org/wiki/File:Mixed-breed_dogs_in_Serles.jpg), Wilfredo Rodríguez (Wilfredor)
+  - [Dog in Chacachacare](https://commons.wikimedia.org/wiki/File:Dog_in_Chacachacare.jpg), Wilfredo Rodríguez (Wilfredor)
+  - [Smithfield dog, NZ](https://commons.wikimedia.org/wiki/File:Smithfield_dog,_NZ.jpg), Jdfraser86
+  - [Dog on dirt road](https://commons.wikimedia.org/wiki/File:Dog_on_dirt_road.jpg), Arlo Barnes
+  - [Dog in a muzzle](https://commons.wikimedia.org/wiki/File:Dog_in_a_muzzle.jpg), Sobaki2016
+  - [Juan Griego Sunset](https://commons.wikimedia.org/wiki/File:Juan_Griego_Sunset.jpg), Wilfredo Rodríguez (Wilfredor)
+  - [Grand Canyon South Rim at Sunset](https://commons.wikimedia.org/wiki/File:Grand_Canyon_South_Rim_at_Sunset.jpg), Mgimelfarb
+  - [Backlit Margarita Island Sunset in Las Guevaras, Venezuela CaptureNX2](https://commons.wikimedia.org/wiki/File:Backlit_Margarita_Island_Sunset_in_Las_Guevaras,_Venezuela_CaptureNX2.jpg), Wilfredo Rodríguez (Wilfredor)
+  - [Sunset from Dresser Hill, Charlton MA 2026-05-10](https://commons.wikimedia.org/wiki/File:Sunset_from_Dresser_Hill,_Charlton_MA_2026-05-10.jpg), Peter Cooper Jr.
 - Country outlines: [Natural Earth](https://www.naturalearthdata.com), via `world-atlas`
 - EXIF reading: [exifr](https://github.com/MikeKovarik/exifr) · HEIC: [heic2any](https://github.com/alexcorvi/heic2any) · charts: [d3](https://d3js.org) · icons: [Lucide](https://lucide.dev) (ISC)
 

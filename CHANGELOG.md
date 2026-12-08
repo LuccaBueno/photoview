@@ -6,16 +6,16 @@ está sempre na versão mais nova.
 
 ## v1.6 — 8 de dezembro de 2026
 
-- **Busca por conteúdo** (vem desligada): encontre fotos pelo que aparece nelas, como praia, cachorro, pôr do sol ou bolo de aniversário.
-  - Para ligar, toque no ✨ dentro da busca ou em **⋯ › Busca por conteúdo…**. O aviso explica tudo antes de ativar.
-  - Na primeira vez, o navegador baixa um modelo de IA de 113 MB, uma única vez. Depois funciona sem internet.
-  - A análise roda só no seu computador. Nenhuma foto é enviada, nem o que você busca.
-  - Mostra o progresso ("Analisando conteúdo: 1.240 de 5.000"), pode ser pausada e continua de onde parou quando você abre o PhotoView de novo. Só as fotos novas são analisadas.
-  - Os resultados aparecem da foto mais parecida para a menos parecida, com o selo **por conteúdo**, junto com o que a busca já achava (lugar, data, pessoa). Também dá para ver por data.
-  - Combina com a busca e com os filtros: "praia 2024 ana" mostra as fotos de praia de 2024 em que a Ana aparece.
-  - Fotos com nota baixa ficam de fora, para não trazer resultados ruins.
-  - No visualizador, o botão **Fotos parecidas com esta** mostra as fotos semelhantes.
-  - O botão **Apagar dados da busca por conteúdo** apaga o modelo, o cache e o índice e desliga a função.
+- **Busca por conteúdo** (nova, vem desligada): agora dá para achar fotos pelo que aparece nelas. Escreva `praia`, `cachorro`, `pôr do sol` ou `bolo de aniversário` na busca e o PhotoView mostra essas fotos, mesmo que o nome do arquivo não diga nada.
+  - **Para ligar:** toque na estrelinha ✨ dentro da caixa de busca (ou em **⋯ › Busca por conteúdo…**). Antes de ativar, um aviso explica tudo.
+  - **Download único:** na primeira vez, o navegador baixa um modelo de inteligência artificial de 113 MB. Depois funciona sem internet.
+  - **Privacidade:** as fotos são olhadas só no seu computador. Nenhuma foto é enviada, nem o que você busca.
+  - **Sem pressa:** a barra mostra o andamento ("Analisando conteúdo: 1.240 de 5.000"). Dá para tocar em **Pausar** e continuar depois, até em outro dia. Quando você abre o PhotoView de novo, só as fotos novas são analisadas.
+  - **Resultados:** aparecem da foto mais parecida para a menos parecida, com o selo **por conteúdo**, junto com o que a busca já encontrava (lugar, data, pessoa). Se preferir, toque em **Por data**. Fotos com pouca chance de estarem certas ficam de fora.
+  - **Junto com os filtros:** `praia 2024 ana` mostra as fotos de praia de 2024 em que a Ana aparece.
+  - **Palavra desconhecida:** se o PhotoView não conhecer uma palavra, aparece uma dica para tentar uma palavra mais simples ou em inglês. Palavras em inglês funcionam direto.
+  - **Fotos parecidas:** ao abrir uma foto, o botão **Fotos parecidas com esta** mostra as fotos semelhantes.
+  - **Apagar tudo:** o botão **Apagar dados da busca por conteúdo** apaga o modelo e o que foi guardado, e desliga a função. Suas fotos nunca são tocadas.
 
 ## v1.5.1 — 8 de dezembro de 2026
 
