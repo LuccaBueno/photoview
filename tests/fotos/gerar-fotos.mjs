@@ -103,12 +103,39 @@ function ilustrada(seed, lista, w = 960, h = 720) {
   return { data: px, width: w, height: h };
 }
 
+/* cenas para a busca por conteúdo: cada uma usa cores próprias, que o modelo de teste (specs/conteudo-falso.mjs)
+   reconhece como "praia", "pôr do sol", "cachorro" ou "bolo". Cores escolhidas longe das cores dos "rostos". */
+export const CORES_CONTEUDO = { praia: [[225, 200, 120], [30, 120, 190]], pordosol: [[250, 120, 40], [240, 95, 45]], cachorro: [[150, 95, 30]], bolo: [[235, 120, 170]] };
+function conteudo(seed, cena, { rosto, shift = 0 } = {}, w = 640, h = 480) {
+  const R = rng(seed), px = new Uint8Array(w * h * 4), C = CORES_CONTEUDO;
+  for (let y = 0; y < h; y++) for (let x0 = 0; x0 < w; x0++) {
+    const x = x0 - shift; let c;
+    if (cena === "praia") c = y < h * .4 ? [120 + 60 * y / h, 180 + 40 * y / h, 235] : y < h * .6 ? C.praia[1] : C.praia[0];
+    else if (cena === "pordosol") { c = y < h * .65 ? (y < h * .35 ? C.pordosol[0] : C.pordosol[1]) : [40, 40, 80]; if ((x - w * .5) ** 2 + (y - h * .6) ** 2 < 55 ** 2 && y < h * .65) c = [255, 230, 120]; }
+    else if (cena === "cachorro") { c = y < h * .35 ? [150, 200, 240] : [60, 140, 60];
+      if (((x - w * .45) / 150) ** 2 + ((y - h * .62) / 70) ** 2 < 1 || ((x - w * .68) / 55) ** 2 + ((y - h * .45) / 55) ** 2 < 1 || (x > w * .32 && x < w * .58 && y > h * .62 && y < h * .85 && (x - w * .32) % 60 < 18)) c = C.cachorro[0]; }
+    else { c = y < h * .55 ? [240, 240, 235] : [120, 80, 60];
+      if (x > w * .3 && x < w * .7 && y > h * .4 && y < h * .7) c = C.bolo[0];
+      if (y > h * .25 && y < h * .4 && x > w * .3 && x < w * .7 && (x - w * .3) % 50 < 8) c = [250, 250, 200]; }
+    const i = (y * w + x0) * 4;
+    for (let k = 0; k < 3; k++) px[i + k] = Math.max(0, Math.min(255, c[k] + (R() - .5) * 8));
+    px[i + 3] = 255;
+  }
+  if (rosto) {
+    const [cx, cy, sz] = rosto, c = CORES_ROSTO[0];
+    for (let yy = cy; yy < cy + sz; yy++) for (let xx = cx; xx < cx + sz; xx++) {
+      const u = (xx - cx) / sz, v = (yy - cy) / sz, i = (yy * w + xx) * 4; let k = c;
+      if (v > .28 && v < .42 && ((u > .2 && u < .38) || (u > .62 && u < .8))) k = [15, 15, 20]; else if (v > .66 && v < .76 && u > .3 && u < .7) k = [245, 245, 245];
+      px[i] = k[0]; px[i + 1] = k[1]; px[i + 2] = k[2]; } }
+  return { data: px, width: w, height: h };
+}
+
 /* ---------- EXIF ---------- */
 const p2 = n => String(n).padStart(2, "0");
 const exifData = d => `${d.getFullYear()}:${p2(d.getMonth() + 1)}:${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
 const dms = v => { v = Math.abs(v); const d = Math.floor(v), m = Math.floor((v - d) * 60), s = Math.round(((v - d) * 60 - m) * 60 * 100); return [[d, 1], [m, 1], [s, 100]]; };
-function jpg({ seed, data, lat, lon, make = "Samsung", model = "Galaxy Teste", rostos: rs, ilustrada: il, ...op }) {
-  const img = jpeg.encode(il ? ilustrada(seed, il) : rs ? rostos(seed, rs) : cena(seed, op), 90).data;
+function jpg({ seed, data, lat, lon, make = "Samsung", model = "Galaxy Teste", rostos: rs, ilustrada: il, conteudo: ct, ...op }) {
+  const img = jpeg.encode(il ? ilustrada(seed, il) : ct ? conteudo(seed, ct, op) : rs ? rostos(seed, rs) : cena(seed, op), 90).data;
   if (!data && lat == null) return img;
   const ex = { "0th": { [piexif.ImageIFD.Make]: make, [piexif.ImageIFD.Model]: model }, Exif: {}, GPS: {} };
   if (data) { ex.Exif[piexif.ExifIFD.DateTimeOriginal] = exifData(data); ex.Exif[piexif.ExifIFD.ExposureTime] = [1, 250]; ex.Exif[piexif.ExifIFD.FNumber] = [18, 10]; }
@@ -198,6 +225,14 @@ export const FOTOS = [
       ["2025-10-05T11:15:00", [[0, 180, 360, 75], [1, 390, 320, 80], [2, 590, 350, 75], [3, 790, 320, 80]], [-27.5954, -48.548]],
       ["2025-11-22T09:00:00", [[2, 340, 330, 100], [0, 620, 330, 100]], CASA]]
     .map(([d, ps, gps], i) => ({ arq: `Ilustradas/IMG_${d.slice(0, 10).replace(/-/g, "")}_${d.slice(11, 13)}${d.slice(14, 16)}00.jpg`, seed: 90 + i, data: d, gps, op: { ilustrada: ps.map(([cor, x, y, r]) => ({ cor, x, y, r })) } })),
+  // Busca por conteúdo: praias (duas com a Ana, a pessoa vermelha de Pessoas), pores do sol, cachorros, um bolo,
+  // uma foto qualquer e uma foto qualquer tirada em Praia Grande (o nome do lugar também tem "praia")
+  ...[["2024-01-12T10:00:00", "praia", { rosto: [420, 300, 100] }], ["2024-01-13T10:00:00", "praia", { shift: 6 }], ["2025-02-10T10:00:00", "praia", { rosto: [120, 300, 110] }],
+      ["2024-01-15T18:30:00", "pordosol"], ["2025-03-01T18:30:00", "pordosol", { shift: 30 }], ["2024-04-20T10:00:00", "cachorro"], ["2024-04-21T10:00:00", "cachorro", { shift: -40 }],
+      ["2024-05-05T15:00:00", "bolo"]]
+    .map(([d, ct, op = {}], i) => ({ arq: `Conteudo/IMG_${d.slice(0, 10).replace(/-/g, "")}_${d.slice(11, 13)}${d.slice(14, 16)}00.jpg`, seed: 120 + i, data: d, gps: CASA, op: { conteudo: ct, ...op } })),
+  { arq: "Conteudo/IMG_20240606_100000.jpg", seed: 130, data: "2024-06-06T10:00:00", gps: CASA },
+  { arq: "Conteudo/IMG_20240707_100000.jpg", seed: 131, data: "2024-07-07T10:00:00", gps: [-24.031, -46.494] },
   // cópia idêntica de uma foto, em outra pasta e com outra data de modificação
   { arq: "Copias/IMG_20250310_11.jpg", copia: "Viagem/roma/IMG_20250310_11.jpg", mtime: "2020-01-01T12:00:00" },
 ];
