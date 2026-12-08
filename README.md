@@ -182,9 +182,10 @@ Para refazer os ícones do app depois de mudar `assets/logo.svg`: `npm i puppete
 
 ### Publicar uma nova versão
 
-1. Rode `python3 scripts/build.py` e faça o commit (o `index.html` atualiza o site).
-2. Crie uma tag: `git tag v1.5 && git push --tags`
-3. O GitHub Actions cria a página de Releases com o arquivo para baixar.
+1. Escreva o que mudou numa seção nova no topo do [CHANGELOG.md](CHANGELOG.md) (`## v1.6 — dia de mês de ano`), em linguagem simples.
+2. Rode `python3 scripts/build.py` e faça o commit (o `index.html` atualiza o site).
+3. Crie uma tag: `git tag v1.6 && git push --tags`
+4. O GitHub Actions cria a página de Releases com o arquivo para baixar. O texto junta as instruções de uso (`.github/release-como-usar.md`) e a seção da versão no CHANGELOG (`scripts/notas-versao.py`); sem a seção, a publicação para com um aviso.
 
 ### Créditos
 

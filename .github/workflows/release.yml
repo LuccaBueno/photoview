@@ -13,15 +13,11 @@ jobs:
         with:
           python-version: "3.12"
       - run: python3 scripts/build.py
+      # texto da página da versão: instruções de uso atuais (.github/release-como-usar.md) + a seção da
+      # versão no CHANGELOG.md. Sem a seção, a publicação para: escreva o que mudou antes de criar a tag.
+      - name: Montar o texto da versão
+        run: python3 scripts/notas-versao.py "$GITHUB_REF_NAME" --com-instrucoes > notas-da-versao.md
       - uses: softprops/action-gh-release@v2
         with:
           files: dist/PhotoView.html
-          body: |
-            ## Como usar
-            1. Em **Assets**, logo abaixo, clique em **PhotoView.html** para baixar.
-            2. Abra o arquivo baixado com dois cliques (ele abre no navegador).
-            3. Clique em **Abrir pasta** e escolha a pasta das suas fotos.
-
-            Não baixe "Source code": isso é o código para programadores.
-            Prefere não baixar nada? Use pelo site: https://luccabueno.github.io/photoview/
-            No Chrome ou no Edge, o site também pode ser instalado como app: clique em **Instalar app** no alto da página.
+          body_path: notas-da-versao.md

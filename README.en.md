@@ -182,9 +182,10 @@ Texts are written in Portuguese in the code. `T("texto")` and ``tx`texto ${valor
 
 ### Publishing a new version
 
-1. Run `python3 scripts/build.py` and commit (the `index.html` updates the website).
-2. Create a tag: `git tag v1.5 && git push --tags`
-3. GitHub Actions creates the Releases page with the file to download.
+1. Describe what changed in a new section at the top of [CHANGELOG.md](CHANGELOG.md) (`## v1.6 — dia de mês de ano`, in Portuguese), in plain language.
+2. Run `python3 scripts/build.py` and commit (the `index.html` updates the website).
+3. Create a tag: `git tag v1.6 && git push --tags`
+4. GitHub Actions creates the Releases page with the file to download. Its text combines the usage instructions (`.github/release-como-usar.md`) and the version's CHANGELOG section (`scripts/notas-versao.py`); without the section, publishing stops with a warning.
 
 ### Credits
 

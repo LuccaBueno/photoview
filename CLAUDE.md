@@ -12,6 +12,7 @@ Galeria de fotos que roda 100% no navegador. Um único arquivo HTML, sem servido
 - `assets/icons/`: ícones do app, gerados por `scripts/gerar-icones.js` a partir de `assets/logo.svg`.
 - `tests/`: testes de navegador (Playwright, `specs/*.spec.mjs`) e `fotos/gerar-fotos.mjs`, que desenha as fotos de teste em `tests/.fotos/` (fora do git). Rodar: `cd tests && npx playwright test` (usa o Chrome instalado; no CI, o Chromium). Pessoas usa um detector de teste (`specs/rostos-falso.mjs`, quadrados coloridos como rostos); a biblioteca real só roda com `ROSTOS_REAIS=1` (`specs/rostos-real.spec.mjs`, fotos de domínio público baixadas para `tests/.rostos-reais/`). Capturas de Pessoas do README: `CAPTURAS=1 npx playwright test capturas-readme` (personagens ilustrados de `tests/.fotos/Ilustradas/`). Nunca pôr foto de pessoa real no README, em `assets/` ou no repositório. `.github/workflows/testes.yml` roda a cada envio.
 - `scripts/build.py`: gera `index.html` (GitHub Pages), `sw.js`, `manifest.webmanifest` e `dist/PhotoView.html` (download).
+- `CHANGELOG.md`: o que mudou em cada versão, para leigos (`## vX.Y — data`). Antes de criar uma tag, escreva a seção dela: o `.github/workflows/release.yml` monta o texto da release com `scripts/notas-versao.py` (instruções de `.github/release-como-usar.md` + a seção) e para se a seção faltar.
 
 ## Regras
 - Sempre rode `python3 scripts/build.py` depois de editar `src/`, e faça o commit do `index.html`, `sw.js` e `manifest.webmanifest` gerados (o CI falha se estiverem desatualizados). No Windows o comando é `python`.
