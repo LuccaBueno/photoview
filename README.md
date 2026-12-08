@@ -52,6 +52,9 @@ Pronto: o PhotoView aparece no menu Iniciar (no Mac, no Launchpad) e na área de
   <img src="assets/tela-visualizador.png" width="32%" alt="Visualizador com mini mapa e detalhes">
   <img src="assets/tela-retrospectiva.png" width="32%" alt="Retrospectiva do ano">
   <img src="assets/tela-revisar.png" width="32%" alt="Revisar: fotos parecidas, borradas ou escuras">
+  <img src="assets/tela-pessoas.png" width="32%" alt="Pessoas: fotos agrupadas por rosto, com nomes (personagens ilustrados)">
+  <img src="assets/tela-pessoas-filtro.png" width="32%" alt="Filtro por pessoa: fotos com Lia e Nina">
+  <img src="assets/tela-pessoas-visualizador.png" width="32%" alt="Visualizador com o rosto marcado e o nome de cada pessoa">
 </p>
 
 ## O que ele faz

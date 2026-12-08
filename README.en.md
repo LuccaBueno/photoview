@@ -54,6 +54,9 @@ Done: PhotoView shows up in the Start menu (Launchpad on a Mac) and on the deskt
   <img src="assets/tela-visualizador.png" width="32%" alt="Photo viewer with mini map and details">
   <img src="assets/tela-retrospectiva.png" width="32%" alt="Year in review">
   <img src="assets/tela-revisar.png" width="32%" alt="Review: similar, blurry or dark photos">
+  <img src="assets/tela-pessoas.png" width="32%" alt="People: photos grouped by face, with names (illustrated characters)">
+  <img src="assets/tela-pessoas-filtro.png" width="32%" alt="Filter by person: photos with Lia and Nina">
+  <img src="assets/tela-pessoas-visualizador.png" width="32%" alt="Photo viewer with the face marked and each person's name">
 </p>
 
 ## What it does
